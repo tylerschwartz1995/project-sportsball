@@ -56,4 +56,6 @@ before failed games are reviewed or retried.
 Older NHL records can omit fields that modern records provide. Missing values
 are stored as `NULL`, not zero. For example, some dressed skaters in 2005–06
 box scores have no time-on-ice value. Raw payloads remain stored so these
-decisions can be audited and revisited.
+decisions can be audited and revisited. Modern box scores can also omit skater
+faceoff percentages; omitted or explicitly null values remain `NULL`, while
+reported zero percentages remain zero.
