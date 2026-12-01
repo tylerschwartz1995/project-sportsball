@@ -71,6 +71,26 @@ def test_historical_skater_allows_missing_time_on_ice() -> None:
     assert historical_skater["time_on_ice_seconds"].item() is None
 
 
+@pytest.mark.parametrize("value", ["missing", None, 0.0, 0.555556])
+def test_skater_faceoff_percentage_preserves_missing_and_numeric_values(
+    value: str | float | None,
+) -> None:
+    payload = json.loads((FIXTURE_DIR / "nhl_boxscore_modern.json").read_text())
+    skater = payload["playerByGameStats"]["awayTeam"]["forwards"][0]
+    if value == "missing":
+        del skater["faceoffWinningPctg"]
+    else:
+        skater["faceoffWinningPctg"] = value
+
+    normalized = boxscore_frames(BoxscoreResponse.model_validate(payload))
+    row = normalized.skater_games.filter(pl.col("source_player_id") == skater["playerId"])
+
+    expected = None if value == "missing" else value
+    assert row["faceoff_win_percentage"].item() == expected
+    assert normalized.skater_games.height == 2
+    assert normalized.team_games.height == 2
+
+
 def test_modern_backup_goalie_allows_missing_decision_and_save_percentage() -> None:
     boxscore = BoxscoreResponse.model_validate_json(
         (FIXTURE_DIR / "nhl_boxscore_modern.json").read_bytes()
