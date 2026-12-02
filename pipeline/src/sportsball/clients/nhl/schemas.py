@@ -132,7 +132,7 @@ class BoxscoreSkater(NhlModel):
     hits: int
     power_play_goals: int = Field(alias="powerPlayGoals")
     shots_on_goal: int = Field(alias="sog")
-    faceoff_win_percentage: float | None = Field(alias="faceoffWinningPctg")
+    faceoff_win_percentage: float | None = Field(default=None, alias="faceoffWinningPctg")
     blocked_shots: int = Field(alias="blockedShots")
     giveaways: int
     takeaways: int
