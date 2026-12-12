@@ -43,7 +43,19 @@ main .standings-panel .workspace-standings-table thead tr > :nth-child(2) {
   background: var(--surface-raised);
   z-index: 3;
 }
-main .standings-panel .workspace-standings-table thead th a { padding-inline: 7px; }
+main .standings-panel .workspace-standings-table thead th[aria-sort]:not([aria-sort="none"]) {
+  background: var(--selection);
+}
+/* Size each header around its label and arrow, even when space is tight. */
+main .standings-panel .workspace-standings-table thead .workspace-sortable-header a {
+  display: flex;
+  gap: 2px;
+  padding-inline: 6px;
+  min-height: var(--control-height);
+}
+main .standings-panel .workspace-standings-table thead a:focus-visible {
+  outline-offset: -3px;
+}
 main .standings-panel .workspace-standings-table .reference-team-name { min-height: 44px; font-weight: 650; }
 .standings-panel .reference-team-name::before {
   content: "";
@@ -66,6 +78,7 @@ main .standings-panel .workspace-standings-table tr[data-cut] td { border-bottom
   main .standings-panel .workspace-standings-table td:nth-child(2) > div { gap: 4px; }
   main .standings-panel .workspace-standings-table .reference-team-name { gap: 4px; }
   main .standings-panel .workspace-standings-table thead .workspace-sortable-header a { padding-inline: 3px; min-width: 34px; }
+  main .standings-panel .workspace-standings-table thead th[aria-sort]:not([aria-sort="none"]) a { padding-inline: 6px; }
   main .standings-panel .workspace-standings-table thead th:first-child a { min-width: 26px; }
   .standings-page [data-status] { font-size: 11px; padding-inline: 3px; }
 }

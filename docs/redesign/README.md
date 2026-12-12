@@ -60,6 +60,9 @@ that owns them. Discuss changes to agreed scope with Tyler before moving on.
   Record any state that could not be exercised instead of assuming it passed.
 - Check visual details as well as interactions. Compare typography, accents,
   density, hierarchy, active states, tap targets and empty or unavailable data.
+  Visually inspect changed controls before and after interaction, including
+  hover, keyboard focus and selection. For tables, inspect sorted headings,
+  arrows and column highlights at narrow widths and after scrolling.
 - Check phone and desktop in light and dark themes with populated data.
   Verify keyboard navigation, sorting, filters, URL state and return paths.
 - Refresh the local no-login walkthrough with the latest build. Report the
