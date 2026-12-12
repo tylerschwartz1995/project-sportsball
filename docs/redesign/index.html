@@ -27,7 +27,6 @@
       --bar: #103fd1;
       --onbar: white;
       --radius: 12px;
-      --pitch: 4px;
     }
     body[data-look="B"] {
       --bg: #eff4f3;
@@ -38,7 +37,6 @@
       --soft: #dbf5ec;
       --bar: #093832;
       --radius: 3px;
-      --pitch: 0px;
       font-family: Arial, sans-serif;
     }
     body[data-look="C"] {
@@ -50,7 +48,6 @@
       --soft: #ffede2;
       --bar: #222a32;
       --radius: 0px;
-      --pitch: 0px;
     }
     body.dark {
       --bg: #101418;
@@ -99,7 +96,6 @@
     nav,
     .row,
     .brand,
-    .clubs,
     .switch,
     .heading {
       display: flex;
@@ -696,7 +692,7 @@
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
       gap: 16px;
     }
-    .directory .row span:last-child {
+    .directory .row > span:last-child {
       font-size: 12px;
       color: var(--muted);
       white-space: nowrap;
