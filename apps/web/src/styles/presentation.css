@@ -37,7 +37,6 @@ main :is(input, select, button) { font-family: inherit; }
 .workspace-panel-header p { font-size: 0.9375rem; line-height: 1.6; max-width: 48rem; }
 .workspace-panel-header a { font-size: 0.9375rem; }
 .surface-panel h3,
-.workspace-schedule-results-heading h2 { font-size: 1.25rem; font-weight: 700; }
 main :is(.rounded-xl, .rounded-2xl, .rounded-lg) { border-radius: var(--radius-panel); }
 :is(.workspace-directory-controls, .workspace-player-filters, .workspace-draft-filters,
 .workspace-history-filters, .workspace-unit-filter, .workspace-player-picker,
@@ -207,7 +206,6 @@ main .workspace-standings-table tbody td { padding-block: 0.875rem; }
 .workspace-team-game-record { font-size: 0.8125rem; margin-inline-start: 0.25rem; }
 .workspace-schedule-week strong, .workspace-schedule-month-grid strong { font-size: 1rem; }
 .workspace-schedule-week small, .workspace-schedule-month-grid small { font-size: 0.875rem; }
-.workspace-game-team-name { font-size: 1rem; }
 
 /* Guide copy has a reading measure rather than a metadata scale. */
 .workspace-guide-card h3, .workspace-guide-card strong { font-size: 1rem; font-weight: 600; }
@@ -242,8 +240,6 @@ main .workspace-standings-table tbody td { padding-block: 0.875rem; }
 .workspace-player-chart-header > p, .workspace-player-chart-header > div > p:last-child:not(:first-child),
 .workspace-history-header-copy > p { font-size: 1rem; line-height: 1.6; }
 .workspace-chart-tooltip dd { font-size: 1rem; }
-.workspace-game-team a { font-size: 1rem; }
-.workspace-game-card time, .workspace-game-card > a { font-size: 0.9375rem; }
 main :is(.workspace-player-picker-search, .workspace-player-plot-controls, .workspace-team-plot-controls) label { font-size: 0.9375rem; }
 .workspace-class-ranking-guide :is(dd, p > span) { font-size: 0.875rem; line-height: 1.5; }
 .workspace-chart-filter-group :is(legend, button), .workspace-player-plot-controls button { font-size: 0.9375rem; }
@@ -345,22 +341,17 @@ main > section.py-10 { padding-block: 1.25rem; }
 
 /* Calendar cells retain readable labels without overlapping adjacent dates. */
 .workspace-calendar-count-compact,
-.workspace-calendar-date-compact,
-.workspace-calendar-mobile-key { display: none; }
+.workspace-calendar-date-compact { display: none; }
 .workspace-schedule-calendar-action button { flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 520px) {
   .workspace-calendar-count-full,
   .workspace-calendar-date-full { display: none; }
   .workspace-calendar-count-compact,
   .workspace-calendar-date-compact { display: inline; }
-  .workspace-calendar-mobile-key { display: block; padding: 0.35rem 0.5rem; color: var(--muted); font-size: var(--text-meta); }
   .workspace-schedule-week > :is(a, span) { padding-inline: 0.15rem; }
   .workspace-schedule-month { padding-inline: 0.5rem; }
   .workspace-schedule-month-grid > :is(a, span) { padding-inline: 0.1rem; }
   .workspace-schedule-calendar-action { flex-wrap: wrap; gap: 0.5rem; }
-  .workspace-schedule-week-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.25rem 0.75rem; }
-  .workspace-schedule-week-actions > p { grid-column: 1 / -1; grid-row: 1; justify-content: center; text-align: center; }
-  .workspace-schedule-results-heading { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
 }
 
 .workspace-pagination :is(a, [aria-disabled="true"]) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; font-variant-numeric: tabular-nums; }

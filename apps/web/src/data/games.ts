@@ -7,6 +7,7 @@ import { query } from "@/data/database";
 type GameDateRow = {
   game_date: string;
   game_count: number;
+  has_results: boolean;
 };
 
 type GameRow = {
@@ -187,8 +188,12 @@ export async function listGameDates(
     `
       SELECT
         game_date::text AS game_date,
-        COUNT(*)::integer AS game_count
+        COUNT(*)::integer AS game_count,
+        BOOL_OR(state IN ('FINAL', 'OFF')
+          AND away.score IS NOT NULL AND home.score IS NOT NULL) AS has_results
       FROM games
+      LEFT JOIN team_game_stats away ON away.game_id = games.id AND away.team_id = games.away_team_id
+      LEFT JOIN team_game_stats home ON home.game_id = games.id AND home.team_id = games.home_team_id
       WHERE season_id = $1
         AND ($2::smallint IS NULL OR game_type = $2)
         AND (
@@ -208,6 +213,7 @@ export async function listGameDates(
   return rows.map((row) => ({
     date: row.game_date,
     gameCount: row.game_count,
+    hasResults: row.has_results,
   }));
 }
 

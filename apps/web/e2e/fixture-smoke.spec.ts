@@ -9,7 +9,7 @@ for (const theme of ["dark", "light"]) {
     await page.addInitScript(value => localStorage.setItem("sportsball-theme", value), theme);
     await page.goto("/?season=20252026");
     await expect(page).toHaveURL(/games\?season=20252026/);
-    await expect(page.getByRole("heading", { name: "2025–26 NHL Schedule", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Games", exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(page.locator('.site-navigation a')).toHaveText(["Games", "Standings", "Teams", "Players", "Search"]);
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
@@ -47,6 +47,54 @@ for (const theme of ["dark", "light"]) {
       await expect(page.getByRole("button", { name: "Calendar View", exact: true })).toHaveAttribute("aria-expanded", "false");
       await page.setViewportSize(originalViewport);
     }
+    await page.goto("/games?season=20252026&date=2025-10-10");
+    const openMonth = page.getByRole("button", { name: "Calendar View", exact: true });
+    await openMonth.click();
+    const month = page.locator("#schedule-month-calendar");
+    await expect(month.getByRole("button", { name: "Previous month" })).toBeDisabled();
+    await expect(page.locator(".workspace-schedule-week")).toHaveCount(0);
+    await month.getByRole("button", { name: "Next month" }).click();
+    await expect(month.getByRole("heading")).toHaveText("November 2025");
+    await page.keyboard.press("Escape");
+    await expect(openMonth).toBeFocused();
+    await openMonth.click();
+    await expect(month.getByRole("heading")).toHaveText("October 2025");
+    await month.getByRole("link", { name: /Oct 11, 0 games/ }).click();
+    await expect(page.getByRole("heading", { name: "No games on Oct 11" })).toBeVisible();
+    await page.getByRole("navigation", { name: "Nearest game days" }).getByRole("link", { name: /Oct 10/ }).click();
+    const match = page.locator(".slate-game");
+    await expect(page).toHaveURL(/date=2025-10-10/);
+    await expect(match.locator("strong")).toHaveText(["3", "0"]);
+    const accents = await match.locator(".slate-crest").evaluateAll(links =>
+      links.map(link => {
+        const stripe = getComputedStyle(link, "::before");
+        return [link.getAttribute("data-team-code"), stripe.width, stripe.backgroundColor];
+      }),
+    );
+    expect(accents.map(([code, width]) => [code, width])).toEqual([["UTA", "4px"], ["BOS", "4px"]]);
+    expect(accents[0][2]).not.toEqual(accents[1][2]);
+    await expect(page.getByRole("heading", { name: /^(Points leaders|League standings)$/i })).toHaveCount(0);
+    const viewport = page.viewportSize()!;
+    const phone = viewport.width <= 767;
+    if (!phone) await page.setViewportSize({ width: 1280, height: viewport.height });
+    const columns = await page.locator(".slate-grid").evaluate(grid =>
+      getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+    );
+    expect(columns).toBe(phone ? 1 : 3);
+    if (!phone) await page.setViewportSize(viewport);
+    const latest = page.getByRole("link", { name: "Latest results" });
+    await expect(latest).toHaveCSS("border-top-width", "0px");
+    await expect(latest).toHaveCSS("min-height", "44px");
+    await expect(match.getByText(/30 shots/)).toBeVisible();
+    await match.getByRole("link", { name: /Open game/ }).click();
+    await expect(page).toHaveURL(/games\/2025020001/);
+    await page.getByRole("link", { name: "Back to Games" }).click();
+    await expect(page).toHaveURL(/date=2025-10-10/);
+    await page.getByRole("link", { name: "Latest results" }).click();
+    await expect(page).toHaveURL(/date=2026-04-20/);
+    await expect(page.getByRole("complementary", { name: "Season summary" })).toHaveCount(0);
+    await expect(match.getByText("Playoffs")).toBeVisible();
+    await expect(match.getByRole("link", { name: /Final · OT/ })).toBeVisible();
     await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Teams", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Team Stats", exact: true })).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();

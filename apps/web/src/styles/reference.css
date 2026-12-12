@@ -89,16 +89,9 @@ main .team-crest img { transform: none; }
 .workspace-panel,
 .surface-panel { border-color: var(--border); border-radius: var(--radius-panel); box-shadow: none; background: var(--surface); }
 .workspace-panel-header { padding: 16px 20px; }
-.workspace-panel-header h3, .workspace-schedule-results-heading h2 { font-size: var(--text-section); }
+.workspace-panel-header h3 { font-size: var(--text-section); }
 .workspace-panel-header p { font-size: 15px; }
 .modern-profile-identity { padding: 8px 0 24px; margin-bottom: 20px; }
-.workspace-game-grid { gap: 16px; }
-.workspace-game-card { padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: none; }
-.workspace-game-card:hover { border-color: var(--border-strong); }
-.workspace-game-card header { color: var(--muted); font-size: 13px; letter-spacing: .5px; }
-.workspace-game-card .workspace-game-team a { font-size: 16px; }
-.workspace-game-card footer { border-color: var(--border); font-size: 14px; }
-.workspace-game-card footer a { color: var(--accent); }
 .workspace-schedule-navigator { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: none; }
 .workspace-schedule-toolbar { background: var(--surface); padding: 16px; gap: 16px; }
 .workspace-schedule-week { background: var(--surface); }
@@ -137,7 +130,7 @@ main .team-crest img { transform: none; }
 }
 .workspace-context-navs, .reference-stats-context { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-tight) var(--space-group); margin: 0 0 var(--space-section); }
 .workspace-context-navs > nav, .reference-stats-context > nav { margin: 0; }
-main .workspace-table th, main .workspace-table th :is(button,a), .workspace-schedule-week, .workspace-game-card header { font-family: inherit; }
+main .workspace-table th, main .workspace-table th :is(button,a), .workspace-schedule-week { font-family: inherit; }
 .reference-source { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-top: 20px; color: var(--muted); font-size: 14px; }
 .reference-source a { color: var(--accent); }
 @media (max-width: 600px) {

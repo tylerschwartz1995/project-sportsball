@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  latestResultsDate,
+  nearbyGameDates,
   clampScheduleDate,
   formatScheduleMonth,
   resolveScheduleDate,
@@ -12,12 +14,26 @@ import {
 } from "@/lib/schedule-navigation";
 
 const dates = [
-  { date: "2026-06-14", gameCount: 1 },
-  { date: "2026-06-11", gameCount: 1 },
-  { date: "2026-04-18", gameCount: 3 },
+  { date: "2026-06-14", gameCount: 1, hasResults: false },
+  { date: "2026-06-11", gameCount: 1, hasResults: true },
+  { date: "2026-04-18", gameCount: 3, hasResults: true },
 ];
 
 describe("schedule navigation", () => {
+  it("finds the newest scored date regardless of calendar order", () => {
+    expect(latestResultsDate(dates.toReversed())).toBe("2026-06-11");
+    expect(latestResultsDate([dates[0]])).toBeUndefined();
+    expect(latestResultsDate([])).toBeUndefined();
+  });
+
+  it("finds games on either side of an off-day without crossing the season", () => {
+    expect(nearbyGameDates(dates, "2026-06-12")).toEqual({
+      previous: "2026-06-11", next: "2026-06-14",
+    });
+    expect(nearbyGameDates(dates, "2026-04-18").previous).toBeUndefined();
+    expect(nearbyGameDates(dates, "2026-06-14").next).toBeUndefined();
+  });
+
   it("retains an off-day inside the selected phase", () => {
     expect(resolveScheduleDate("2026-05-01", dates)).toBe("2026-05-01");
   });

@@ -23,13 +23,13 @@ describe("game queries", () => {
 
   it("lists schedule dates using the query's upcoming-first order", async () => {
     queryMock.mockResolvedValue([
-      { game_date: "2026-06-14", game_count: 1 },
-      { game_date: "2026-06-11", game_count: 1 },
+      { game_date: "2026-06-14", game_count: 1, has_results: false },
+      { game_date: "2026-06-11", game_count: 1, has_results: true },
     ]);
 
     await expect(listGameDates(20252026)).resolves.toEqual([
-      { date: "2026-06-14", gameCount: 1 },
-      { date: "2026-06-11", gameCount: 1 },
+      { date: "2026-06-14", gameCount: 1, hasResults: false },
+      { date: "2026-06-11", gameCount: 1, hasResults: true },
     ]);
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("game_date >= CURRENT_DATE"),

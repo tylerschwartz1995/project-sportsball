@@ -89,6 +89,7 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
     expect(gameDates[0]).toEqual({
       date: "2026-06-14",
       gameCount: 1,
+      hasResults: true,
     });
 
     const games = await getGamesByDate(historicalSeasons[0].id, gameDates[0].date);
