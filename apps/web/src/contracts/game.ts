@@ -1,6 +1,7 @@
 export type GameDateSummary = {
   date: string;
   gameCount: number;
+  hasResults: boolean;
 };
 
 export type GameSummary = {

@@ -1,11 +1,11 @@
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
-import { WorkspacePageHeader } from "@/components/ui/workspace-primitives";
+import Link from "@/components/ui/exploration-link";
+import { latestResultsDate } from "@/lib/schedule-navigation";
 import { GamePicker } from "@/features/games/game-picker";
 import { SeasonPicker } from "@/features/league/season-picker";
-import type { loadGamesPage } from './loader';
-import { formatDate } from './logic';
-import { GameCard } from './sections';
+import type { loadGamesPage } from "./loader";
+import { GameCard } from "./sections";
 export function GamesPageView({
   selectedSeason,
   selectedDate,
@@ -13,20 +13,44 @@ export function GamesPageView({
   seasons,
   visibleGames,
 }: Awaited<ReturnType<typeof loadGamesPage>>) {
+  const latest = latestResultsDate(gameDates);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const inSeason =
+    gameDates.some((day) => day.date <= today) &&
+    gameDates.some((day) => day.date >= today);
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active="games" />
 
       <section className="py-10">
-        <WorkspacePageHeader
-          eyebrow="Schedule and results"
-          title={
-            selectedSeason
-              ? `${selectedSeason.label} NHL Schedule`
-              : "No Schedule Available"
-          }
-          description=""
-        />
+        <div className="slate-title">
+          <h1>Games</h1>
+          {selectedSeason && (
+            <div>
+              {latest && latest !== today && (
+                <Link
+                  href={`/games?season=${selectedSeason.id}&date=${latest}`}
+                  aria-current={selectedDate === latest ? "date" : undefined}
+                >
+                  Latest results
+                </Link>
+              )}
+              {inSeason && (
+                <Link
+                  href={`/games?season=${selectedSeason.id}&date=${today}`}
+                  aria-current={selectedDate === today ? "date" : undefined}
+                >
+                  Today
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
 
         {selectedSeason && selectedDate && gameDates.length > 0 ? (
           <>
@@ -36,29 +60,18 @@ export function GamesPageView({
               selectedSeasonId={selectedSeason.id}
               gameDates={gameDates}
               selectedDate={selectedDate}
+              gameCount={visibleGames.length}
             />
 
-            <div className="workspace-schedule-results-heading">
-              <div>
-                <h2>{formatDate(selectedDate)}</h2>
-              </div>
-              <span>
-                {visibleGames.length} {visibleGames.length === 1 ? "game" : "games"}
-                {" · "}Times shown in your local timezone
-              </span>
-            </div>
-
             {visibleGames.length > 0 ? (
-              <div className="workspace-game-grid">
+              <div className="slate-grid">
                 {visibleGames.map((game) => (
                   <GameCard key={game.id} game={game} />
                 ))}
               </div>
             ) : (
               <div className="workspace-empty-state mt-8">
-                <strong>
-                  No NHL games are scheduled on this date.
-                </strong>
+                <strong>No NHL games are scheduled on this date.</strong>
                 <span>
                   Choose another day from the week or open the calendar to jump
                   elsewhere in the season.
@@ -68,15 +81,21 @@ export function GamesPageView({
           </>
         ) : (
           <>
-            <SeasonPicker seasons={seasons} selectedSeasonId={selectedSeason?.id} params={{}} />
+            <SeasonPicker
+              seasons={seasons}
+              selectedSeasonId={selectedSeason?.id}
+              params={{}}
+            />
             <div className="workspace-empty-state mt-10">
               <strong>No schedule is available.</strong>
-              <span>The selected season does not have any available game dates.</span>
+              <span>
+                The selected season does not have any available game dates.
+              </span>
             </div>
           </>
         )}
       </section>
-    <NavigationComplete />
+      <NavigationComplete />
     </main>
   );
 }

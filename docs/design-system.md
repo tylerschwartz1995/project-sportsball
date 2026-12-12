@@ -33,6 +33,11 @@ On wider screens the header stays visible while scrolling. Use the originating
 page name for return links and restore its filters and scroll position. Horizontal table overflow, where
 needed, stays inside the table rather than widening the document.
 
+On Games, stack the away team above the home team. Align scores to the right,
+emphasize the winner, and show records and shots below the names. The side
+column carries status and local time. Keep the two team links independent
+of the game link. Use one column on narrow phones and a grid on desktop.
+
 Game tabs are separated from the scoreboard. Scoring and Game Flow do not repeat
 the active tab's heading. Box Score and Lines use selectors instead of stacked
 sections. Heatmaps use light ice in both themes and a shared game-wide scale;

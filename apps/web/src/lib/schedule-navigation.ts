@@ -2,6 +2,11 @@ import type { GameDateSummary } from "@/contracts/game";
 
 const DAY_IN_MILLISECONDS = 86_400_000;
 
+export function latestResultsDate(dates: GameDateSummary[]) {
+  // Calendar dates are ordered upcoming first, then past games in reverse.
+  return dates.filter(day => day.hasResults).map(day => day.date).sort().at(-1);
+}
+
 export function resolveScheduleDate(
   requestedDate: string | null,
   gameDates: GameDateSummary[],

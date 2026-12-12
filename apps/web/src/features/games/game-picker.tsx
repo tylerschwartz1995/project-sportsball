@@ -26,6 +26,7 @@ type GamePickerProps = {
   selectedSeasonId: number;
   gameDates: GameDateSummary[];
   selectedDate: string;
+  gameCount: number;
 };
 
 export function GamePicker({
@@ -33,6 +34,7 @@ export function GamePicker({
   selectedSeasonId,
   gameDates,
   selectedDate,
+  gameCount: selectedCount,
 }: GamePickerProps) {
   const { navigate, isPending } = useGetFormNavigation();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -230,16 +232,17 @@ export function GamePicker({
         <DateLink
           label="← Previous Week"
           date={previousWeek}
-          disabled={selectedDate <= firstDate}
+          disabled={week[0] <= firstDate}
           seasonId={selectedSeasonId}
         />
-        <p>
-          {formatScheduleMonthDay(week[0])}–{formatScheduleMonthDay(week[6])}
-        </p>
+        <h2 aria-live="polite">
+          {formatScheduleDay(selectedDate)}, {formatScheduleMonthDay(selectedDate)}
+          <small>{selectedCount} {selectedCount === 1 ? "game" : "games"} · Local times</small>
+        </h2>
         <DateLink
           label="Next Week →"
           date={nextWeek}
-          disabled={selectedDate >= lastDate}
+          disabled={week[6] >= lastDate}
           seasonId={selectedSeasonId}
         />
       </div>

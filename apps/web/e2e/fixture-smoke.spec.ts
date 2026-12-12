@@ -9,7 +9,7 @@ for (const theme of ["dark", "light"]) {
     await page.addInitScript(value => localStorage.setItem("sportsball-theme", value), theme);
     await page.goto("/?season=20252026");
     await expect(page).toHaveURL(/games\?season=20252026/);
-    await expect(page.getByRole("heading", { name: "2025–26 NHL Schedule", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Games", exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(page.locator('.site-navigation a')).toHaveText(["Games", "Standings", "Teams", "Players", "Search"]);
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
@@ -47,6 +47,18 @@ for (const theme of ["dark", "light"]) {
       await expect(page.getByRole("button", { name: "Calendar View", exact: true })).toHaveAttribute("aria-expanded", "false");
       await page.setViewportSize(originalViewport);
     }
+    await page.goto("/games?season=20252026&date=2025-10-10");
+    const match = page.locator(".slate-game");
+    await expect(match.locator("strong")).toHaveText(["3", "0"]);
+    await expect(match.getByText(/30 shots/)).toBeVisible();
+    await match.getByRole("link", { name: /Open game/ }).click();
+    await expect(page).toHaveURL(/games\/2025020001/);
+    await page.getByRole("link", { name: "Back to Games" }).click();
+    await expect(page).toHaveURL(/date=2025-10-10/);
+    await page.getByRole("link", { name: "Latest results" }).click();
+    await expect(page).toHaveURL(/date=2026-04-20/);
+    await expect(match.getByText("Playoffs")).toBeVisible();
+    await expect(match.getByRole("link", { name: /Final · OT/ })).toBeVisible();
     await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Teams", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Team Stats", exact: true })).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
