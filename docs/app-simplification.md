@@ -37,7 +37,7 @@ traditional totals: ixG, on-ice FF%, and on-ice xG% for skaters; xGA and GSAx fo
 goalies. Values match the player and team for that game. GSAx uses MoneyPuck xGA
 minus MoneyPuck goals against, and unavailable metrics display an em dash.
 
-Game detail tabs are Scoring, Box Score, Game Flow, Team Stats, Shot Map, and
+Game detail tabs are Scoring, Team Stats, Box Score, Game Flow, Shot Map, and
 Lines. Nested analytics navigation, summary cards, duplicate player views, and
 long definitions are removed. Old advanced-view links map to the new tabs.
 

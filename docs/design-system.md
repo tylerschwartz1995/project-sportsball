@@ -1,18 +1,22 @@
 # Sportsball interface
 
-The interface is a clean sports reference site. Light is the first-visit default;
+The shared interface follows the Sports concept from the [design lab](redesign/README.md). Light is the first-visit default;
 saved dark preferences remain supported. Primary navigation is Games, Standings,
 Teams, Players. Basic and Advanced Stats are adjacent views in Teams and Players.
 
 Use semantic colors from `apps/web/src/styles/tokens.css`: white surfaces and a
 soft gray canvas in light mode, graphite surfaces in dark mode, restrained blue
-selection accents. Keep theme switching accessible and persistent.
+selection accents. Use the deep blue `--masthead` with `--on-masthead` for the header, and opaque `--selection` with `--accent` for active controls and sorted values. Selected tabs also use a bottom rule. Keep focus rings inside clipped controls. Keep theme switching accessible and persistent.
 
 The root stylesheet imports shared and feature rules in a deliberate cascade.
 `reference.css` contains the current reference-site treatment; feature styles
 provide layouts and chart geometry. Preserve the cascade when consolidating CSS.
 
-Use familiar sans-serif typography, tabular numbers, and quiet table separators.
+Use the native system sans-serif and monospace stacks in `foundations.css` and
+tabular numerals in tables. Page headings use 800 weight and sentence or title
+case. Use the shared 8, 12 and 16px spacing steps for related controls and
+sections. Controls use a 44px minimum height with 8px corners. Panel corners
+use the 10px panel radius. Keep numeric rows compact and separators quiet.
 Statistics tables generally use 16px text. Team directory basic/advanced tables
 share compact 13px type (11px at narrower desktop widths) so their columns fit.
 Do not apply that density globally on desktop. Phone tables use 13px text,

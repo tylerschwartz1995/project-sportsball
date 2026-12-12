@@ -65,6 +65,8 @@ async function loadGamePageData({
         href: `/games/${game.nhlGameId}?view=scoring`,
       }
       : null,
+    availability.advanced
+      ? { id: "team-stats" as const, label: "Team Stats", href: `/games/${game.nhlGameId}?view=team-stats` } : null,
     hasBoxScore
       ? {
         id: "box-score" as const,
@@ -75,9 +77,6 @@ async function loadGamePageData({
       : null,
     availability.scoring || availability.advanced
       ? { id: "game-flow" as const, label: "Game Flow", href: `/games/${game.nhlGameId}?view=game-flow` } : null,
-    ...(availability.advanced ? [
-      { id: "team-stats" as const, label: "Team Stats", href: `/games/${game.nhlGameId}?view=team-stats` },
-    ] : []),
     availability.advanced
       ? { id: "shot-map" as const, label: "Shot Map", href: `/games/${game.nhlGameId}?view=shot-map` } : null,
     availability.advanced

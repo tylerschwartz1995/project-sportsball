@@ -4,7 +4,7 @@ main { padding-top: 0; }
 main > section:first-of-type { padding-top: 1.75rem; }
 main h1,
 .workspace-page-header h1 {
-  font-family: var(--font-geist-sans), sans-serif;
+  font-family: var(--font-sans), sans-serif;
   font-size: var(--text-page);
   font-weight: 700;
   line-height: 1.2;

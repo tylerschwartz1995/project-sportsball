@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Manrope, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import { NavigationMetrics } from "@/components/shell/navigation-metrics";
@@ -9,16 +8,6 @@ import "@/styles/index.css";
 import { privateAccessRequired } from "@/auth/access";
 import { passkeysEnabled } from "@/auth/passkeys";
 import { SignOut } from "@/auth/sign-out";
-
-const interfaceFont = Manrope({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 const themeBootstrap = `
 (function () {
@@ -63,7 +52,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${interfaceFont.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className="min-h-full flex flex-col">
         <WebVitals />

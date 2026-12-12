@@ -83,7 +83,7 @@
 
 .workspace-schedule-month-heading span {
   color: var(--accent);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -142,7 +142,7 @@
   place-items: center;
   padding: 0.45rem;
   color: var(--muted);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 750;
   letter-spacing: 0.06em;
@@ -187,7 +187,7 @@
 
 .workspace-schedule-week-actions p {
   color: var(--foreground);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 700;
 }
@@ -248,7 +248,7 @@
 }
 
 .workspace-schedule-week > :is(a, span) > span {
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -278,7 +278,7 @@
 
 .workspace-schedule-results-heading p {
   color: var(--accent);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -345,7 +345,7 @@
 
 .workspace-game-card-header {
   border-bottom: 1px solid var(--border);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -411,7 +411,7 @@
   padding: 0.1rem 0.36rem;
   background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
   color: var(--accent);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 750;
   letter-spacing: 0.06em;
@@ -432,7 +432,7 @@
   padding: 0.08rem 0.38rem;
   background: var(--surface-raised);
   color: var(--muted);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -448,7 +448,7 @@
 
 .workspace-game-team strong {
   color: var(--foreground);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: 1.7rem;
 }
 
@@ -478,7 +478,7 @@
 
 .workspace-game-hero-meta {
   border-bottom: 1px solid var(--border);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -546,7 +546,7 @@
 
 .workspace-game-score-team small {
   color: var(--accent);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -602,7 +602,7 @@
 
 .workspace-game-score-team > strong {
   color: var(--foreground);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: clamp(3rem, 8vw, 4.5rem);
   line-height: 1;
 }
@@ -715,7 +715,7 @@
   align-items: center;
   gap: 0.18rem;
   transform: translateY(-50%);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: 0.82rem;
   line-height: 1;
 }
@@ -748,7 +748,7 @@
   left: 0.95rem;
   transform: translateY(-50%);
   color: var(--chart-label);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 680;
   letter-spacing: 0.05em;
