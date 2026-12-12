@@ -406,12 +406,6 @@ main .reference-game-scoring .workspace-scoring-table thead th { padding: 12px 1
 .reference-game-lines th, .reference-game-lines td { padding-left: 6px; padding-right: 6px; }
 .reference-game-lines th:first-child, .reference-game-lines td:first-child { padding-left: 16px; }
 
-@media (max-width: 767px) {
-  .workspace-standings-table :is(th, td):nth-child(n + 10),
-  .workspace-standings-table col:nth-child(5) { display: none; }
-  main .workspace-standings-table { min-width: 780px; }
-}
-
 /* Keep the full team comparison visible without oversized column defaults. */
 main .reference-team-basic-table { width: 100%; min-width: 0; table-layout: fixed; }
 main .reference-team-basic-table .workspace-col-entity { width: 22%; }

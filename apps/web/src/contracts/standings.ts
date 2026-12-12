@@ -26,5 +26,7 @@ export type StandingsEntry = {
   wildcardRank: number | null;
   homeRecord?: StandingsRecord | null;
   awayRecord?: StandingsRecord | null;
+  lastTen?: StandingsRecord | null;
+  streak?: { result: "W" | "L" | "OT"; length: number } | null;
   clinchIndicator: string | null;
 };

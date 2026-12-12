@@ -6,16 +6,6 @@ html[data-theme="light"] textarea {
 
 /* Secondary content is available without competing with the primary answer. */
 
-/* Let team names set their own width when optional standings columns are hidden. */
-
-.workspace-standings-table {
-  table-layout: auto;
-}
-
-.workspace-standings-table .workspace-rank-cell {
-  width: 4rem;
-}
-
 .home-player-leaders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .home-player-leader-section { min-width: 0; padding: 1.25rem 1rem 1rem; }

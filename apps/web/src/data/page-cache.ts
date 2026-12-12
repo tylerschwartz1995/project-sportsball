@@ -33,7 +33,7 @@ export const listCachedScheduleSeasons = trackedCache(
 
 export const getCachedStandings = trackedCache(
   getStandings,
-  ["page-standings-v2"],
+  ["page-standings-v3"],
   { revalidate: ACTIVE_DATA_SECONDS, tags: ["standings"] },
 );
 

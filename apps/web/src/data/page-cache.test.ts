@@ -38,7 +38,7 @@ describe("page cache policy", () => {
       { revalidate: 3_600, tags: ["ingestion", "seasons"] },
     );
     for (const key of [
-      "page-standings-v2",
+      "page-standings-v3",
       "page-teams-by-season-v3",
       "page-team-season-ids-v1",
       "page-team-schedule-season-ids-v1",
