@@ -63,6 +63,8 @@ for (const theme of ["dark", "light"]) {
     await expect(page.getByRole("heading", { name: "No games on Oct 11" })).toBeVisible();
     await page.getByRole("navigation", { name: "Nearest game days" }).getByRole("link", { name: /Oct 10/ }).click();
     const match = page.locator(".slate-game");
+    await expect(page).toHaveURL(/date=2025-10-10/);
+    await expect(match.locator("strong")).toHaveText(["3", "0"]);
     const accents = await match.locator(".slate-crest").evaluateAll(links =>
       links.map(link => {
         const stripe = getComputedStyle(link, "::before");
@@ -76,7 +78,6 @@ for (const theme of ["dark", "light"]) {
     const latest = page.getByRole("link", { name: "Latest results" });
     await expect(latest).toHaveCSS("border-top-width", "0px");
     await expect(latest).toHaveCSS("min-height", "44px");
-    await expect(match.locator("strong")).toHaveText(["3", "0"]);
     await expect(match.getByText(/30 shots/)).toBeVisible();
     await match.getByRole("link", { name: /Open game/ }).click();
     await expect(page).toHaveURL(/games\/2025020001/);
