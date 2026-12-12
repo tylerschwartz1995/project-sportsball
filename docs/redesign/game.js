@@ -14,14 +14,15 @@ const rosters = [
   "Aleksander Barkov|Sam Reinhart|Carter Verhaeghe|Matthew Tkachuk|Sam Bennett|Brad Marchand|Gustav Forsling|Aaron Ekblad|Seth Jones|Niko Mikkola|Sergei Bobrovsky",
   "Nikita Kucherov|Brayden Point|Jake Guentzel|Brandon Hagel|Anthony Cirelli|Nick Paul|Victor Hedman|Ryan McDonagh|Erik Černák|J.J. Moser|Andrei Vasilevskiy",
 ].map((s) => s.split("|"));
-const views = [
-  "Scoring",
-  "Box Score",
-  "Game Flow",
-  "Team Stats",
-  "Shot Map",
-  "Lines",
-];
+const gameViews = {
+  Scoring: scoring,
+  "Team Stats": comparison,
+  "Box Score": box,
+  "Game Flow": flow,
+  "Shot Map": shotMap,
+  Lines: lines,
+};
+const views = Object.keys(gameViews);
 const clock = (seconds) =>
   Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 const sumXg = (shots) => shots.reduce((s, e) => s + e.weight, 0) / 100;
@@ -279,8 +280,7 @@ function shotMap() {
 }
 function gamePage() {
   const { sides, g, view, bySide } = match;
-  const contents = [scoring, box, flow, comparison, shotMap, lines];
-  return `<div class="match"><div class="pair"><button class="accent" data-return>‹ ${match.source === "Team" ? "Team schedule" : "Games"}</button><small>Dec ${10 + g.day} · Regular season</small></div><section class="board panel"><h1>Final</h1>${sides.map((t, i) => `<button data-team="${t.id}">${logo(t)}<span>${t.name}<small>${i ? "Home" : "Away"} · ${bySide[i].length} shots</small></span><strong>${i ? g.h : g.a}</strong></button>`).join("")}</section><div class="sections">${tabs("section", views, view)}</div><section class="panel content" aria-label="${view}">${contents[views.indexOf(view)]()}</section></div>`;
+  return `<div class="match"><div class="pair"><button class="accent" data-return>‹ ${match.source === "Team" ? "Team schedule" : "Games"}</button><small>Dec ${10 + g.day} · Regular season</small></div><section class="board panel"><h1>Final</h1>${sides.map((t, i) => `<button data-team="${t.id}">${logo(t)}<span>${t.name}<small>${i ? "Home" : "Away"} · ${bySide[i].length} shots</small></span><strong>${i ? g.h : g.a}</strong></button>`).join("")}</section><div class="sections">${tabs("section", views, view)}</div><section class="panel content" aria-label="${view}">${gameViews[view]()}</section></div>`;
 }
 function matchClick(d) {
   if (d.goal) {
