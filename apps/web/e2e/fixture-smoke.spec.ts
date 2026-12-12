@@ -177,3 +177,49 @@ for (const theme of ["dark", "light"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("standings preserve sort, group and team context", async ({ page }) => {
+  await page.goto("/standings?season=20252026");
+  const link = (name: string) => page.getByRole("link", { name, exact: true });
+  await expect(link("Wild Card")).toHaveCount(0);
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(page.locator("tbody tr").first()).toContainText("W1");
+  await expect(page.locator("tbody td:nth-child(2)").first()).toHaveCSS("position", "sticky");
+  await link("W").press("Enter");
+  await expect(page).toHaveURL(/sort=wins/);
+  await link("Conference").click();
+  await link("Western").click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await link("Utah Mammoth").click();
+  await page.getByText(/Back to Standings/).click();
+  await expect(link("Western")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("columnheader", { name: "W", exact: true })).toHaveAttribute("aria-sort", "descending");
+  await page.getByRole("combobox", { name: "Season" }).selectOption("20242025");
+  await expect(page.getByText("No standings are available for this season.")).toBeVisible();
+});
+
+test("standings sort indicators, focus rings and highlights stay within their columns", async ({ page }) => {
+  if (page.viewportSize()!.width > 767) await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/standings?season=20252026");
+  for (const name of ["Team", "W"]) {
+    const header = page.getByRole("columnheader", { name, exact: true });
+    const control = header.getByRole("link");
+    await control.press("Enter");
+    await expect(header).toHaveAttribute("aria-sort", /^(ascending|descending)$/);
+    await control.press("Escape");
+    await expect(control).toBeFocused();
+    await expect(control).toHaveCSS("outline-offset", "-3px");
+    const column = name === "Team" ? 2 : 5;
+    const highlight = await page.locator(`tbody tr:first-child td:nth-child(${column})`)
+      .evaluate(cell => getComputedStyle(cell).backgroundColor);
+    await expect(header).toHaveCSS("background-color", highlight);
+    const clipped = await page.locator("thead th").evaluateAll(headers =>
+      headers.filter(cell => {
+        const icon = cell.querySelector("svg")!.getBoundingClientRect();
+        const bounds = cell.getBoundingClientRect();
+        return icon.width && (icon.left < bounds.left || icon.right > bounds.right);
+      }).map(cell => cell.getAttribute("aria-label")),
+    );
+    expect(clipped).toEqual([]);
+  }
+});

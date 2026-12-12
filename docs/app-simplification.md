@@ -71,12 +71,10 @@ totals include modeled attempts, shots on goal, goals, and xG.
 Games is the default landing page. Standings
 uses official regular-season snapshots, sortable tables, and clickable teams.
 
-Standings focuses on Rank, Team, GP, W, L, OTL, PTS, PTS%, RW, Home, and Away,
-with points as the default sort. Home/Away records use W–L–OTL and sort by
-venue points percentage; they are hidden on narrow screens. Records are derived
-from completed local regular-season games through the official snapshot date
-and shown only when the combined game count and W–L–OTL match the snapshot.
-Missing or mismatched coverage displays a dash.
+Standings puts points beside the sticky team identity. Rank, GP, W, L, OTL,
+PTS%, RW, L10, streak, home and away records remain sortable. Scroll horizontally
+on phones for the full table. Recent and venue records are shown only when local
+results match the official snapshot. See [standings coverage](official-standings.md).
 
 The Teams basic table shows GP, GF, GA, DIFF, SF, SA, S%, SV%, PP%, PK%, FO%, PIM, and Hits,
 ordered alphabetically by team name by default. Goals and shots are season totals. The advanced table shows GP, xGF/60, xGA/60, xG%,
@@ -85,9 +83,9 @@ and save fractions, using MoneyPuck goals and shots from the selected situation
 and phase. Playoff PDO uses summed counts, with missing or zero-denominator
 inputs displayed as unavailable.
 
-Conference and Division standings show one group at a time, chosen with a
-selector above the table. The selection is stored in the URL and retained when
-changing seasons if that group exists; otherwise the first available group is used.
+Conference, Division and Wild Card use direct group links. Season, group and
+sort are shareable. Compatible choices persist across seasons. Unsupported
+views fall back to League with a notice.
 
 Team S% uses summed skater goals and shots (excluding shootouts); SV% uses summed
 goalie saves and shots faced (excluding empty-net goals). FO% uses recorded

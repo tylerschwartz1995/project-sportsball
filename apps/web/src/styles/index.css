@@ -17,6 +17,7 @@
 @import "./mobile.css";
 @import "./reference.css";
 @import "./phone.css";
+@import "../features/standings/styles.css";
 
 .login-page { max-width: 30rem; margin: 4rem auto; padding: 1.5rem; }
 .login-page h1 { font-size: var(--text-page); margin-bottom: 1rem; }

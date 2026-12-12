@@ -1,0 +1,87 @@
+.standings-controls, .standings-meta, .standings-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.standings-page .standings-controls .workspace-scroll-nav { margin: 0; }
+.standings-meta, .standings-note { margin-block: 12px; font-size: var(--text-meta); color: var(--muted); }
+.standings-meta { justify-content: space-between; }
+.standings-key > span { white-space: nowrap; }
+.standings-page [data-status] {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 4px;
+  min-width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--accent);
+  background: var(--selection);
+}
+.standings-page [data-status="WC"] { color: var(--positive); background: var(--positive-soft); }
+.standings-page [data-status="e"] { color: var(--muted); background: var(--surface-raised); }
+main .standings-panel .workspace-standings-table {
+  width: 100%;
+  min-width: 100%;
+  table-layout: auto;
+  font-variant-numeric: tabular-nums;
+}
+main .standings-panel .workspace-standings-table :is(th,td) { width: auto; min-width: 0; white-space: nowrap; }
+main .standings-panel .workspace-standings-table td { padding: 0 8px; height: 46px; }
+main .standings-panel .workspace-standings-table tr > :first-child { position: static; box-shadow: none; }
+main .standings-panel .workspace-standings-table tr > :nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  max-width: none;
+  box-shadow: 1px 0 0 var(--border);
+}
+main .standings-panel .workspace-standings-table thead tr > :nth-child(2) {
+  background: var(--surface-raised);
+  z-index: 3;
+}
+main .standings-panel .workspace-standings-table thead th[aria-sort]:not([aria-sort="none"]) {
+  background: var(--selection);
+}
+/* Size each header around its label and arrow, even when space is tight. */
+main .standings-panel .workspace-standings-table thead .workspace-sortable-header a {
+  display: flex;
+  gap: 2px;
+  padding-inline: 6px;
+  min-height: var(--control-height);
+}
+main .standings-panel .workspace-standings-table thead a:focus-visible {
+  outline-offset: -3px;
+}
+main .standings-panel .workspace-standings-table .reference-team-name { min-height: 44px; font-weight: 650; }
+.standings-panel .reference-team-name::before {
+  content: "";
+  height: 22px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--team-accent, var(--muted));
+}
+[data-theme=dark] .standings-panel .reference-team-name::before {
+  background: color-mix(in srgb, var(--team-accent, var(--muted)) 72%, var(--foreground));
+}
+main .standings-panel .workspace-standings-table tr[data-cut] td { border-bottom: 2px dashed var(--accent); }
+@media (max-width: 767px) {
+  main .standings-controls .workspace-scroll-nav { width: 100%; }
+  main .standings-controls .workspace-scroll-nav a { flex: 1 0 auto; justify-content: center; font-size: 13px; padding-inline: 5px; }
+  main .standings-controls .workspace-scroll-nav.is-secondary { gap: 4px; }
+  .standings-meta, .standings-note { font-size: 13px; margin-block: 10px; }
+  .standings-key { gap: 4px 12px; }
+  main .standings-panel .workspace-standings-table td { padding-inline: 5px; }
+  main .standings-panel .workspace-standings-table td:nth-child(2) > div { gap: 4px; }
+  main .standings-panel .workspace-standings-table .reference-team-name { gap: 4px; }
+  main .standings-panel .workspace-standings-table thead .workspace-sortable-header a { padding-inline: 3px; min-width: 34px; }
+  main .standings-panel .workspace-standings-table thead th[aria-sort]:not([aria-sort="none"]) a { padding-inline: 6px; }
+  main .standings-panel .workspace-standings-table thead th:first-child a { min-width: 26px; }
+  .standings-page [data-status] { font-size: 11px; padding-inline: 3px; }
+}
+@media (max-width: 359px) {
+  main .standings-controls .workspace-scroll-nav a { font-size: 12px; padding-inline: 3px; }
+}

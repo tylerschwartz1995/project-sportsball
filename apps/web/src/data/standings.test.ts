@@ -13,6 +13,21 @@ describe("getStandings", () => {
     queryMock.mockReset();
   });
 
+  it("limits form to ten results but counts longer runs and separates OT losses", async () => {
+    queryMock.mockResolvedValue([
+      { outcomes: [...Array(11).fill("W"), "L"] },
+      { outcomes: ["OT", "OT", "L", "W"] },
+      { outcomes: null },
+    ]);
+    const [winning, early, missing] = await getStandings(20242025);
+    expect(winning.lastTen).toEqual({ wins: 10, losses: 0, overtimeLosses: 0 });
+    expect(winning.streak).toEqual({ result: "W", length: 11 });
+    expect(early.lastTen).toEqual({ wins: 1, losses: 1, overtimeLosses: 2 });
+    expect(early.streak).toEqual({ result: "OT", length: 2 });
+    expect(missing.streak).toBeNull();
+    expect(missing.lastTen).toBeNull();
+  });
+
   it.each([0.659, null])("maps a standings row with points percentage %s", async (percentage) => {
     queryMock.mockResolvedValue([
       {
@@ -75,6 +90,8 @@ describe("getStandings", () => {
         divisionRank: 1,
         wildcardRank: 0,
         clinchIndicator: "x",
+        lastTen: null,
+        streak: null,
         homeRecord: null,
         awayRecord: null,
       },

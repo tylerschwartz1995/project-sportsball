@@ -197,7 +197,6 @@ main .workspace-table tbody :is(small, .text-xs) { font-size: 0.875rem; font-wei
 main .workspace-table tbody td.font-semibold,
 main .workspace-table tbody .is-active { font-weight: 650; }
 main .modern-table-readable tbody td { font-size: 1rem; }
-main .workspace-standings-table tbody td { padding-block: 0.875rem; }
 .workspace-empty-state,
 .workspace-empty-state a { font-size: 1rem; line-height: 1.5; }
 .workspace-empty-state strong { font-size: 1.125rem; }
@@ -272,9 +271,6 @@ main > section.py-10 { padding-block: 1.25rem; }
 .workspace-schedule-week-actions { padding: 0.35rem 0.8rem; }
 .workspace-schedule-week-actions a { min-height: 44px; display: flex; align-items: center; }
 .workspace-schedule-week-actions > :last-child { justify-content: flex-end; }
-.workspace-standings-table { width: auto; min-width: min(100%, 52rem); table-layout: auto; }
-.workspace-standings-table :is(th,td):nth-child(2) { width: 19rem; min-width: 13rem; }
-.workspace-standings-table :is(th,td):not(:nth-child(2)) { width: auto; min-width: 3.5rem; }
 .workspace-table th[aria-sort=ascending], .workspace-table th[aria-sort=descending] { box-shadow: inset 0 -2px var(--accent); color: var(--accent); }
 .ux-column-heading { display: flex; align-items: center; justify-content: center; }
 .ux-column-heading > :is(a,button) { padding-inline: 0.45rem; }

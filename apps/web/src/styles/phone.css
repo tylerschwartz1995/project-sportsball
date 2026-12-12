@@ -93,10 +93,6 @@
   main .reference-player-position { display: none; }
   main .reference-team-name { gap: 6px; }
   main .reference-team-name > span:last-child { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
-  main .responsive-table-scroll .workspace-standings-table :is(th,td):first-child { display: table-cell; position: static; min-width: 28px; padding-inline: 5px; box-shadow: none; }
-  main .responsive-table-scroll .workspace-standings-table :is(th,td):nth-child(2) { position: sticky; left: 0; min-width: 0; max-width: 165px; box-shadow: 1px 0 0 var(--border); }
-  main .responsive-table-scroll .workspace-standings-table :is(th,td):nth-child(n+10) { display: table-cell; }
-  main .responsive-table-scroll .workspace-standings-table :is(th,td):nth-child(3) { min-width: 44px; }
 
   .modern-profile-identity { padding: 0 0 12px; margin-bottom: 12px; }
   .reference-player-bio { flex-wrap: wrap; white-space: normal; overflow: visible; gap: 2px 10px; font-size: 12px; margin-top: 8px; }
@@ -174,7 +170,6 @@
   main .reference-team-name .team-name-short { display: inline; }
   .box-player-meta { display: none; }
   main .responsive-table-scroll .workspace-table :is(th,td):first-child { overflow: hidden; }
-  main .responsive-table-scroll .workspace-standings-table :is(th,td):nth-child(2) { width: 82px; max-width: 100px; }
 }
 @media (max-width: 767px) {
   main .workspace-analytics-filters[data-type] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0; border: 0; background: none; gap: 8px; }
@@ -261,8 +256,6 @@
   .game-log-page [aria-label="Recent game results"] { flex-wrap: nowrap; overflow-x: auto; margin-top: 8px; }
 }
 @media (max-width: 359px) {
-  main .responsive-table-scroll .workspace-standings-table :is(th,td):nth-child(n+3) { min-width: 34px; padding-inline: 4px; }
-  main .responsive-table-scroll .workspace-standings-table thead .workspace-sortable-header :is(button,a) { padding-inline: 3px; }
   .workspace-page-header h1 { font-size: 19px; }
   .workspace-season-picker select { width: 120px; }
 }
@@ -296,8 +289,6 @@
 
 /* A single rhythm for phone headers, controls, and results. Keep controls at
    touch size; remove the accumulated desktop margins around them. */
-.standings-group-filter { margin-block: 24px; }
-.standings-results { margin-top: 24px; }
 @media (max-width: 767px) {
   main .workspace-page-header { align-items: center; min-height: 44px; margin-bottom: 8px; }
   main .workspace-page-header h1 { line-height: 1.2; }
@@ -322,11 +313,6 @@
   main .reference-player-filters .is-primary:not(.has-position) > div { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); }
   main .workspace-analytics-filters[data-type] { gap: 10px; }
 
-  main .standings-group-filter { margin: 12px 0; width: 100%; }
-  main .standings-group-filter label { display: flex; justify-content: space-between; gap: 12px; }
-  main .standings-group-filter select { width: 65%; }
-  .standings-results { margin-top: 12px; }
-  .standings-panel > .workspace-panel-header { display: none; }
 
   /* A logo must not overlap the first letter; long names can use two lines. */
   .team-logo-stack { gap: 2px; }
