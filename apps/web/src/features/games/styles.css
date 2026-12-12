@@ -943,33 +943,6 @@
 html[data-theme="dark"] .slate-crest::before {
   background: color-mix(in srgb, var(--team-accent, var(--muted)) 74%, var(--foreground));
 }
-.slate-layout { display: grid; gap: var(--space-section); align-items: start; grid-template-columns: minmax(0, 1fr); }
-.slate-summary { display: grid; gap: var(--space-section); margin-top: var(--space-group); }
-.slate-summary section {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  padding: 12px 14px 0;
-}
-.slate-summary h2 { font-size: 1.0625rem; font-weight: 750; }
-.slate-summary p { color: var(--muted); font-size: .8125rem; margin-bottom: 8px; }
-.slate-summary a {
-  display: flex;
-  align-items: center;
-  gap: var(--space-tight);
-  min-height: 46px;
-  font-size: .875rem;
-  font-weight: 600;
-  border-top: 1px solid var(--border);
-}
-.slate-summary strong { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.slate-summary a:is(:hover,:last-child) { color: var(--accent); }
-@media (min-width: 768px) and (max-width: 1119px) {
-  .slate-summary { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-}
-@media (min-width: 1120px) {
-  .slate-layout:has(.slate-summary) { grid-template-columns: minmax(0, 1fr) 304px; }
-}
 
 .slate-off-day {
   margin-top: var(--space-group);

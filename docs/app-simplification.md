@@ -28,11 +28,8 @@ today has a final result. A day can contain both completed and scheduled games.
 Open a completed or live matchup from its scorecard and a team from its crest.
 Scheduled games show the start time and link to each team.
 
-Games also shows up to four points leaders and three teams in official league
-order, beside the scores on desktop and below them on phones. These are season
-summaries, independent of the selected date. Use playoff leaders on all-playoff
-days and regular-season leaders otherwise. Label the standings with their
-regular-season snapshot date. Omit each summary when its source is empty.
+Games focuses on schedules, scores and results. Open Players for individual
+leaders and Standings for league positions. Neither summary appears on Games.
 
 Game detail uses a compact two-row scoreboard with date and result status
 above it. Scoring summaries order period, time, team, scorer, assists, score,

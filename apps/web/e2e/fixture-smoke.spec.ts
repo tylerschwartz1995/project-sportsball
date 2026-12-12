@@ -73,8 +73,15 @@ for (const theme of ["dark", "light"]) {
     );
     expect(accents.map(([code, width]) => [code, width])).toEqual([["UTA", "4px"], ["BOS", "4px"]]);
     expect(accents[0][2]).not.toEqual(accents[1][2]);
-    const summary = page.getByRole("complementary", { name: "Season summary" });
-    await expect(summary.getByRole("link", { name: /Fixture Skater/ })).toContainText("3 PTS");
+    await expect(page.getByRole("heading", { name: /^(Points leaders|League standings)$/i })).toHaveCount(0);
+    const viewport = page.viewportSize()!;
+    const phone = viewport.width <= 767;
+    if (!phone) await page.setViewportSize({ width: 1280, height: viewport.height });
+    const columns = await page.locator(".slate-grid").evaluate(grid =>
+      getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+    );
+    expect(columns).toBe(phone ? 1 : 3);
+    if (!phone) await page.setViewportSize(viewport);
     const latest = page.getByRole("link", { name: "Latest results" });
     await expect(latest).toHaveCSS("border-top-width", "0px");
     await expect(latest).toHaveCSS("min-height", "44px");
@@ -85,7 +92,7 @@ for (const theme of ["dark", "light"]) {
     await expect(page).toHaveURL(/date=2025-10-10/);
     await page.getByRole("link", { name: "Latest results" }).click();
     await expect(page).toHaveURL(/date=2026-04-20/);
-    await expect(summary.getByRole("link", { name: /Fixture Skater/ })).toContainText("1 PTS");
+    await expect(page.getByRole("complementary", { name: "Season summary" })).toHaveCount(0);
     await expect(match.getByText("Playoffs")).toBeVisible();
     await expect(match.getByRole("link", { name: /Final · OT/ })).toBeVisible();
     await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Teams", exact: true }).click();

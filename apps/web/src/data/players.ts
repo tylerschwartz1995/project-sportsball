@@ -227,18 +227,6 @@ const goalieSelect = `
     ON player.id = stats.player_id
 `;
 
-/** Match the Players directory ordering without paging or location queries. */
-export async function listPointsLeaders(seasonId: number, gameType: 2 | 3) {
-  const rows = await query<SkaterRow>(
-    `${skaterSelect}
-     WHERE stats.season_id = $1 AND stats.game_type = $2 AND stats.points IS NOT NULL
-     ORDER BY ${skaterDirectoryOrder("points", "desc")}
-     LIMIT 4`,
-    [seasonId, gameType],
-  );
-  return rows.map(mapSkater);
-}
-
 export async function listPlayersBySeason(
   seasonId: number,
   gameType = 2,

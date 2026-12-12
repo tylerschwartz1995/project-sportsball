@@ -38,7 +38,7 @@ emphasize the winner, and show records and shots below the names. The side
 column carries status and local time. Keep the two team links independent
 of the game link. Pair each crest with a decorative team-coloured stripe.
 Use the shared team palette, lighten accents in dark mode and use the muted
-theme colour when a team code has no mapping. Use one column on narrow phones and a grid on desktop.
+theme colour when a team code has no mapping. Use one column on phones and up to three on desktop. Keep the full width for scores, including while loading.
 
 Calendar View replaces the week strip while open. Distinguish dates from game
 counts, disable dates outside season coverage and keep off-days selectable.

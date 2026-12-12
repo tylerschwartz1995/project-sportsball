@@ -29,7 +29,7 @@ export function RouteLoading({
           <div
             className={
               variant === "cards"
-                ? "mt-4 grid gap-3 md:grid-cols-2"
+                ? "slate-grid"
                 : "mt-8 grid gap-4 md:grid-cols-3"
             }
             aria-hidden="true"

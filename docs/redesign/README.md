@@ -70,7 +70,7 @@ that owns them. Discuss changes to agreed scope with Tyler before moving on.
 | Phase | Review criteria |
 | --- | --- |
 | 0–2 | Concept A, deep blue, fewer all-caps headings, light and dark themes, shared controls and tables, five persistent destinations, contextual return links. |
-| 3 · Games | Today and a secondary Latest results link, season and calendar, date strip, local times, team-coloured accents, stacked scores, records, shots, winner emphasis, scoring and team links, points leaders and league standings. |
+| 3 · Games | Today and a secondary Latest results link, season and calendar, date strip, local times, team-coloured accents, stacked scores, records, shots, winner emphasis, scoring and team links, up to three columns on desktop. The approved Games layout omits the prototype’s leader and standings summaries on all devices. |
 | 4 · Standings | League, conference, division and supported wild-card views, qualification and clinch indicators where reliable, sortable columns, sticky team identity, preserved filters, links to teams. Assess streak and last-ten coverage before adding. |
 | 5 · Teams | Browse teams by group, basic and advanced comparisons, team identity and colours, overview with results, upcoming games, leaders and standing, full schedule, roster with skaters and goalies, lines and advanced analysis. |
 | 6 · Player leaders | Quick leaders, detailed sortable skater and goalie tables, basic and advanced stats, preserve compatible filters and sorts, links to profiles. |
