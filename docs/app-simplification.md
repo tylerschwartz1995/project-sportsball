@@ -1,7 +1,6 @@
 # Current app scope
 
-Reviewed October 21, 2026. Primary navigation is Games, Standings, Teams, and
-Players. Home redirects to Games. Light is the first-visit theme; saved dark
+Primary navigation is Games, Standings, Teams, Players, and Search. Home redirects to Games. Light is the first-visit theme; saved dark
 preferences remain supported.
 
 The basic goalie directory orders columns as Goalie, GP, W, L, OTL,
@@ -60,7 +59,7 @@ purple/orange/yellow palette work in both themes. Small puck icons mark goals
 and open a dismissible details dialog without resizing the chart. Header
 totals include modeled attempts, shots on goal, goals, and xG.
 
-Primary navigation is ordered Games, Standings, Teams, and Players. Games is the default landing page. Standings
+Games is the default landing page. Standings
 uses official regular-season snapshots, sortable tables, and clickable teams.
 
 Standings focuses on Rank, Team, GP, W, L, OTL, PTS, PTS%, RW, Home, and Away,
@@ -102,8 +101,8 @@ production navigation performance.
 
 Retired homepage dashboards, comparison builders, draft/history/playoff research
 workspaces, standalone line rankings, their private APIs, charts, query wrappers,
-and tests have been removed. Retired page URLs retain lightweight redirects. The all-time player search and
-metric guide remain linked supporting pages. Team
+and tests have been removed. Retired page URLs retain lightweight redirects. Search finds players across all seasons.
+The metric guide remains a supporting page. Team
 and player game-log URLs remain supported. Database tables, migrations, raw
 artifacts, ingestion commands, and descriptive builds remain intact pending a
 separate database dependency review. Removal from navigation alone is not proof

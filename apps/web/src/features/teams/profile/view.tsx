@@ -3,7 +3,7 @@ import { TeamLinesSelector } from "@/features/teams/team-lines-selector";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
-import Link from "@/components/ui/exploration-link";
+import Link, { ReturnLink } from "@/components/ui/exploration-link";
 import { SortableHeader } from "@/components/ui/sortable-header";
 import { SortableTable } from "@/components/ui/sortable-table";
 import {
@@ -43,6 +43,7 @@ export function TeamPageView({
       <SiteHeader active="teams" />
 
       <section className="team-profile-page py-8 sm:py-10">
+        <ReturnLink />
         <div className="modern-profile-identity modern-team-identity relative">
           <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_12rem] lg:items-end">
             <div className="modern-team-name flex items-center gap-4">

@@ -11,11 +11,20 @@ for (const theme of ["dark", "light"]) {
     await expect(page).toHaveURL(/games\?season=20252026/);
     await expect(page.getByRole("heading", { name: "2025–26 NHL Schedule", exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await expect(page.locator('.site-navigation a')).toHaveText(["Games", "Standings", "Teams", "Players"]);
+    await expect(page.locator('.site-navigation a')).toHaveText(["Games", "Standings", "Teams", "Players", "Search"]);
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
       const originalViewport = page.viewportSize()!;
       for (const width of [320, 390, 430]) {
         await page.setViewportSize({ width, height: originalViewport.height });
+        const nav = page.locator(".site-navigation");
+        await expect(nav).toHaveCSS("position", "fixed");
+        const bar = (await nav.boundingBox())!;
+        expect(bar.y + bar.height).toBeCloseTo(originalViewport.height, 0);
+        for (const item of await nav.getByRole("link").all()) {
+          const box = (await item.boundingBox())!;
+          expect(box.width).toBeCloseTo(width / 5, 0);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+        }
         const season = (await page.getByRole("combobox", { name: "Season", exact: true }).boundingBox())!;
         const calendar = page.getByRole("button", { name: "Calendar View", exact: true });
         const bounds = (await calendar.boundingBox())!;
@@ -79,6 +88,19 @@ for (const theme of ["dark", "light"]) {
       });
     });
     expect(careerAlignment).toBe(true);
+    await page.getByRole("link", { name: "Back to Players" }).click();
+    await expect(page).toHaveURL(/players[?].*season=20252026/);
+    const search = page.locator(".site-navigation").getByRole("link", { name: "Search" });
+    await search.click();
+    await expect(search).toHaveAttribute("aria-current", "page");
+    await page.getByRole("searchbox").fill("Skater");
+    await page.getByRole("button", { name: "Search All Seasons" }).click();
+    await expect(page).toHaveURL(/search[?].*season=20252026.*q=Skater/);
+    const resultsUrl = page.url();
+    await page.getByRole("link", { name: /Fixture Skater/ }).first().click();
+    await page.getByRole("link", { name: "Back to Search Results" }).click();
+    await expect(page).toHaveURL(resultsUrl);
+    await expect(page.getByRole("searchbox")).toHaveValue("Skater");
     await page.goto("/games/2025020001?view=box-score");
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
       const filters = page.locator('.mobile-detail-filters');

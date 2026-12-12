@@ -46,3 +46,17 @@ export function explorationHref(
   }
   return `${target.pathname}${target.search}${target.hash}`;
 }
+
+/** Describe the actual destination, including detail pages reached from a list. */
+export function returnLabel(path: string): string {
+  const [, section, id, subpage] = path.split(/[?#]/, 1)[0].split("/");
+  switch (section) {
+    case "standings": return "Standings";
+    case "search": return "Search Results";
+    case "analytics": return "Advanced Stats";
+    case "teams": return subpage === "games" ? "Team Games" : id ? "Team" : "Teams";
+    case "players": return subpage === "games" ? "Player Games" : id ? "Player" : "Players";
+    case "games": return id ? "Game" : "Games";
+    default: return "Results";
+  }
+}

@@ -7,13 +7,13 @@ main :is(h1,h2,h3,h4,button,input,select), main .font-mono, .site-footer { font-
 main h1, .workspace-page-header h1, .modern-profile-identity h1 { font-family: inherit; font-size: var(--text-page); letter-spacing: -.035em; line-height: 1.2; font-weight: 800; }
 main :is(h2,h3) { letter-spacing: -.4px; }
 main :is(a,button,input,select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.site-header { display: flex; align-items: center; gap: 32px; min-height: 64px; color: var(--on-masthead); background: var(--masthead); box-shadow: 0 0 0 100vmax var(--masthead); clip-path: inset(0 -100vmax); }
+.site-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; min-height: 64px; color: var(--on-masthead); background: var(--masthead); box-shadow: 0 0 0 100vmax var(--masthead); clip-path: inset(0 -100vmax); }
 .site-topbar { min-height: 0; gap: 16px; flex-wrap: nowrap; }
 .site-brand { color: inherit; font-style: italic; font-size: 22px; letter-spacing: -.9px; gap: 9px; }
 .site-brand svg { color: inherit; width: 24px; height: 24px; }
 .site-sport { color: inherit; padding-left: 14px; font-size: 13px; letter-spacing: 1px; border-color: var(--border); }
 .site-navigation { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; overflow: visible; }
-.site-navigation a { color: inherit; padding: 8px 14px; min-height: var(--control-height); border-radius: var(--control-radius); font-size: 15px; font-weight: 600; }
+.site-navigation a { gap: 7px; color: inherit; padding: 8px 12px; min-height: var(--control-height); border-radius: var(--control-radius); font-size: 15px; font-weight: 600; }
 .site-navigation a:hover, .site-utilities .theme-toggle:hover { color: inherit; background: color-mix(in srgb, var(--on-masthead) 12%, transparent); }
 .site-navigation a[aria-current=page] { color: var(--masthead); background: var(--on-masthead); }
 main .site-header :is(a,button):focus-visible { outline-color: var(--on-masthead); outline-offset: -3px; }
@@ -21,7 +21,15 @@ main .site-header a[aria-current=page]:focus-visible { outline-color: var(--mast
 .site-utilities .theme-toggle, .site-utilities .theme-toggle-icon { color: inherit; }
 .site-navigation a[aria-current=page]::after { content: none; }
 .site-utilities { display: flex; margin-left: auto; gap: 20px; }
-.site-search-link { font-size: 15px; text-decoration: none; color: var(--muted); gap: 14px; }
+.workspace-return-link { display: inline-flex; align-items: center; min-height: var(--control-height); font-size: var(--text-meta); font-weight: 600; }
+@media (min-width: 768px) {
+  html:has(.site-header) { scroll-padding-top: 76px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .site-header .site-navigation { gap: 2px; }
+  .site-header .site-navigation a { padding-inline: 8px; font-size: 14px; }
+  .site-header .site-navigation svg { display: none; }
+}
 .site-utilities .theme-toggle { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; gap: 0; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 50%; }
 .workspace-page-header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 var(--space-section); padding: 0; gap: var(--space-section); }
 .workspace-page-header .workspace-description { margin-top: 8px; font-size: 16px; line-height: 1.6; color: var(--muted); max-width: 760px; }
@@ -100,8 +108,7 @@ main .team-crest img { transform: none; }
 @media (max-width: 900px) {
   body main { padding-inline: 24px; }
   .site-header { gap: 20px; }
-  .site-sport, .site-search-link { display: none; }
-  .site-navigation a { padding-inline: 14px; }
+  .site-sport { display: none; }
   .reference-player-filters .is-primary { flex-basis: 100%; }
   .site-footer { width: calc(100% - 48px); }
 }
@@ -111,8 +118,6 @@ main .team-crest img { transform: none; }
   .site-topbar { order: 0; }
   .site-brand { font-size: 20px; }
   .site-utilities { order: 1; }
-  .site-navigation { order: 2; flex-basis: 100%; margin-top: 12px; padding-bottom: 10px; gap: 8px; }
-  .site-navigation a { flex: 1; justify-content: center; }
   main > section:first-of-type, main > section.py-10 { padding-top: 24px; }
   .workspace-page-header { align-items: start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
   main h1, .workspace-page-header h1, .modern-profile-identity h1 { font-size: 28px; }
