@@ -2,7 +2,7 @@
 
 The shared interface follows the Sports concept from the [design lab](redesign/README.md). Light is the first-visit default;
 saved dark preferences remain supported. Primary navigation is Games, Standings,
-Teams, Players. Basic and Advanced Stats are adjacent views in Teams and Players.
+Teams, Players, Search. Basic and Advanced Stats are adjacent views in Teams and Players.
 
 Use semantic colors from `apps/web/src/styles/tokens.css`: white surfaces and a
 soft gray canvas in light mode, graphite surfaces in dark mode, restrained blue
@@ -27,8 +27,10 @@ align left; numeric headers and cells share alignment. Highlight the active sort
 
 Prefer useful tables over decorative summary cards or redundant headings.
 Controls have visible labels and consistent sizing; filters update immediately.
-Same-page sorting/filtering should preserve scroll position. Keep all four
-primary destinations reachable on phones. Horizontal table overflow, where
+Same-page sorting/filtering should preserve scroll position. Below 768px, keep all five
+destinations fixed along the bottom and leave room for the device safe area.
+On wider screens the header stays visible while scrolling. Use the originating
+page name for return links and restore its filters and scroll position. Horizontal table overflow, where
 needed, stays inside the table rather than widening the document.
 
 Game tabs are separated from the scoreboard. Scoring and Game Flow do not repeat

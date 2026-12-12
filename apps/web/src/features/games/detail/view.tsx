@@ -24,11 +24,8 @@ export function GamePageView(data: PageData) {
 
       <section className="py-10">
         <ReturnLink
-          returnLabel="← Back to Games"
           fallback={`/games?season=${game.seasonId}&phase=${game.gameType === 3 ? "playoffs" : "regular"}&date=${game.gameDate}`}
-        >
-          ← Back to Games
-        </ReturnLink>
+        />
 
         <div className="workspace-game-hero reference-game-result">
           <div className="workspace-game-hero-meta">

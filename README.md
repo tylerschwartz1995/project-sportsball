@@ -8,7 +8,7 @@ A personal NHL statistics website with all-time traditional season records from
 
 ## Project scope
 
-The app focuses on Games, Standings, Teams, and Players, in that navigation order.
+The app focuses on Games, Standings, Teams, Players, and Search, in that order.
 Games is the landing page. Team and
 player pages offer Basic Stats and Advanced Stats, with season and phase
 selection. Completed-game pages retain box scores, scoring, and game analytics.

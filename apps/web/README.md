@@ -2,7 +2,7 @@
 
 The Next.js/React/TypeScript app reads prepared PostgreSQL records. It never
 calls NHL or MoneyPuck while rendering. Navigation is Games, Standings, Teams,
-Players; `/` redirects to Games. Light is the first-visit default, with saved
+Players, and Search. `/` redirects to Games. Light is the first-visit default, with saved
 dark preferences supported. See [current scope](../../docs/app-simplification.md).
 
 From the repository root:

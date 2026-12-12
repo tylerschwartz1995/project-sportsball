@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explorationHref, safeReturnPath } from "./exploration-context";
+import { explorationHref, returnLabel, safeReturnPath } from "./exploration-context";
 describe("exploration context", () => {
   it("retains playoff context and a bounded return destination", () => {
     const url = new URL(
@@ -33,6 +33,17 @@ describe("exploration context", () => {
     );
     expect(url.searchParams.get("phase")).toBe("regular");
     expect(url.searchParams.get("returnTo")).toBe("/teams/1?phase=playoffs");
+  });
+  it.each([
+    ["/players?season=20252026", "Players"],
+    ["/teams/8?view=roster", "Team"],
+    ["/players/123/games?phase=regular", "Player Games"],
+    ["/games/2025020001?view=lines", "Game"],
+    ["/games?date=2026-01-01", "Games"],
+    ["/search?q=Nick", "Search Results"],
+    ["/standings", "Standings"],
+  ])("labels the originating page %s", (path, expected) => {
+    expect(returnLabel(path)).toBe(expected);
   });
   it("rejects external and malformed return paths", () => {
     for (const value of [

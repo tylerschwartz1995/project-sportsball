@@ -1,3 +1,4 @@
+import { ReturnLink } from "@/components/ui/exploration-link";
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
 import { SeasonPhaseFilter } from "@/features/league/season-phase-filter";
@@ -11,6 +12,7 @@ export function PlayerPageView({ phase, selectedTeams, profile, career }: Awaite
   return <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
     <SiteHeader active="players" />
     <section className="py-8">
+        <ReturnLink />
         <div className="modern-profile-identity modern-player-identity mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-4 sm:gap-5">

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; season?: string; phase?: string }>;
 }) {
   const params = await searchParams;
   const term =
@@ -22,7 +22,9 @@ export default async function SearchPage({
           Search current and historical NHL players across all seasons. Open a
           career, then choose a season.
         </p>
-        <form className="ux-search-form" action="/search">
+        <form className="ux-search-form" action="/search" role="search">
+          {typeof params.season === "string" && <input type="hidden" name="season" value={params.season} />}
+          {typeof params.phase === "string" && <input type="hidden" name="phase" value={params.phase} />}
           <label>
             Player Name
             <input

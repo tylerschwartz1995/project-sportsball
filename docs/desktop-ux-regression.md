@@ -4,7 +4,7 @@ Before publishing a broad UI change, run `make web-check` and the fixture
 browser suite described in [Web development](../apps/web/README.md). Inspect
 1280×720 desktop and narrow phone layouts in both themes using populated data.
 
-- Navigation reads Games, Standings, Teams, Players; Home opens Games.
+- Navigation reads Games, Standings, Teams, Players, Search. Home opens Games.
 - Team basic and advanced columns align consistently and use matching type sizes.
 - Names stay on one line; numeric values use tabular numerals; sort headers
   align with their cells and highlight only the sorted column.
