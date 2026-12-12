@@ -58,7 +58,12 @@ for (const theme of ["dark", "light"]) {
       expect((await page.getByRole("table").boundingBox())!.y).toBeLessThan(480);
       expect((await page.getByRole("combobox", { name: "Season", exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
+    const statTabs = page.locator(".workspace-scroll-nav").getByRole("link");
+    for (const link of await statTabs.all()) {
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
     await page.getByRole("button", { name: "GP", exact: true }).click();
+    await expect(page.getByRole("columnheader", { name: "GP", exact: true })).toHaveAttribute("aria-sort", /^(ascending|descending)$/);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByText("Fixture Skater", { exact: true }).first().click();
@@ -83,9 +88,12 @@ for (const theme of ["dark", "light"]) {
     }
     await page.goto("/games/2025020001");
     await expect(page.getByText("Fixture Skater", { exact: true }).first()).toBeVisible();
+    const views = page.getByRole("navigation", { name: "Game views", exact: true });
+    const labels = await views.getByRole("link").allTextContents();
+    const ordered = ["Scoring", "Team Stats", "Box Score", "Game Flow", "Shot Map", "Lines"];
+    expect(labels).toEqual(ordered.filter(label => labels.includes(label)));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
-      const views = page.getByRole("navigation", { name: "Game views", exact: true });
       expect(await views.evaluate(nav => nav.scrollWidth <= nav.clientWidth)).toBe(true);
       for (const link of await views.getByRole("link").all()) {
         const bounds = (await link.boundingBox())!;

@@ -4,8 +4,8 @@ The Games directory has season/date controls and week/calendar navigation.
 Upcoming matchups show teams and start time without a preview link. Live and
 completed games link to `/games/{nhlGameId}`.
 
-The detail page has a compact two-row scoreboard followed by Scoring, Box Score,
-Game Flow, Team Stats, Shot Map, and Lines. See [App scope](app-simplification.md)
+The detail page has a compact two-row scoreboard followed by Scoring, Team Stats,
+Box Score, Game Flow, Shot Map, and Lines. See [App scope](app-simplification.md)
 for exact columns and formulas. Tabs and selectors retain shareable URL state.
 
 - Scoring preserves event order with period, time, team, scorer, assists,
