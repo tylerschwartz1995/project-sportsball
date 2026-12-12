@@ -177,3 +177,23 @@ for (const theme of ["dark", "light"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("standings preserve sort, group and team context", async ({ page }) => {
+  await page.goto("/standings?season=20252026");
+  const link = (name: string) => page.getByRole("link", { name, exact: true });
+  await expect(link("Wild Card")).toHaveCount(0);
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(page.locator("tbody tr").first()).toContainText("W1");
+  await expect(page.locator("tbody td:nth-child(2)").first()).toHaveCSS("position", "sticky");
+  await link("W").press("Enter");
+  await expect(page).toHaveURL(/sort=wins/);
+  await link("Conference").click();
+  await link("Western").click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await link("Utah Mammoth").click();
+  await page.getByText(/Back to Standings/).click();
+  await expect(link("Western")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("columnheader", { name: "W", exact: true })).toHaveAttribute("aria-sort", "descending");
+  await page.getByRole("combobox", { name: "Season" }).selectOption("20242025");
+  await expect(page.getByText("No standings are available for this season.")).toBeVisible();
+});
