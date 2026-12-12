@@ -18,7 +18,7 @@ export function TeamFullSchedule({
   phase: "regular" | "playoffs";
 }) {
   const monthGroups = groupGamesByMonth(games);
-  const firstUpcomingId = games.find((game) => !isCompletedGame(game))?.nhlGameId;
+  const firstUpcomingId = games.find((game) => !["FINAL","OFF"].includes(game.state))?.nhlGameId;
 
   return (
     <section
@@ -134,6 +134,7 @@ function ScheduleGameRows({
   const completed = isCompletedGame(game);
   const result = completed ? gameResult(game, teamNhlId) : gameStateLabel(game.state);
 
+  const gameHref = completed || result === "Live" ? `/games/${game.nhlGameId}` : `/games?season=${seasonId}&date=${game.gameDate}`;
   return (
     <>
       {showUpcomingBoundary ? (
@@ -148,7 +149,7 @@ function ScheduleGameRows({
       ) : null}
       <tr className={showUpcomingBoundary ? "bg-[var(--accent-soft)]/30" : undefined}>
         <td className="whitespace-nowrap px-5 text-left tabular-nums">
-          <Link href={`/games/${game.nhlGameId}`} aria-label={formatGameDate(game.gameDate)} className="font-medium text-[var(--foreground)]">
+          <Link href={gameHref} aria-label={formatGameDate(game.gameDate)} className="font-medium text-[var(--foreground)]">
             <span className="schedule-date-full">{formatGameDate(game.gameDate)}</span>
             <span className="schedule-date-short">{formatGameDate(game.gameDate).split(", ").at(-1)}</span>
           </Link>
@@ -176,9 +177,9 @@ function ScheduleGameRows({
         </td>
         <td className="whitespace-nowrap px-5 text-center font-semibold text-[var(--foreground)] tabular-nums">
           {completed ? (
-            `${team.score}–${opponent.score}`
+            <Link href={gameHref}>{team.score}–{opponent.score}</Link>
           ) : (
-            <LocalGameTime value={game.startTimeUtc} />
+            <Link href={gameHref}>{result === "Scheduled" ? <LocalGameTime value={game.startTimeUtc} /> : result}</Link>
           )}
         </td>
       </tr>
@@ -186,7 +187,7 @@ function ScheduleGameRows({
   );
 }
 
-function isCompletedGame(game: GameSummary) {
+export function isCompletedGame(game: GameSummary) {
   return (
     (game.state === "FINAL" || game.state === "OFF") &&
     game.awayTeam.score !== null &&
@@ -194,7 +195,7 @@ function isCompletedGame(game: GameSummary) {
   );
 }
 
-function gameResult(game: GameSummary, teamNhlId: number) {
+export function gameResult(game: GameSummary, teamNhlId: number) {
   const team = game.homeTeam.nhlTeamId === teamNhlId ? game.homeTeam : game.awayTeam;
   const opponent = game.homeTeam.nhlTeamId === teamNhlId ? game.awayTeam : game.homeTeam;
   if (team.score! > opponent.score!) return "W";
@@ -204,7 +205,8 @@ function gameResult(game: GameSummary, teamNhlId: number) {
   return "L";
 }
 
-function gameStateLabel(state: string) {
+export function gameStateLabel(state: string) {
+  if (state === "FINAL" || state === "OFF") return "Score unavailable";
   if (state === "LIVE" || state === "CRIT") return "Live";
   if (state === "POSTPONED") return "Postponed";
   return "Scheduled";

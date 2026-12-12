@@ -1,3 +1,4 @@
+import { TeamOverview } from "./overview";
 import { formatPercentage, formatSignedDecimal } from "@/features/analytics/directory/logic";
 import { TeamLinesSelector } from "@/features/teams/team-lines-selector";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -24,6 +25,7 @@ import type { loadTeamPage } from './loader';
 import { formatDecimal, formatSavePercentage, formatSigned } from './logic';
 import { NumericCell } from './sections';
 export function TeamPageView({
+  standing,
   scheduleGames,
   forwardLines,
   defensivePairings,
@@ -43,8 +45,8 @@ export function TeamPageView({
       <SiteHeader active="teams" />
 
       <section className="team-profile-page py-8 sm:py-10">
-        <ReturnLink />
-        <div className="modern-profile-identity modern-team-identity relative">
+        <ReturnLink fallback={`/teams?season=${selectedSeason.id}&phase=${phase}`} />
+        <div data-team-code={profileDetail.team.abbreviation} className="modern-profile-identity modern-team-identity relative">
           <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_12rem] lg:items-end">
             <div className="modern-team-name flex items-center gap-4">
               <TeamLogo
@@ -87,7 +89,7 @@ export function TeamPageView({
           tabs={viewTabs
             .filter((tab) => tab.id !== "goalies")
             .map((tab) =>
-              tab.id === "skaters" ? { ...tab, label: "Players" } : tab,
+              tab.id === "skaters" ? { ...tab, label: "Roster" } : tab,
             )}
         />
 
@@ -100,6 +102,7 @@ export function TeamPageView({
           }}
         />
 
+        {view === "overview" && <TeamOverview detail={profileDetail} games={scheduleGames} phase={phase} standing={standing} />}
         {view === "skaters" || view === "goalies" ? (
           <ViewTabs
             active={view}
@@ -135,7 +138,9 @@ export function TeamPageView({
           </>
         ) : null}
 
-        {view === "skaters" ? (
+        {(view === "skaters" || view === "goalies") && profileDetail[view].length === 0 &&
+          <p className="workspace-empty-state">No {view} recorded for this season and phase.</p>}
+        {view === "skaters" && profileDetail.skaters.length > 0 ? (
           <section className="workspace-width-standard mt-8">
             <DataTableShell>
               <SortableTable defaultSortKey="points">
@@ -143,7 +148,7 @@ export function TeamPageView({
                   <table className="workspace-table workspace-table-dense workspace-table-semantic min-w-[940px]">
                     <colgroup>
                       <col className="workspace-col-entity" />
-                      <col className="workspace-col-number" span={10} />
+                      <col className="workspace-col-number" span={phase === "regular" ? 10 : 8} />
                     </colgroup>
                     <thead>
                       <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-left text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
@@ -161,8 +166,8 @@ export function TeamPageView({
                         <SortableHeader label="S" sortKey="shots" description="Shots on goal for this team in the selected season and phase." />
                         <SortableHeader label="PPP" sortKey="powerPlayPoints" description="Power-play points: goals and assists recorded on the power play for this team in the selected season and phase." />
                         <SortableHeader label="PIM" sortKey="penaltyMinutes" />
-                        <SortableHeader label="xG%" sortKey="xgPercentage" nowrap description="Expected-goal share while this player is on the ice at 5-on-5, for this team and regular season." />
-                        <SortableHeader label="ixG" sortKey="individualXGoals" nowrap description="Individual expected goals at 5-on-5, for this team and regular season." />
+                        {phase === "regular" && <><SortableHeader label="xG%" sortKey="xgPercentage" nowrap description="Expected-goal share while this player is on the ice at 5-on-5, for this team and regular season." />
+                        <SortableHeader label="ixG" sortKey="individualXGoals" nowrap description="Individual expected goals at 5-on-5, for this team and regular season." /></>}
                       </tr>
                     </thead>
                     <tbody>
@@ -192,8 +197,8 @@ export function TeamPageView({
                           <NumericCell value={player.shots ?? null} />
                           <NumericCell value={player.powerPlayPoints ?? null} />
                           <NumericCell value={player.penaltyMinutes} />
-                          <NumericCell value={formatPercentage(skaterAdvanced[player.nhlPlayerId]?.onIceExpectedGoalsPercentage ?? null)} />
-                          <NumericCell value={formatDecimal(skaterAdvanced[player.nhlPlayerId]?.individualExpectedGoals ?? null, 2)} />
+                          {phase === "regular" && <><NumericCell value={formatPercentage(skaterAdvanced[player.nhlPlayerId]?.onIceExpectedGoalsPercentage ?? null)} />
+                          <NumericCell value={formatDecimal(skaterAdvanced[player.nhlPlayerId]?.individualExpectedGoals ?? null, 2)} /></>}
                         </tr>
                       ))}
                     </tbody>
@@ -204,17 +209,17 @@ export function TeamPageView({
           </section>
         ) : null}
 
-        {view === "goalies" ? (
+        {view === "goalies" && profileDetail.goalies.length > 0 ? (
           <section className="workspace-width-standard mt-8">
             <DataTableShell>
-              <SortableTable defaultSortKey="savePercentage">
+              <SortableTable defaultSortKey="games">
                 <TableScroll className="overflow-x-auto">
                   <table className="modern-table-readable workspace-table workspace-table-dense workspace-table-semantic min-w-[1100px]">
                     <colgroup>
                       <col className="workspace-col-entity" />
                       <col className="workspace-col-number" span={5} />
                       <col className="workspace-col-percentage" />
-                      <col className="workspace-col-number" span={2} />
+                      <col className="workspace-col-number" span={phase === "regular" ? 2 : 1} />
                     </colgroup>
                     <thead>
                       <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-left text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
@@ -231,7 +236,7 @@ export function TeamPageView({
                         <SortableHeader label="L" sortKey="losses" />
                         <SortableHeader label="OTL" sortKey="overtimeLosses" />
                         <SortableHeader label="SO" sortKey="shutouts" />
-                        <SortableHeader label="GSAx/60" sortKey="goalsSavedPer60" nowrap />
+                        {phase === "regular" && <SortableHeader label="GSAx/60" sortKey="goalsSavedPer60" nowrap />}
                       </tr>
                     </thead>
                     <tbody>
@@ -257,7 +262,7 @@ export function TeamPageView({
                           <NumericCell value={player.losses} />
                           <NumericCell value={player.overtimeLosses} />
                           <NumericCell value={player.shutouts} />
-                          <NumericCell value={formatSignedDecimal(goalieAdvanced[player.nhlPlayerId]?.goalsSavedPer60 ?? null)} />
+                          {phase === "regular" && <NumericCell value={formatSignedDecimal(goalieAdvanced[player.nhlPlayerId]?.goalsSavedPer60 ?? null)} />}
                         </tr>
                       ))}
                     </tbody>
