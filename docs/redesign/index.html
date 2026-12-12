@@ -416,13 +416,9 @@
       margin: 14px 0;
     }
     [data-look="A"] h1 {
-      font-style: italic;
-      text-transform: uppercase;
-      font-weight: 900;
+      font-weight: 800;
     }
-    [data-look="A"] .game {
-      border-top: 3px solid var(--team);
-    }
+
     [data-look="B"] .badge {
       clip-path: none;
       height: 22px;
@@ -734,6 +730,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="game.css" />
   <body data-look="A">
     <div class="lab" aria-label="Design comparison">
       <span>Sample data</span><button data-look="A">A · Sports</button
@@ -749,6 +746,7 @@
     </header>
     <main></main>
     <dialog aria-labelledby="detail"></dialog>
+    <script src="game.js"></script>
     <script>
       const teams = [
         ["MTL", "Montréal Canadiens", "a61932", "173d75", "East", 18, 8, 3],
@@ -872,7 +870,7 @@
       const badge = (t) =>
         `<span class="badge" style="--team:#${t.base};--trim:#${t.trim}" aria-hidden="true">${t.code}</span>`;
       const club = (t, short = false) =>
-        `<span class="club">${badge(t)}${short ? `<span class="wide">${t.name}</span><span class="narrow">${t.code}</span>` : t.code === "TOR" ? "Maple Leafs" : t.name.split(" ").at(-1)}</span>`;
+        `<span class="club">${look === "A" ? logo(t) : badge(t)}${short ? `<span class="wide">${t.name}</span><span class="narrow">${t.code}</span>` : t.code === "TOR" ? "Maple Leafs" : t.name.split(" ").at(-1)}</span>`;
       const tabs = (key, options, value) =>
         `<div class="switch">${options.map((x) => `<button data-${key}="${x}" aria-pressed="${x === value}">${x}</button>`).join("")}</div>`;
       const heading = (title, subtitle = "NHL · Regular season", action = "") =>
@@ -989,7 +987,7 @@
         $("nav").innerHTML = Object.entries(icons)
           .map(
             ([label, path]) =>
-              `<button data-page="${label}" ${(page === "Team" ? "Teams" : page) === label ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`,
+              `<button data-page="${label}" ${(page === "Team" ? "Teams" : page === "Game" ? "Games" : page) === label ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`,
           )
           .join("");
         const stats = {
@@ -1001,6 +999,10 @@
           pts: "PTS",
         };
         if (page === "Games") main.innerHTML = schedule();
+        if (page === "Game") {
+          main.innerHTML = gamePage();
+          if (match.view === "Game Flow") updateFlow(120);
+        }
         if (page === "Team") main.innerHTML = teamPage();
         if (page === "Teams")
           main.innerHTML =
@@ -1061,9 +1063,18 @@
           document.body.classList.toggle("dark");
           return;
         }
+        if (page === "Game" && matchClick(d)) return;
         if (d.game) {
           const [i, j] = d.game.split("-"),
             g = games[i][j];
+          if (g.final) {
+            openMatch(g);
+            render();
+            window.scrollTo(0, 0);
+            $("h1").tabIndex = -1;
+            $("h1").focus({ preventScroll: true });
+            return;
+          }
           details(
             "Dec " +
               (10 + g.day) +
