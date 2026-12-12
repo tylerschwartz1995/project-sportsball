@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sportsball · Design lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        15px/1.4 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg);
+      color: var(--ink);
+      --bg: #f1f4f9;
+      --paper: white;
+      --ink: #101d38;
+      --muted: #52617b;
+      --line: #dbe1ec;
+      --accent: #134be3;
+      --soft: #e9efff;
+      --bar: #103fd1;
+      --onbar: white;
+      --radius: 12px;
+      --pitch: 4px;
+    }
+    body[data-look="B"] {
+      --bg: #eff4f3;
+      --ink: #0b302e;
+      --line: #d3e2de;
+      --muted: #42625f;
+      --accent: #006c59;
+      --soft: #dbf5ec;
+      --bar: #093832;
+      --radius: 3px;
+      --pitch: 0px;
+      font-family: Arial, sans-serif;
+    }
+    body[data-look="C"] {
+      --bg: #f8f6ef;
+      --ink: #20262b;
+      --line: #deddd5;
+      --muted: #60615e;
+      --accent: #af371b;
+      --soft: #ffede2;
+      --bar: #222a32;
+      --radius: 0px;
+      --pitch: 0px;
+    }
+    body.dark {
+      --bg: #101418;
+      --paper: #1a2129;
+      --ink: #fafbfd;
+      --muted: #b6c1cd;
+      --line: #36404c;
+      --accent: #93baff;
+      --soft: #213554;
+      --bar: #152332;
+    }
+    body.dark[data-look="B"] {
+      --accent: #56e1bc;
+      --soft: #103c37;
+      --bar: #0b302c;
+    }
+    body.dark[data-look="C"] {
+      --accent: #ffa07e;
+      --soft: #472a21;
+      --bar: #282629;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+    }
+    button {
+      cursor: pointer;
+      min-height: 44px;
+      font-weight: 600;
+      padding: 0 12px;
+    }
+    button:hover {
+      background: var(--soft);
+      color: var(--accent);
+    }
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: -3px;
+    }
+    .lab,
+    .wrap,
+    header,
+    nav,
+    .row,
+    .brand,
+    .clubs,
+    .switch,
+    .heading {
+      display: flex;
+      align-items: center;
+    }
+    .lab {
+      padding: 5px 3%;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      gap: 4px;
+      justify-content: center;
+    }
+    .lab span {
+      margin-right: 18px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .lab button {
+      font-size: 13px;
+      border-radius: 6px;
+    }
+    .lab [aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    header {
+      background: var(--bar);
+      color: var(--onbar);
+    }
+    .wrap {
+      width: min(1200px, 94%);
+      margin: auto;
+      gap: 32px;
+      min-height: 62px;
+    }
+    .brand {
+      font-size: 23px;
+      letter-spacing: -1px;
+      font-weight: 850;
+      gap: 10px;
+      padding: 0;
+    }
+    .brand i {
+      width: 23px;
+      height: 22px;
+      background: repeating-linear-gradient(
+        90deg,
+        currentColor 0 5px,
+        transparent 5px 9px
+      );
+      transform: skew(-16deg);
+    }
+    nav {
+      gap: 4px;
+    }
+    nav button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 48px;
+      border-radius: 6px;
+    }
+    nav [aria-current] {
+      background: var(--paper);
+      color: var(--accent);
+    }
+    svg {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .theme {
+      margin-left: auto;
+      font-size: 20px;
+    }
+    main {
+      max-width: 1200px;
+      width: 94%;
+      margin: auto;
+      padding-bottom: 90px;
+    }
+    .heading {
+      justify-content: space-between;
+      gap: 8px;
+      margin: 24px 0 16px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 34px;
+      letter-spacing: -1.2px;
+      line-height: 1.2;
+    }
+    h2 {
+      font-size: 18px;
+      letter-spacing: -0.4px;
+      margin-bottom: 10px;
+    }
+    small,
+    .meta,
+    .kicker {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .kicker {
+      text-transform: uppercase;
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 1.3px;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+    .panel,
+    .dates,
+    .switch,
+    input {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+    .panel {
+      overflow: hidden;
+    }
+    .switch {
+      width: fit-content;
+      display: flex;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .switch [aria-pressed="true"],
+    .dates [aria-pressed="true"] {
+      color: var(--accent);
+      background: var(--soft);
+      box-shadow: inset 0 -3px var(--accent);
+    }
+    .dates {
+      display: flex;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .dates button {
+      flex: 1;
+      padding: 7px 2px;
+      font-size: 14px;
+    }
+    .dates small {
+      display: block;
+      font-weight: 500;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 26px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .game {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      text-align: left;
+      padding: 12px 15px;
+      gap: 6px 14px;
+    }
+    .game .status {
+      grid-column: 2;
+      grid-row: 1/3;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      border-left: 1px solid var(--line);
+      padding-left: 12px;
+    }
+    .club,
+    .scoreline,
+    .identity {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .club {
+      flex: 1;
+    }
+    .scoreline {
+      justify-content: space-between;
+    }
+    .scoreline strong {
+      font-size: 21px;
+    }
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      color: white;
+      background: var(--team);
+      font: 800 11px/1 Arial;
+      letter-spacing: -0.3px;
+      flex: none;
+      width: 35px;
+      height: 30px;
+      clip-path: polygon(0 0, 100% 0, 96% 77%, 50% 100%, 4% 77%);
+      padding-bottom: 3px;
+      border-top: 3px solid var(--trim);
+    }
+    .loser {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .row {
+      width: 100%;
+      justify-content: space-between;
+      text-align: left;
+      gap: 10px;
+      padding: 8px 12px;
+      min-height: 49px;
+    }
+    .row + .row,
+    .game + .game:not(.panel) {
+      border-top: 1px solid var(--line);
+    }
+    .row strong,
+    .accent {
+      color: var(--accent);
+    }
+    aside section + section {
+      margin-top: 24px;
+    }
+    .tablewrap {
+      overflow: auto;
+    }
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      text-align: right;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--line);
+      height: 46px;
+    }
+    th {
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    th button {
+      padding: 0;
+      width: 100%;
+      text-align: inherit;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--paper);
+    }
+    th:first-child {
+      background: var(--bg);
+    }
+    td button {
+      padding: 0;
+      text-align: left;
+      width: 100%;
+    }
+    td.sorted,
+    th[aria-sort] {
+      color: var(--accent);
+      background: var(--soft);
+      font-weight: 750;
+    }
+    td .badge {
+      height: 24px;
+      width: 30px;
+      font-size: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 16px;
+    }
+    dialog {
+      background: var(--paper);
+      color: var(--ink);
+      border: 0;
+      border-radius: 14px;
+      width: min(420px, 94%);
+      padding: 20px;
+    }
+    dialog::backdrop {
+      background: #09132399;
+    }
+    dialog .heading {
+      margin: 0 0 16px;
+    }
+    dialog h2 {
+      margin: 0;
+    }
+    dialog p {
+      margin: 14px 0;
+    }
+    [data-look="A"] h1 {
+      font-style: italic;
+      text-transform: uppercase;
+      font-weight: 900;
+    }
+    [data-look="A"] .game {
+      border-top: 3px solid var(--team);
+    }
+    [data-look="B"] .badge {
+      clip-path: none;
+      height: 22px;
+      padding: 0;
+      border: none;
+    }
+    [data-look="B"] h1 {
+      font:
+        700 27px/1.25 ui-monospace,
+        monospace;
+    }
+    [data-look="B"] td:not(:first-child) {
+      font-family: ui-monospace, monospace;
+    }
+    [data-look="B"] .dates {
+      margin-bottom: 12px;
+    }
+    [data-look="B"] .layout {
+      grid-template-columns: minmax(0, 1fr) 270px;
+      gap: 16px;
+    }
+    .meter {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      width: 100%;
+      height: 7px;
+      margin-top: 3px;
+    }
+    .meter i {
+      height: 100%;
+      background: var(--accent);
+    }
+    .meter i + i {
+      background: var(--muted);
+    }
+    [data-look="C"] h1,
+    [data-look="C"] h2,
+    [data-look="C"] .brand {
+      font-family: Georgia, serif;
+      font-weight: bold;
+      letter-spacing: -0.7px;
+    }
+    [data-look="C"] h1 {
+      font-size: 40px;
+    }
+    [data-look="C"] header {
+      background: var(--bg);
+      color: var(--ink);
+      border-bottom: 2px solid var(--ink);
+    }
+    [data-look="C"] nav [aria-current] {
+      background: none;
+      box-shadow: inset 0 -3px var(--accent);
+    }
+    [data-look="C"] .badge {
+      border-radius: 50%;
+      clip-path: none;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      padding: 0;
+    }
+    .fixture {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 1fr 116px 1fr;
+      align-items: center;
+      padding: 12px;
+      gap: 14px;
+    }
+    .fixture + .fixture {
+      border-top: 1px solid var(--line);
+    }
+    .fixture .club:first-child {
+      flex-direction: row-reverse;
+    }
+    .fixture b {
+      display: block;
+      font:
+        700 24px/1.1 Georgia,
+        serif;
+    }
+    .fixture small {
+      display: block;
+      font-weight: 500;
+    }
+    [data-look="C"] .layout {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+    @media (min-width: 1000px) {
+      [data-look="B"] nav {
+        position: absolute;
+        top: 140px;
+        left: max(3%, calc(50% - 600px));
+        flex-direction: column;
+        align-items: stretch;
+        color: var(--ink);
+        width: 145px;
+      }
+      [data-look="B"] nav button {
+        justify-content: start;
+      }
+      [data-look="B"] main {
+        padding-left: 165px;
+      }
+      [data-look="B"] .layout {
+        display: block;
+      }
+      [data-look="B"] aside {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-top: 22px;
+      }
+      [data-look="B"] aside section + section {
+        margin: 0;
+      }
+    }
+    @media (max-width: 999px) {
+      .layout,
+      body[data-look] .layout {
+        display: block;
+      }
+      aside {
+        margin-top: 20px;
+      }
+      .wrap {
+        gap: 10px;
+      }
+      nav button {
+        padding: 0 7px;
+      }
+    }
+    @media (max-width: 760px) {
+      .lab {
+        justify-content: space-between;
+        padding: 3px 8px;
+      }
+      .lab span {
+        font-size: 10px;
+        margin: 0;
+        width: 47px;
+      }
+      .lab button {
+        font-size: 12px;
+        padding: 0 6px;
+      }
+      .wrap {
+        min-height: 48px;
+      }
+      .brand {
+        font-size: 20px;
+      }
+      nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        z-index: 3;
+        background: var(--paper);
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+        padding-bottom: env(safe-area-inset-bottom);
+        gap: 0;
+      }
+      nav button {
+        flex: 1;
+        flex-direction: column;
+        gap: 3px;
+        min-height: 60px;
+        font-size: 11px;
+        padding: 0;
+      }
+      nav [aria-current] {
+        box-shadow: inset 0 3px var(--accent);
+        border-radius: 0;
+        background: var(--soft);
+      }
+      [data-look="C"] nav [aria-current] {
+        box-shadow: inset 0 3px var(--accent);
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .heading {
+        margin: 14px 0 12px;
+      }
+      h1,
+      body[data-look] h1 {
+        font-size: 25px;
+      }
+      .dates {
+        margin-bottom: 10px;
+      }
+      .game {
+        padding: 6px 10px;
+        gap: 1px 8px;
+        font-size: 14px;
+      }
+      .scoreline strong {
+        font-size: 18px;
+      }
+      .badge {
+        height: 26px;
+        width: 32px;
+        font-size: 10px;
+      }
+      .fixture {
+        padding: 10px 5px;
+        grid-template-columns: 1fr 86px 1fr;
+        gap: 4px;
+      }
+      .fixture .club {
+        font-size: 13px;
+        gap: 5px;
+      }
+      .fixture b {
+        font-size: 21px;
+      }
+      .switch button {
+        padding: 0 10px;
+        font-size: 13px;
+      }
+      td,
+      th {
+        padding: 0 6px;
+        font-size: 13px;
+      }
+      th {
+        font-size: 11px;
+      }
+      .identity {
+        gap: 5px;
+      }
+    }
+    @media (max-width: 355px) {
+      .fixture .badge {
+        display: none;
+      }
+      .lab button {
+        font-size: 11px;
+        padding: 0 4px;
+      }
+      .lab span {
+        width: 38px;
+      }
+      .switch button {
+        padding: 0 7px;
+      }
+    }
+    .narrow {
+      display: none;
+    }
+    @media (max-width: 600px) {
+      .wide {
+        display: none;
+      }
+      .narrow {
+        display: inline;
+      }
+    }
+
+    .directory {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 16px;
+    }
+    .directory .row span:last-child {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    [data-look="B"] td.sorted {
+      background: linear-gradient(
+        to right,
+        var(--soft) var(--share),
+        var(--paper) var(--share)
+      );
+    }
+    [data-look="C"] tbody tr:first-child td {
+      border-bottom: 2px solid var(--accent);
+      height: 60px;
+      font-weight: bold;
+    }
+    [data-look="A"] td:first-child {
+      border-left: 3px solid var(--team);
+    }
+    @media (max-width: 600px) {
+      .fixture .badge,
+      .tablewrap [data-team] .badge {
+        font-size: 0;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .fixture .club:first-child {
+        justify-content: flex-start;
+      }
+      .fixture .club:last-child {
+        justify-content: flex-start;
+      }
+    }
+    @media (max-width: 355px) {
+      .fixture .badge {
+        display: none;
+      }
+    }
+  </style>
+  <body data-look="A">
+    <div class="lab" aria-label="Design comparison">
+      <span>Sample data</span><button data-look="A">A · Sports</button
+      ><button data-look="B">B · Analytics</button
+      ><button data-look="C">C · Hybrid</button>
+    </div>
+    <header>
+      <div class="wrap">
+        <button class="brand" data-page="Games"><i></i>Sportsball</button>
+        <nav aria-label="Main"></nav>
+        <button class="theme" aria-label="Toggle dark mode">◐</button>
+      </div>
+    </header>
+    <main></main>
+    <dialog aria-labelledby="detail"></dialog>
+    <script>
+      const teams = [
+        ["MTL", "Montréal Canadiens", "a61932", "173d75", "East", 18, 8, 3],
+        ["TOR", "Toronto Maple Leafs", "164285", "fff", "East", 16, 10, 3],
+        ["BOS", "Boston Bruins", "201c19", "fcb424", "East", 15, 10, 4],
+        ["NYR", "New York Rangers", "184a9d", "d62b44", "East", 17, 9, 3],
+        ["EDM", "Edmonton Oilers", "102e60", "ff691e", "West", 19, 8, 2],
+        ["VAN", "Vancouver Canucks", "06456d", "169955", "West", 14, 12, 3],
+        ["COL", "Colorado Avalanche", "761f41", "3278a0", "West", 20, 7, 2],
+        ["DAL", "Dallas Stars", "006c50", "aaa", "West", 17, 10, 2],
+        ["WPG", "Winnipeg Jets", "163250", "8daac3", "West", 16, 11, 2],
+        ["CGY", "Calgary Flames", "bf1820", "ffb51c", "West", 12, 14, 3],
+        ["FLA", "Florida Panthers", "942338", "bca67c", "East", 15, 12, 2],
+        ["TBL", "Tampa Bay Lightning", "01378b", "aab", "East", 16, 9, 4],
+      ].map(([code, name, base, trim, conf, w, l, ot], id) => ({
+        id,
+        code,
+        name,
+        base,
+        trim,
+        conf,
+        w,
+        l,
+        ot,
+        gp: w + l + ot,
+        pts: 2 * w + ot,
+      }));
+      const players = [
+        ["Nathan MacKinnon", 6, 20, 32, 17.1],
+        ["Connor McDavid", 4, 16, 34, 14.2],
+        ["Nikita Kucherov", 11, 17, 30, 13.5],
+        ["Leon Draisaitl", 4, 23, 22, 20.1],
+        ["Nick Suzuki", 0, 13, 30, 11.9],
+        ["Mikko Rantanen", 7, 16, 26, 15.8],
+        ["Cole Caufield", 0, 21, 18, 16.8],
+        ["Auston Matthews", 1, 22, 16, 21.2],
+        ["David Pastrňák", 2, 18, 19, 14.9],
+        ["Lane Hutson", 0, 5, 30, 4.6],
+      ].map(([name, team, g, a, xg], id) => ({
+        id,
+        name,
+        team,
+        g,
+        a,
+        xg,
+        pts: g + a,
+        gp: 29,
+      }));
+      const days = ["Thu 10", "Fri 11", "Sat 12", "Sun 13", "Mon 14"];
+      const games = [
+        [
+          [0, 2, 4, 2],
+          [1, 3, 2, 3],
+          [4, 6, 3, 5],
+          [7, 5, 4, 2],
+          [8, 11, 1, 3],
+          [10, 9, 2, 0],
+        ],
+        [
+          [0, 1, 3, 2],
+          [4, 5, 5, 3],
+          [3, 2, 1, 4],
+          [6, 7, 4, 2],
+          [9, 8, 2, 3],
+          [11, 10, 3, 1],
+        ],
+        [
+          [2, 0, "7:00"],
+          [5, 9, "7:30"],
+          [7, 4, "8:00"],
+          [1, 8, "8:30"],
+          [10, 3, "9:00"],
+          [11, 6, "10:00"],
+        ],
+        [
+          [3, 0, "5:00"],
+          [2, 1, "7:00"],
+          [8, 6, "8:00"],
+        ],
+        [
+          [0, 11, "7:00"],
+          [9, 7, "8:00"],
+          [5, 4, "9:00"],
+        ],
+      ].map((slate, day) =>
+        slate.map(([away, home, a, h], index) => ({
+          away,
+          home,
+          a,
+          h,
+          day,
+          index,
+          final: h !== undefined,
+          xa: h === undefined ? null : (a * 0.6 + 1.1).toFixed(1),
+          xh: h === undefined ? null : (h * 0.7 + 1.3).toFixed(1),
+        })),
+      );
+      const icons = {
+        Games: "M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 15h2 M14 15h2",
+        Standings: "M3 20h18 M5 16v-5h3v5 M11 16V4h3v12 M17 16V8h3v8",
+        Teams: "M12 2L3 6v6q0 6 9 10 9-4 9-10V6z M8 11l3 3 5-5",
+        Players: "M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M4 21v-2q0-6 8-6t8 6v2",
+        Search: "M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0 M15 15l6 6",
+      };
+      const $ = (s) => document.querySelector(s);
+      const main = $("main"),
+        modal = $("dialog");
+      let look = "A",
+        page = "Games",
+        day = 1,
+        conf = "League",
+        team = 0,
+        mode = "Basic",
+        query = "",
+        teamView = "Results";
+      const order = {
+        Standings: ["pts", -1],
+        Players: ["pts", -1],
+        Teams: ["name", 1],
+      };
+      const badge = (t) =>
+        `<span class="badge" style="--team:#${t.base};--trim:#${t.trim}" aria-hidden="true">${t.code}</span>`;
+      const club = (t, short = false) =>
+        `<span class="club">${badge(t)}${short ? `<span class="wide">${t.name}</span><span class="narrow">${t.code}</span>` : t.code === "TOR" ? "Maple Leafs" : t.name.split(" ").at(-1)}</span>`;
+      const tabs = (key, options, value) =>
+        `<div class="switch">${options.map((x) => `<button data-${key}="${x}" aria-pressed="${x === value}">${x}</button>`).join("")}</div>`;
+      const heading = (title, subtitle = "NHL · Regular season", action = "") =>
+        `<div class="heading"><div><div class="kicker">${subtitle}</div><h1>${title}</h1></div>${action}</div>`;
+      const result = (g) => (g.final ? `${g.a} – ${g.h}` : g.a + " PM");
+      function game(g) {
+        const a = teams[g.away],
+          b = teams[g.home];
+        const attrs = `data-game="${g.day}-${g.index}" aria-label="${a.name} at ${b.name}, ${result(g)}"`;
+        if (look === "C")
+          return `<button class="fixture" ${attrs}>${club(a, true)}<span><b>${result(g)}</b><small>${g.final ? "Final" : "Eastern"}</small></span>${club(b, true)}</button>`;
+        const side = (t, n, m) =>
+          `<span class="scoreline ${n < m ? "loser" : ""}">${club(t)}<strong>${g.final ? n : ""}</strong></span>`;
+        return `<button class="game panel" style="--team:#${a.base}" ${attrs}>${side(a, g.final ? g.a : 0, g.h)}${side(b, g.h, g.a)}<span class="status">${g.final ? "Final" : result(g)} ›</span></button>`;
+      }
+      function slate(list) {
+        if (look === "B")
+          return `<div class="panel tablewrap"><table><thead><tr><th>Matchup</th><th>${list[0].final ? "Final" : "Start"}</th>${list[0].final ? "<th>Expected goals</th>" : ""}</tr></thead><tbody>${list.map((g) => `<tr><td><button data-game="${g.day}-${g.index}">${teams[g.away].code} @ ${teams[g.home].code} ›</button></td><td><b>${result(g)}</b></td>${g.final ? `<td>${g.xa} – ${g.xh}<span class="meter"><i style="flex:${g.xa}"></i><i style="flex:${g.xh}"></i></span></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+        return `<div class="${look === "A" ? "grid" : "panel"}">${list.map(game).join("")}</div>`;
+      }
+      const playerRow = (p) =>
+        `<button class="row" data-player="${p.id}"><span class="identity">${badge(teams[p.team])}${p.name}</span><strong>${p.pts} PTS</strong></button>`;
+      const teamRow = (t) =>
+        `<button class="row" data-team="${t.id}"><span class="identity">${badge(t)}${t.name}</span><span>${t.pts} PTS ›</span></button>`;
+      function rail() {
+        return `<aside><section><h2>Points leaders</h2><div class="panel">${players.slice(0, 4).map(playerRow).join("")}<button data-page="Players" class="accent">All players →</button></div></section><section><h2>League standings</h2><div class="panel">${[
+          ...teams,
+        ]
+          .sort((a, b) => b.pts - a.pts)
+          .slice(0, 3)
+          .map(teamRow)
+          .join(
+            "",
+          )}<button data-page="Standings" class="accent">Full standings →</button></div></section></aside>`;
+      }
+      function schedule() {
+        return (
+          heading(
+            "Games",
+            "NHL · December 2026",
+            '<button class="accent" data-day="2">Today</button>',
+          ) +
+          `<div class="dates">${days.map((d, i) => `<button data-day="${i}" aria-pressed="${i === day}"><small>${i === 2 ? "Today" : d.split(" ")[0]}</small>${d.slice(-2)}</button>`).join("")}</div><div class="layout"><section><h2>${["Thursday", "Friday", "Saturday", "Sunday", "Monday"][day]}, Dec ${10 + day} <small> · ${games[day].length} games${day >= 2 ? " · ET" : ""}</small></h2>${slate(games[day])}</section>${rail()}</div>`
+        );
+      }
+      function table(rows, columns, isPlayer = false) {
+        const [key, dir] = order[page];
+        const sorted = [...rows].sort(
+          (a, b) =>
+            dir *
+            (key === "name" ? a.name.localeCompare(b.name) : a[key] - b[key]),
+        );
+        const keys = Object.keys(columns);
+        const max = Math.max(1, ...rows.map((r) => Number(r[key]) || 0));
+        return `<div class="panel tablewrap"><table><thead><tr>${keys.map((k) => `<th ${key === k ? 'aria-sort="' + (dir === 1 ? "ascending" : "descending") + '"' : ""}><button data-sort="${k}">${columns[k]}${key === k ? (dir === 1 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead><tbody>${sorted
+          .map(
+            (r) =>
+              `<tr style="--team:#${(isPlayer ? teams[r.team] : r).base};--share:${(100 * (Number(r[key]) || 0)) / max}%"><td><button data-${isPlayer ? "player" : "team"}="${r.id}" aria-label="${r.name}"><span class="identity">${badge(isPlayer ? teams[r.team] : r)}${isPlayer ? r.name : `<span class="wide">${r.name}</span><span class="narrow">${r.code}</span>`}</span></button></td>${keys
+                .slice(1)
+                .map(
+                  (k) =>
+                    `<td class="${k === key ? "sorted" : ""}">${r[k]}</td>`,
+                )
+                .join("")}</tr>`,
+          )
+          .join("")}</tbody></table></div>`;
+      }
+      function teamPage() {
+        const t = teams[team],
+          list = games.flat().filter((g) => g.home === team || g.away === team);
+        const recent = list.filter((g) => g.final).reverse(),
+          next = list.filter((g) => !g.final);
+        return (
+          heading(
+            t.name,
+            `${t.conf} · ${t.w}–${t.l}–${t.ot} · ${t.pts} PTS`,
+            badge(t),
+          ) +
+          tabs("view", ["Results", "Schedule", "Roster"], teamView) +
+          (teamView === "Roster"
+            ? `<div class="panel">${
+                players
+                  .filter((p) => p.team === team)
+                  .map(playerRow)
+                  .join("") || '<p class="row">No players in this sample.</p>'
+              }</div>`
+            : `<div class="layout"><section><h2>${teamView === "Results" ? "Recent games" : "Upcoming · ET"}</h2>${(teamView === "Results" ? recent : next).map((g) => `<div class="kicker">Dec ${10 + g.day}</div>${slate([g])}<br>`).join("") || "No games in this sample."}</section>${rail()}</div>`)
+        );
+      }
+      function matches() {
+        const clean = (s) =>
+          s
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+        const found = [
+          ...teams
+            .filter((t) => clean(t.name + " " + t.code).includes(clean(query)))
+            .map(teamRow),
+          ...players
+            .filter((p) => clean(p.name).includes(clean(query)))
+            .map(playerRow),
+        ];
+        $("#matches").innerHTML =
+          found.join("") || '<p class="row">No matches in the sample.</p>';
+      }
+      function render() {
+        document.body.dataset.look = look;
+        document
+          .querySelectorAll(".lab button")
+          .forEach((b) =>
+            b.setAttribute("aria-pressed", b.dataset.look === look),
+          );
+        $("nav").innerHTML = Object.entries(icons)
+          .map(
+            ([label, path]) =>
+              `<button data-page="${label}" ${(page === "Team" ? "Teams" : page) === label ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`,
+          )
+          .join("");
+        const stats = {
+          name: "Team",
+          gp: "GP",
+          w: "W",
+          l: "L",
+          ot: "OTL",
+          pts: "PTS",
+        };
+        if (page === "Games") main.innerHTML = schedule();
+        if (page === "Team") main.innerHTML = teamPage();
+        if (page === "Teams")
+          main.innerHTML =
+            heading("Teams") +
+            '<div class="directory">' +
+            ["East", "West"]
+              .map(
+                (group) =>
+                  `<section><h2>${group}ern Conference</h2><div class="panel">${teams
+                    .filter((t) => t.conf === group)
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map(teamRow)
+                    .join("")}</div></section>`,
+              )
+              .join("") +
+            "</div>";
+        if (page === "Standings")
+          main.innerHTML =
+            heading(page) +
+            tabs("conf", ["League", "East", "West"], conf) +
+            table(
+              teams.filter((t) => conf === "League" || conf === t.conf),
+              stats,
+            );
+        if (page === "Players")
+          main.innerHTML =
+            heading("Player leaders") +
+            tabs("mode", ["Basic", "Advanced"], mode) +
+            table(
+              players,
+              mode === "Basic"
+                ? { name: "Player", gp: "GP", g: "G", a: "A", pts: "PTS" }
+                : { name: "Player", gp: "GP", g: "G", xg: "xG", pts: "PTS" },
+              true,
+            );
+        if (page === "Search") {
+          main.innerHTML =
+            heading("Search") +
+            '<input aria-label="Search teams and players" placeholder="Player, team or abbreviation" type="search"><div class="panel" id="matches"></div>';
+          $("input").value = query;
+          $("input").oninput = (e) => {
+            query = e.target.value;
+            matches();
+          };
+          matches();
+          $("input").focus();
+        }
+      }
+      function details(title, html) {
+        modal.innerHTML = `<div class="heading"><h2 id="detail">${title}</h2><button aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div>${html}`;
+        modal.showModal();
+      }
+      document.addEventListener("click", (e) => {
+        const button = e.target.closest("button");
+        if (!button) return;
+        const d = button.dataset;
+        if (button.matches(".theme")) {
+          document.body.classList.toggle("dark");
+          return;
+        }
+        if (d.game) {
+          const [i, j] = d.game.split("-"),
+            g = games[i][j];
+          details(
+            "Dec " +
+              (10 + g.day) +
+              " · " +
+              (g.final ? "Final" : result(g) + " ET"),
+            [g.away, g.home]
+              .map(
+                (id, k) =>
+                  `<button class="row" data-team="${id}">${club(teams[id])}<strong>${g.final ? (k ? g.h : g.a) : k ? "Home" : "Away"}</strong></button>`,
+              )
+              .join("") +
+              (g.final ? `<p>Expected goals · ${g.xa} – ${g.xh}</p>` : ""),
+          );
+          return;
+        }
+        if (d.player) {
+          const p = players[d.player];
+          details(
+            p.name,
+            `<p>${p.g} goals · ${p.a} assists · ${p.pts} points</p><p>${p.xg} expected goals in ${p.gp} games</p>${teamRow(teams[p.team])}`,
+          );
+          return;
+        }
+        if (d.team) {
+          modal.close();
+          team = Number(d.team);
+          teamView = "Results";
+          page = "Team";
+        }
+        if (d.page) page = d.page;
+        if (d.look) look = d.look;
+        if (d.day) day = Number(d.day);
+        if (d.conf) conf = d.conf;
+        if (d.view) teamView = d.view;
+        if (d.mode) {
+          mode = d.mode;
+          if (
+            (mode === "Basic" && order.Players[0] === "xg") ||
+            (mode === "Advanced" && order.Players[0] === "a")
+          )
+            order.Players = ["pts", -1];
+        }
+        if (d.sort) {
+          const [key, dir] = order[page];
+          order[page] = [
+            d.sort,
+            d.sort === key ? -dir : d.sort === "name" ? 1 : -1,
+          ];
+        }
+        if (!Object.keys(d).length) return;
+        render();
+        if (d.page || d.team || d.look) window.scrollTo(0, 0);
+        if (d.page || d.team) {
+          if (page !== "Search") {
+            $("h1").tabIndex = -1;
+            $("h1").focus({ preventScroll: true });
+          }
+        } else if (!d.look) {
+          const key = Object.keys(d)[0];
+          main
+            .querySelector(`[data-${key}="${d[key]}"]`)
+            ?.focus({ preventScroll: true });
+        }
+      });
+      render();
+    </script>
+  </body>
+</html>
