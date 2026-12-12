@@ -43,6 +43,8 @@ test("enroll, use a passkey, reopen browser, revoke, recover, and remove", async
     await expect(returning).toHaveURL(/\/games$/);
     await page.goto("/account/security");
     await page.getByRole("button", { name: "Sign Out", exact: true }).click();
+    // The first browser redirects only after the sign-out request succeeds.
+    await expect(page).toHaveURL(/\/login$/);
     await returning.goto("http://localhost:3100/games");
     await expect(returning).toHaveURL(/\/login$/);
     // Email still works with a lost/unavailable passkey.
