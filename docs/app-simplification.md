@@ -22,11 +22,17 @@ The Games directory uses season and date controls only. It shows all teams
 and game types on the selected date; old team and phase URL parameters no
 longer restrict its calendar or results. Today uses the NHL schedule day
 (Eastern time) within the selected season. Start times use the viewer’s time
-zone. Latest results jumps to the newest day in that season with at least one
-final game and both scores available. When that day is today the two shortcuts
-share the Today link. A day can contain both completed and scheduled games.
+zone. Latest results is a secondary text link to the newest
+earlier date with a final game and both scores available. It disappears once
+today has a final result. A day can contain both completed and scheduled games.
 Open a completed or live matchup from its scorecard and a team from its crest.
 Scheduled games show the start time and link to each team.
+
+Games also shows up to four points leaders and three teams in official league
+order, beside the scores on desktop and below them on phones. These are season
+summaries, independent of the selected date. Use playoff leaders on all-playoff
+days and regular-season leaders otherwise. Label the standings with their
+regular-season snapshot date. Omit each summary when its source is empty.
 
 Game detail uses a compact two-row scoreboard with date and result status
 above it. Scoring summaries order period, time, team, scorer, assists, score,

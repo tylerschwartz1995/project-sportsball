@@ -9,12 +9,23 @@ vi.mock("@/data/database", () => ({
 import {
   listGoalieDirectoryPage,
   listPlayersBySeason,
+  listPointsLeaders,
   listSkaterDirectoryPage,
 } from "@/data/players";
 
 describe("listPlayersBySeason", () => {
   beforeEach(() => {
     queryMock.mockReset();
+  });
+
+  it("bounds the Games leaders and follows the player directory tie breakers", async () => {
+    queryMock.mockResolvedValueOnce([]);
+    await listPointsLeaders(20252026, 3);
+    expect(queryMock).toHaveBeenCalledTimes(1);
+    const [sql, args] = queryMock.mock.calls[0];
+    expect(args).toEqual([20252026, 3]);
+    expect(sql).toContain("ORDER BY stats.points DESC NULLS LAST, stats.goals DESC NULLS LAST");
+    expect(sql).toContain("LIMIT 4");
   });
 
   it("maps combined skater and goalie totals", async () => {

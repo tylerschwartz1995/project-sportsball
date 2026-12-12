@@ -5,6 +5,7 @@ import { latestResultsDate } from "@/lib/schedule-navigation";
 import { GamePicker } from "@/features/games/game-picker";
 import { SeasonPicker } from "@/features/league/season-picker";
 import type { loadGamesPage } from "./loader";
+import { SeasonSummary } from "./season-summary";
 import { GameCard } from "./sections";
 export function GamesPageView({
   selectedSeason,
@@ -12,6 +13,9 @@ export function GamesPageView({
   gameDates,
   seasons,
   visibleGames,
+  standings,
+  leaders,
+  playoffs,
 }: Awaited<ReturnType<typeof loadGamesPage>>) {
   const latest = latestResultsDate(gameDates);
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -32,8 +36,9 @@ export function GamesPageView({
           <h1>Games</h1>
           {selectedSeason && (
             <div>
-              {latest && latest !== today && (
+              {latest && latest < today && (
                 <Link
+                  className="slate-latest"
                   href={`/games?season=${selectedSeason.id}&date=${latest}`}
                   aria-current={selectedDate === latest ? "date" : undefined}
                 >
@@ -63,21 +68,29 @@ export function GamesPageView({
               gameCount={visibleGames.length}
             />
 
-            {visibleGames.length > 0 ? (
-              <div className="slate-grid">
-                {visibleGames.map((game) => (
-                  <GameCard key={game.id} game={game} />
-                ))}
-              </div>
-            ) : (
-              <div className="workspace-empty-state mt-8">
-                <strong>No NHL games are scheduled on this date.</strong>
-                <span>
-                  Choose another day from the week or open the calendar to jump
-                  elsewhere in the season.
-                </span>
-              </div>
-            )}
+            <div className="slate-layout">
+              {visibleGames.length > 0 ? (
+                <div className="slate-grid">
+                  {visibleGames.map((game) => (
+                    <GameCard key={game.id} game={game} />
+                  ))}
+                </div>
+              ) : (
+                <div className="workspace-empty-state mt-8">
+                  <strong>No NHL games are scheduled on this date.</strong>
+                  <span>
+                    Choose another day from the week or open the calendar to
+                    jump elsewhere in the season.
+                  </span>
+                </div>
+              )}
+              <SeasonSummary
+                season={selectedSeason}
+                standings={standings}
+                leaders={leaders}
+                playoffs={playoffs}
+              />
+            </div>
           </>
         ) : (
           <>

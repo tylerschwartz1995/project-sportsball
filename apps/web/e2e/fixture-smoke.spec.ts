@@ -49,6 +49,19 @@ for (const theme of ["dark", "light"]) {
     }
     await page.goto("/games?season=20252026&date=2025-10-10");
     const match = page.locator(".slate-game");
+    const accents = await match.locator(".slate-crest").evaluateAll(links =>
+      links.map(link => {
+        const stripe = getComputedStyle(link, "::before");
+        return [link.getAttribute("data-team-code"), stripe.width, stripe.backgroundColor];
+      }),
+    );
+    expect(accents.map(([code, width]) => [code, width])).toEqual([["UTA", "4px"], ["BOS", "4px"]]);
+    expect(accents[0][2]).not.toEqual(accents[1][2]);
+    const summary = page.getByRole("complementary", { name: "Season summary" });
+    await expect(summary.getByRole("link", { name: /Fixture Skater/ })).toContainText("3 PTS");
+    const latest = page.getByRole("link", { name: "Latest results" });
+    await expect(latest).toHaveCSS("border-top-width", "0px");
+    await expect(latest).toHaveCSS("min-height", "44px");
     await expect(match.locator("strong")).toHaveText(["3", "0"]);
     await expect(match.getByText(/30 shots/)).toBeVisible();
     await match.getByRole("link", { name: /Open game/ }).click();
@@ -57,6 +70,7 @@ for (const theme of ["dark", "light"]) {
     await expect(page).toHaveURL(/date=2025-10-10/);
     await page.getByRole("link", { name: "Latest results" }).click();
     await expect(page).toHaveURL(/date=2026-04-20/);
+    await expect(summary.getByRole("link", { name: /Fixture Skater/ })).toContainText("1 PTS");
     await expect(match.getByText("Playoffs")).toBeVisible();
     await expect(match.getByRole("link", { name: /Final · OT/ })).toBeVisible();
     await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Teams", exact: true }).click();

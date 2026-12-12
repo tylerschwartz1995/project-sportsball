@@ -124,6 +124,10 @@ when a change makes them inaccurate.
 
 ## Product and interface rules
 
+- For redesign phases, use the review checklist and phase scope in
+  `docs/redesign/README.md` before implementation and again before PR handoff.
+  Include later user decisions and document any differences in the PR.
+
 - Preserve the selected analytical visual system, light-mode default, dark-mode
   support, readable typography, and responsive layouts.
 - Use semantic theme tokens instead of hard-coded colors when touching a

@@ -46,3 +46,34 @@ Each phase starts from the updated `agent/redesign` branch and returns to it via
 10. Accessibility, interaction and performance review
 
 The lab is for design review only. Production implementation belongs in the existing web app after the direction is selected.
+
+## Review each phase before requesting a merge
+
+For every redesign PR, compare the running app with Concept A, the scope below
+and the latest user decisions. Record what was verified, any deliberate
+differences and any remaining gaps in the PR. Resolve omissions in the phase
+that owns them. Discuss changes to agreed scope with Tyler before moving on.
+
+- Check visual details as well as interactions. Compare typography, accents,
+  density, hierarchy, active states, tap targets and empty or unavailable data.
+- Check phone and desktop in light and dark themes with populated data.
+  Verify keyboard navigation, sorting, filters, URL state and return paths.
+- Refresh the local no-login walkthrough with the latest build. Report the
+  actual data coverage, checks and PR status. Await approval to merge.
+
+### Scope to check against the prototype and subsequent decisions
+
+| Phase | Review criteria |
+| --- | --- |
+| 0–2 | Concept A, deep blue, fewer all-caps headings, light and dark themes, shared controls and tables, five persistent destinations, contextual return links. |
+| 3 · Games | Today and a secondary Latest results link, season and calendar, date strip, local times, team-coloured accents, stacked scores, records, shots, winner emphasis, scoring and team links, points leaders and league standings. |
+| 4 · Standings | League, conference, division and supported wild-card views, qualification and clinch indicators where reliable, sortable columns, sticky team identity, preserved filters, links to teams. Assess streak and last-ten coverage before adding. |
+| 5 · Teams | Browse teams by group, basic and advanced comparisons, team identity and colours, overview with results, upcoming games, leaders and standing, full schedule, roster with skaters and goalies, lines and advanced analysis. |
+| 6 · Player leaders | Quick leaders, detailed sortable skater and goalie tables, basic and advanced stats, preserve compatible filters and sorts, links to profiles. |
+| 7 · Search | Team and player matches, suggestions, historical players, abbreviations and accent-insensitive names. |
+| 8 · Game detail | Scoring first where available, goals and assists, Team Stats next, Box Score, Game Flow, Shot Map and Lines. Compare the Phase 0.1 walkthrough, including both unit types and all qualifying lines without a three-row cap. |
+| 9 · Player profiles | Player identity, career seasons, season and playoff context, team links, traditional and supported advanced metrics. |
+| 10 · Final review | Cross-page usability, responsive layouts, accessibility, theme consistency, performance and regression checks before the integration PR. |
+
+Preserve existing analytics and distinguish regular-season and playoff data.
+No favourites unless the product direction changes.

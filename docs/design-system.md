@@ -36,7 +36,9 @@ needed, stays inside the table rather than widening the document.
 On Games, stack the away team above the home team. Align scores to the right,
 emphasize the winner, and show records and shots below the names. The side
 column carries status and local time. Keep the two team links independent
-of the game link. Use one column on narrow phones and a grid on desktop.
+of the game link. Pair each crest with a decorative team-coloured stripe.
+Use the shared team palette, lighten accents in dark mode and use the muted
+theme colour when a team code has no mapping. Use one column on narrow phones and a grid on desktop.
 
 Game tabs are separated from the scoreboard. Scoring and Game Flow do not repeat
 the active tab's heading. Box Score and Lines use selectors instead of stacked

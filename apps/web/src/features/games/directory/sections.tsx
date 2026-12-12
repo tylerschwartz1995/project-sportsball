@@ -37,6 +37,7 @@ export function GameCard({ game }: { game: GameSummary }) {
             >
               <Link
                 className="slate-crest"
+                data-team-code={team.abbreviation}
                 href={href}
                 aria-label={`Open ${team.name} team page`}
               >

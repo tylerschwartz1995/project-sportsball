@@ -1,6 +1,7 @@
 /* Ordered stylesheet entry point. Keep source order across shared and feature rules. */
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./team-colors.css";
 @import "./foundations.css";
 @import "../features/players/styles.css";
 @import "./navigation-and-charts.css";
