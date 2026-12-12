@@ -25,16 +25,25 @@ function TeamDirectory({ sortedTeams, ranks, phase }: Directory) {
   }
   const conference = (rows: typeof sortedTeams) =>
     ranks.get(rows[0].team.nhlTeamId)?.conferenceName;
+  const ordered = [...groups].sort(
+    ([left, a], [right, b]) =>
+      (conference(a) ?? "Z").localeCompare(conference(b) ?? "Z") ||
+      left.localeCompare(right),
+  );
   return (
-    <div className="team-groups">
-      {[...groups]
-        .sort(
-          ([left, a], [right, b]) =>
-            (conference(a) ?? "Z").localeCompare(conference(b) ?? "Z") ||
-            left.localeCompare(right),
-        )
-        .map(([label, rows]) => (
-          <section key={label}>
+    <>
+      {ordered.length > 1 && (
+        <nav className="team-jumps" aria-label="Jump to group">
+          {ordered.map(([label], index) => (
+            <a key={label} href={`#group-${index}`}>
+              {label}
+            </a>
+          ))}
+        </nav>
+      )}
+      <div className="team-groups">
+        {ordered.map(([label, rows], index) => (
+          <section key={label} id={`group-${index}`}>
             <h2>
               {label}
               {conference(rows) && conference(rows) !== label && (
@@ -63,7 +72,8 @@ function TeamDirectory({ sortedTeams, ranks, phase }: Directory) {
             </ul>
           </section>
         ))}
-    </div>
+      </div>
+    </>
   );
 }
 

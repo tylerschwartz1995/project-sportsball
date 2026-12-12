@@ -12,7 +12,6 @@ import {
   getCachedTeamSeasonDetail,
   getCachedTeamSeasonProfile,
   listCachedScheduleSeasons,
-  listCachedSeasons,
   listCachedTeamScheduleSeasonIds,
   listCachedTeamSeasonIds,
 } from "@/data/page-cache";
@@ -34,15 +33,13 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
   const needsSchedule =
     requestedView === "schedule" || requestedView === "overview";
   const [seasons, teamSeasonIds, scheduleSeasonIds] = await Promise.all([
-    needsSchedule ? listCachedScheduleSeasons() : listCachedSeasons(),
+    listCachedScheduleSeasons(),
     listCachedTeamSeasonIds(nhlTeamId),
-    needsSchedule
-      ? listCachedTeamScheduleSeasonIds(nhlTeamId)
-      : Promise.resolve([]),
+    listCachedTeamScheduleSeasonIds(nhlTeamId),
   ]);
   const teamSeasonIdSet = new Set([
     ...teamSeasonIds,
-    ...(needsSchedule ? scheduleSeasonIds : []),
+    ...scheduleSeasonIds,
   ]);
   const availableSeasons = seasons.filter((season) =>
     teamSeasonIdSet.has(season.id),
@@ -76,7 +73,7 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
     needsSchedule
       ? getTeamSchedule(nhlTeamId, selectedSeason.id, gameType)
       : Promise.resolve([]),
-    needsSchedule
+    !teamSeasonIds.includes(selectedSeason.id)
       ? getCachedTeamIdentityForSeason(nhlTeamId, selectedSeason.id)
       : Promise.resolve(null),
     view === "lines" && gameType === 2

@@ -25,6 +25,10 @@ export function TeamFullSchedule({
       id="schedule"
       className="workspace-width-data mt-8 scroll-mt-6"
     >
+      <nav className="schedule-jumps" aria-label="Schedule shortcuts">
+        {firstUpcomingId && <a href="#next-game">Next game ↓</a>}
+        {games.some(isCompletedGame) && <Link href={`/teams/${teamNhlId}/games?season=${seasonId}&phase=${phase}`}>Detailed game log →</Link>}
+      </nav>
       {monthGroups.length > 0 ? (
         <TableScroll className="data-table-shell workspace-table-scroll mt-6 overflow-hidden">
           <table className="mobile-schedule-table workspace-table workspace-table-dense w-full min-w-[960px] table-fixed">
@@ -138,7 +142,7 @@ function ScheduleGameRows({
   return (
     <>
       {showUpcomingBoundary ? (
-        <tr>
+        <tr id="next-game">
           <td
             colSpan={5}
             className="border-y border-[var(--accent)]/30 bg-[var(--accent-soft)] px-5 py-2 font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent)]"
@@ -171,15 +175,15 @@ function ScheduleGameRows({
         <td className="px-5 text-center text-[var(--muted)]">{isHome ? "Home" : "Away"}</td>
         <td className="px-5 text-center">
           <span className={resultClassName(result)}>
-            <span className="schedule-result-full">{result}</span>
-            <span className="schedule-result-short" aria-hidden="true">{result === "Scheduled" ? "—" : result === "Postponed" ? "PPD" : result}</span>
+            <span className="schedule-result-full">{result === "Score unavailable" ? "Final" : result}</span>
+            <span className="schedule-result-short" aria-hidden="true">{result === "Scheduled" ? "—" : result === "Postponed" ? "PPD" : result === "Score unavailable" ? "Final" : result}</span>
           </span>
         </td>
         <td className="whitespace-nowrap px-5 text-center font-semibold text-[var(--foreground)] tabular-nums">
           {completed ? (
             <Link href={gameHref}>{team.score}–{opponent.score}</Link>
           ) : (
-            <Link href={gameHref}>{result === "Scheduled" ? <LocalGameTime value={game.startTimeUtc} /> : result}</Link>
+            <Link href={gameHref}>{result === "Scheduled" ? <LocalGameTime value={game.startTimeUtc} /> : <span aria-label={result}>—</span>}</Link>
           )}
         </td>
       </tr>

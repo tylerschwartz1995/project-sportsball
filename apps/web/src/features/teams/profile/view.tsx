@@ -122,20 +122,12 @@ export function TeamPageView({
         </div> : null}
 
         {view === "schedule" ? (
-          <>
-            <TeamFullSchedule
-              games={scheduleGames}
-              teamNhlId={profileDetail.team.nhlTeamId}
-              seasonId={selectedSeason.id}
-              phase={phase}
-            />
-            <Link
-              href={`/teams/${profileDetail.team.nhlTeamId}/games?season=${selectedSeason.id}&phase=${phase}`}
-              className="workspace-secondary-action mt-5"
-            >
-              Detailed Game Log →
-            </Link>
-          </>
+          <TeamFullSchedule
+            games={scheduleGames}
+            teamNhlId={profileDetail.team.nhlTeamId}
+            seasonId={selectedSeason.id}
+            phase={phase}
+          />
         ) : null}
 
         {(view === "skaters" || view === "goalies") && profileDetail[view].length === 0 &&

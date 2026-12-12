@@ -76,6 +76,18 @@ PTS%, RW, L10, streak, home and away records remain sortable. Scroll horizontall
 on phones for the full table. Recent and venue records are shown only when local
 results match the official snapshot. See [standings coverage](official-standings.md).
 
+Teams opens on Browse. Division groups use the selected season’s official
+standings where available. Team records reflect the selected phase. Use
+Basic Stats or Advanced Stats to compare teams. On phones, group links
+jump to the corresponding section.
+
+Team profiles open on Overview with up to three completed games, three
+upcoming games and five points leaders. Regular-season profiles link to the
+dated standings snapshot. Schedule contains the full chronological season,
+the next game shortcut and a detailed game log. Roster splits skaters and
+goalies. Lines and Advanced retain separate views. Regular-season line
+combinations and advanced roster columns are unavailable in the playoffs.
+
 The Teams basic table shows GP, GF, GA, DIFF, SF, SA, S%, SV%, PP%, PK%, FO%, PIM, and Hits,
 ordered alphabetically by team name by default. Goals and shots are season totals. The advanced table shows GP, xGF/60, xGA/60, xG%,
 CF%, FF%, HD xG%, and PDO, ordered by xG%. PDO is 100 times the sum of shooting

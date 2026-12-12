@@ -17,8 +17,6 @@
   font-size: var(--text-meta);
   font-weight: 500;
 }
-.team-standing, .team-overview { margin-top: 16px; }
-.team-standing a, .team-overview h2 a { font-size: var(--text-meta); font-weight: 650; color: var(--accent); }
 .team-overview section + section { margin-top: 20px; }
 .team-overview > *, .team-overview section { min-width: 0; }
 .team-groups ul, .team-overview ul, .team-overview .responsive-table-scroll {
@@ -101,4 +99,33 @@ main :is(.teams-directory,.team-profile-page,.game-log-page) .workspace-table th
   main .team-profile-page > .workspace-scroll-nav:not(.is-secondary) a { font-size: 12px; padding-inline: 2px; }
   .team-groups li a, .team-match a { font-size: 13px; gap: 4px; }
   .team-match-date { width: 44px; }
+}
+.team-jumps { display: none; }
+.schedule-jumps, .team-jumps { align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
+.schedule-jumps { display: flex; }
+.schedule-jumps a, .team-jumps a, .team-standing a, .team-overview h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-meta);
+  font-weight: 650;
+  color: var(--accent);
+}
+.team-standing, .team-overview { margin-top: 0; }
+.team-overview h2 { margin-bottom: 0; min-height: 44px; }
+.team-overview section + section { margin-top: 4px; }
+.team-groups section, #next-game { scroll-margin-top: 90px; }
+main .team-profile-page #schedule, main .team-profile-page #schedule .workspace-table-scroll { margin-top: 0; }
+@media (max-width: 900px) {
+  .team-jumps { display: flex; }
+  .team-jumps a { font-size: 13px; }
+}
+@media (min-width: 901px) {
+  main .team-profile-page > .workspace-scroll-nav:not(.is-secondary),
+  main .team-profile-page > .workspace-phase-filter {
+    display: inline-flex;
+    vertical-align: middle;
+    margin: 0 12px 8px 0;
+    width: auto;
+  }
 }

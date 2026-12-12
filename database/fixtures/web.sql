@@ -90,3 +90,9 @@ UNION ALL
 SELECT DATE '2025-10-10', 20252026, id, 2, 'Eastern', 'Atlantic',
   1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, -3, 0, 0, 2, 1, 1, 0
 FROM teams WHERE nhl_id = 6;
+
+-- Team leaders use per-team splits, independently of league-wide totals.
+INSERT INTO official_skater_season_stats (
+  season_id, game_type, player_id, team_id, sequence, games_played, goals, assists, points
+)
+SELECT 20252026, 2, 1, id, 1, 1, 1, 2, 3 FROM fixture_team_ids WHERE nhl_id = 59;
