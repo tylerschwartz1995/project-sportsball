@@ -1,7 +1,11 @@
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
 import Link from "@/components/ui/exploration-link";
-import { latestResultsDate } from "@/lib/schedule-navigation";
+import {
+  formatScheduleMonthDay,
+  latestResultsDate,
+  nearbyGameDates,
+} from "@/lib/schedule-navigation";
 import { GamePicker } from "@/features/games/game-picker";
 import { SeasonPicker } from "@/features/league/season-picker";
 import type { loadGamesPage } from "./loader";
@@ -17,6 +21,10 @@ export function GamesPageView({
   leaders,
   playoffs,
 }: Awaited<ReturnType<typeof loadGamesPage>>) {
+  const nearby =
+    selectedDate && !visibleGames.length
+      ? nearbyGameDates(gameDates, selectedDate)
+      : null;
   const latest = latestResultsDate(gameDates);
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York",
@@ -76,12 +84,24 @@ export function GamesPageView({
                   ))}
                 </div>
               ) : (
-                <div className="workspace-empty-state mt-8">
-                  <strong>No NHL games are scheduled on this date.</strong>
-                  <span>
-                    Choose another day from the week or open the calendar to
-                    jump elsewhere in the season.
-                  </span>
+                <div className="slate-off-day">
+                  <h2>No games on {formatScheduleMonthDay(selectedDate)}</h2>
+                  <nav aria-label="Nearest game days">
+                    {nearby?.previous && (
+                      <Link
+                        href={`/games?season=${selectedSeason.id}&date=${nearby.previous}`}
+                      >
+                        ← {formatScheduleMonthDay(nearby.previous)}
+                      </Link>
+                    )}
+                    {nearby?.next && (
+                      <Link
+                        href={`/games?season=${selectedSeason.id}&date=${nearby.next}`}
+                      >
+                        {formatScheduleMonthDay(nearby.next)} →
+                      </Link>
+                    )}
+                  </nav>
                 </div>
               )}
               <SeasonSummary

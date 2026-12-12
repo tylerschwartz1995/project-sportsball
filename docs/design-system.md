@@ -40,6 +40,11 @@ of the game link. Pair each crest with a decorative team-coloured stripe.
 Use the shared team palette, lighten accents in dark mode and use the muted
 theme colour when a team code has no mapping. Use one column on narrow phones and a grid on desktop.
 
+Calendar View replaces the week strip while open. Distinguish dates from game
+counts, disable dates outside season coverage and keep off-days selectable.
+Escape returns focus to the calendar control. On off-days link directly to
+the nearest available game days within the season.
+
 Game tabs are separated from the scoreboard. Scoring and Game Flow do not repeat
 the active tab's heading. Box Score and Lines use selectors instead of stacked
 sections. Heatmaps use light ice in both themes and a shared game-wide scale;

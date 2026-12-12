@@ -119,7 +119,6 @@
   main .workspace-schedule-calendar-action .schedule-mobile-date-text { color: inherit; }
   .workspace-schedule-week-actions { padding: 2px 8px; gap: 4px; font-size: 12px; }
   .workspace-schedule-week-actions a { min-height: 44px; display: inline-flex; align-items: center; }
-  .workspace-calendar-mobile-key { display: none; }
   .workspace-schedule-week > a, .workspace-schedule-week > span { min-height: 64px; padding: 6px 0; gap: 1px; }
 
   .workspace-game-hero { margin-top: 12px; }

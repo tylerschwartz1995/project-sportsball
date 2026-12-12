@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   latestResultsDate,
+  nearbyGameDates,
   clampScheduleDate,
   formatScheduleMonth,
   resolveScheduleDate,
@@ -23,6 +24,14 @@ describe("schedule navigation", () => {
     expect(latestResultsDate(dates.toReversed())).toBe("2026-06-11");
     expect(latestResultsDate([dates[0]])).toBeUndefined();
     expect(latestResultsDate([])).toBeUndefined();
+  });
+
+  it("finds games on either side of an off-day without crossing the season", () => {
+    expect(nearbyGameDates(dates, "2026-06-12")).toEqual({
+      previous: "2026-06-11", next: "2026-06-14",
+    });
+    expect(nearbyGameDates(dates, "2026-04-18").previous).toBeUndefined();
+    expect(nearbyGameDates(dates, "2026-06-14").next).toBeUndefined();
   });
 
   it("retains an off-day inside the selected phase", () => {

@@ -29,7 +29,7 @@ export function RouteLoading({
           <div
             className={
               variant === "cards"
-                ? "mt-8 grid gap-4 lg:grid-cols-2"
+                ? "mt-4 grid gap-3 md:grid-cols-2"
                 : "mt-8 grid gap-4 md:grid-cols-3"
             }
             aria-hidden="true"
@@ -37,7 +37,7 @@ export function RouteLoading({
             {Array.from({ length: panels }, (_, index) => (
               <div
                 key={index}
-                className={`workspace-loading-panel ${variant === "cards" ? "h-56" : "h-32"}`}
+                className={`workspace-loading-panel ${variant === "cards" ? "h-28" : "h-32"}`}
               />
             ))}
           </div>

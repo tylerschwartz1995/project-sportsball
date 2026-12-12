@@ -73,32 +73,25 @@
 
 .workspace-schedule-month-heading {
   display: grid;
-  grid-template-columns: 2.5rem 1fr 2.5rem;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.8rem;
   text-align: center;
 }
 
-.workspace-schedule-month-heading span {
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
+.calendar-key { color: var(--muted); font-size: .75rem; }
 
 .workspace-schedule-month-heading h2 {
-  margin-top: 0.15rem;
+  font-weight: 750;
   color: var(--foreground);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .workspace-schedule-month-heading button {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 0.55rem;
@@ -127,11 +120,13 @@
 .workspace-schedule-month-grid > a {
   display: grid;
   min-width: 0;
-  min-height: 4.4rem;
-  align-content: space-between;
-  gap: 0.35rem;
-  padding: 0.55rem;
-  background: var(--surface-raised);
+  min-height: 52px;
+  place-content: center;
+  text-align: center;
+  line-height: 1.2;
+  gap: 3px;
+  padding: 4px 0;
+  background: var(--surface);
   color: var(--foreground);
   text-decoration: none;
 }
@@ -141,11 +136,9 @@
   place-items: center;
   padding: 0.45rem;
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: .75rem;
+  font-weight: 650;
+  background: var(--surface-raised);
 }
 
 .workspace-schedule-month-grid > a:hover {
@@ -153,8 +146,31 @@
 }
 
 .workspace-schedule-month-grid > a[aria-current="date"] {
-  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.workspace-schedule-month-grid a:focus-visible { outline-offset: -3px; }
+.workspace-schedule-month-grid a[aria-current=date]:focus-visible { outline-color: var(--on-accent); }
+.workspace-schedule-month-grid a[aria-current=date] small { color: inherit; }
+.workspace-schedule-month-grid > [aria-hidden=true] { background: var(--surface-subtle); }
+@media (min-width: 1050px) { .workspace-schedule-navigator:has(.workspace-schedule-month) { grid-template-columns: 1fr; } }
+@media (max-width: 767px) {
+  .workspace-schedule-navigator .workspace-schedule-month { padding: 6px; }
+  .workspace-schedule-month-heading { margin-bottom: 6px; }
+  .workspace-schedule-month-grid > .is-weekday { padding-block: 5px; }
+  .workspace-schedule-month-grid > :is(a,span):not(.is-weekday) { min-height: 46px; }
+  .workspace-schedule-month-grid .workspace-calendar-count-compact {
+    display: inline-block;
+    font-size: .6875rem;
+    font-weight: 650;
+    min-width: 22px;
+    padding: 1px 4px;
+    border-radius: 8px;
+    background: var(--selection);
+    color: var(--accent);
+  }
+  .workspace-schedule-month-grid .workspace-calendar-count-full { display: none; }
+  .workspace-schedule-month-grid [data-has-games=false] .workspace-calendar-count-compact { background: transparent; color: inherit; }
 }
 
 .workspace-schedule-month-grid > span[aria-disabled="true"] {
@@ -954,3 +970,16 @@ html[data-theme="dark"] .slate-crest::before {
 @media (min-width: 1120px) {
   .slate-layout:has(.slate-summary) { grid-template-columns: minmax(0, 1fr) 304px; }
 }
+
+.slate-off-day {
+  margin-top: var(--space-group);
+  padding: var(--space-section);
+  text-align: center;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.slate-off-day h2 { font-size: 1rem; font-weight: 700; }
+.slate-off-day nav { display: flex; justify-content: center; gap: var(--space-section); }
+.slate-off-day a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
+.slate-off-day a:hover { text-decoration: underline; }

@@ -54,6 +54,10 @@ and the latest user decisions. Record what was verified, any deliberate
 differences and any remaining gaps in the PR. Resolve omissions in the phase
 that owns them. Discuss changes to agreed scope with Tyler before moving on.
 
+- Inventory every element on each affected screen. Open every control, including
+  collapsed panels, menus, pickers and dialogs. Exercise keyboard, touch and
+  return paths. Review loading, empty, error, missing-data and boundary states.
+  Record any state that could not be exercised instead of assuming it passed.
 - Check visual details as well as interactions. Compare typography, accents,
   density, hierarchy, active states, tap targets and empty or unavailable data.
 - Check phone and desktop in light and dark themes with populated data.

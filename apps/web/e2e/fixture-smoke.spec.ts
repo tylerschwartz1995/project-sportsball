@@ -48,6 +48,20 @@ for (const theme of ["dark", "light"]) {
       await page.setViewportSize(originalViewport);
     }
     await page.goto("/games?season=20252026&date=2025-10-10");
+    const openMonth = page.getByRole("button", { name: "Calendar View", exact: true });
+    await openMonth.click();
+    const month = page.locator("#schedule-month-calendar");
+    await expect(month.getByRole("button", { name: "Previous month" })).toBeDisabled();
+    await expect(page.locator(".workspace-schedule-week")).toHaveCount(0);
+    await month.getByRole("button", { name: "Next month" }).click();
+    await expect(month.getByRole("heading")).toHaveText("November 2025");
+    await page.keyboard.press("Escape");
+    await expect(openMonth).toBeFocused();
+    await openMonth.click();
+    await expect(month.getByRole("heading")).toHaveText("October 2025");
+    await month.getByRole("link", { name: /Oct 11, 0 games/ }).click();
+    await expect(page.getByRole("heading", { name: "No games on Oct 11" })).toBeVisible();
+    await page.getByRole("navigation", { name: "Nearest game days" }).getByRole("link", { name: /Oct 10/ }).click();
     const match = page.locator(".slate-game");
     const accents = await match.locator(".slate-crest").evaluateAll(links =>
       links.map(link => {
