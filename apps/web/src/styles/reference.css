@@ -320,8 +320,7 @@ main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(24):is([ar
 .reference-player-career.is-goalie { min-width: 1000px; }
 main .reference-player-career :is(th,td) { white-space: nowrap; }
 main .reference-player-career td.reference-career-advanced,
-main .reference-player-career.is-skater thead th:nth-last-child(3),
-main .reference-player-career.is-goalie thead th:nth-last-child(2) { border-left: 1px solid var(--border); }
+main .reference-player-career th[data-column-group="career-advanced"] { border-left: 1px solid var(--border); }
 
 main .reference-player-career tfoot :is(th, td) { padding: 14px 16px; font-size: 16px; font-weight: 600; background: var(--surface-raised); border-top: 2px solid var(--border); white-space: nowrap; }
 
