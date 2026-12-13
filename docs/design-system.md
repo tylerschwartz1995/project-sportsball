@@ -46,9 +46,9 @@ Escape returns focus to the calendar control. On off-days link directly to
 the nearest available game days within the season.
 
 Game tabs are separated from the scoreboard. Scoring and Game Flow do not repeat
-the active tab's heading. Box Score and Lines use selectors instead of stacked
-sections. Heatmaps use light ice in both themes and a shared game-wide scale;
-color represents smoothed xG density, not shot counts alone.
+the active tab's heading. Box Score and Lines use grouped buttons.
+Shot maps use light ice in both themes and a shared scale for circle sizes.
+Larger circles indicate higher xG.
 
 Inspect populated desktop/mobile layouts and both themes when finalizing visual
 changes. See [regression checklist](desktop-ux-regression.md).

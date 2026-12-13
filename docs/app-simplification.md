@@ -74,21 +74,18 @@ Goals Above Expected uses MoneyPuck goals minus xG. Faceoff share uses recorded
 faceoff winners. Hits, blocks, and PIM sum skater box scores; PIM excludes goalie
 and bench penalties. Power Play is omitted because opportunities are not stored.
 
-Game Lines uses Team, Line Type and Minimum ice time buttons. Its compact sortable
+Game Lines uses Team, Line Type and Minimum ice time buttons (All, 5 min,
+or 10 min). Its compact sortable
 table shows Players, TOI, GF, GA, xG%, CF%, and HD xG%. All recorded 5-on-5
 units appear by default. The count shows how many meet the minimum. Lines and
 Box Score selections survive switching tabs and reloading. Filtering preserves
 space below the controls so shorter results do not pull the page upward.
 
-Shot Map shows both teams side by side (stacked on mobile). It opens on shots
-on goal, with larger circles for higher expected goals. Goal numbers follow
-game order across both teams. Switch to Heatmap to see modeled attempts.
-The xG-weighted heatmaps share one game-wide intensity scale. A five-foot
-Gaussian kernel smooths modeled shot xG on a fixed grid clipped to the rink.
-Missing coordinates or xG do not contribute. Off-white ice and a sequential
-purple/orange/yellow palette work in both themes. Numbered goal markers and
-matching scorer buttons open the same details dialog, including when markers
-overlap. Header
+Shot Map shows both teams’ shots on goal side by side (stacked on mobile).
+Larger circles represent higher expected goals. Hollow circles indicate missing
+xG. Shots without coordinates are omitted from the rink. Goals are numbered
+in game order across both teams. Numbered markers and matching scorer buttons
+open the same details dialog, including when markers overlap. Header
 totals include modeled attempts, shots on goal, goals, and xG.
 
 Game Flow opens on cumulative chances and has a time slider for both five-minute pressure and cumulative xG.

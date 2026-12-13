@@ -321,7 +321,10 @@ test("Game detail keeps selections and handles gaps in coverage", async ({ page 
   await expect(team).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Goalies" })).toHaveAttribute("aria-pressed", "true");
 
-  await page.goto("/games/2024020001?view=lines");
+  await page.goto("/games/2024020001?view=lines&lineMin=180");
+  const minimum = page.getByRole("group", { name: "Minimum ice time" });
+  await expect(minimum.getByRole("button")).toHaveText(["All", "5 min", "10 min"]);
+  await expect(minimum.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
   await team.click();
   await page.getByRole("button", { name: "5 min" }).click();
   await views.getByRole("link", { name: "Shot Map" }).click();

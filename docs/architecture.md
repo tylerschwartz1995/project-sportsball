@@ -15,7 +15,7 @@
 A server-rendered Next.js TypeScript application provides Games, Standings,
 Teams, and Players. Games is the landing page. Basic/advanced season tables,
 career histories, game box scores, scoring, Game Flow, team comparisons, shot
-heatmaps, and line tables use stored data. See [App scope](app-simplification.md).
+maps, and line tables use stored data. See [App scope](app-simplification.md).
 The private website is deployed on Vercel with Neon PostgreSQL.
 
 ### Application API

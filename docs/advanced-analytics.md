@@ -41,7 +41,7 @@ complete contributing inputs rather than silently reporting partial careers.
 
 [Game pages](game-box-scores.md) use selected portions of the game analytics
 package. Box-score skaters add ixG, on-ice CF%, and xG%; goalies add xGA and
-GSAx. Team Stats uses all situations. Shot Map shows two xG-weighted heatmaps,
+GSAx. Team Stats uses all situations. Shot Map shows shots on goal scaled by xG,
 Game Flow has its own tab, and Lines shows compact unit results.
 
 An existing NHL game with no MoneyPuck coverage returns empty advanced arrays;

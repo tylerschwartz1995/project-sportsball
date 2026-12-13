@@ -93,7 +93,6 @@
   .flow-time div { font-size: 13px; }
 }
 .game-choices { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 16px; }
-.game-choices p { color: var(--muted); font-size: var(--text-meta); padding-bottom: 10px; }
 .game-detail .game-choices fieldset { min-width: 0; }
 .game-detail .game-choices legend { color: var(--muted); font-size: var(--text-meta); margin-bottom: 5px; }
 .game-detail .game-choices fieldset > div { display: flex; flex-wrap: nowrap; }
@@ -108,7 +107,6 @@
   .game-detail .game-choices fieldset { flex: 1 1 auto; }
   .game-detail .game-choices legend { font-size: 12px; }
   .game-detail .game-choices button { font-size: 13px; padding-inline: 4px; }
-  .game-choices p { padding-bottom: 0; }
 }
 
 .game-detail .reference-team-comparison tbody .game-share { border-top: 0; }

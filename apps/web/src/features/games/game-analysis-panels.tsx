@@ -15,7 +15,7 @@ export function GameAnalysisPanel({ data, view, boxScore = null, events = [] }: 
 
   const [side, setSide] = useUrlChoice("lineTeam", ["away", "home"], "away");
   const [type, setType] = useUrlChoice("lineType", ["forwards", "defense"], "forwards");
-  const [minimum, setMinimum] = useUrlChoice("lineMin", ["0", "60", "180", "300", "600"], "0");
+  const [minimum, setMinimum] = useUrlChoice("lineMin", ["0", "300", "600"], "0");
   const team = side === "away" ? data.game.awayTeam : data.game.homeTeam;
   if (view === "shot-map" && !data.shots.length) {
     return <p className="workspace-empty-state">Shot locations are unavailable for this game.</p>;
@@ -33,7 +33,7 @@ export function GameAnalysisPanel({ data, view, boxScore = null, events = [] }: 
         <GameChoices label="Line Type" value={type} onChange={setType}
           options={[["forwards", "Forwards"], ["defense", "Defence"]]} />
         <GameChoices label="Minimum ice time" value={minimum} onChange={setMinimum}
-          options={[["0", "All"], ["60", "1 min"], ["180", "3 min"], ["300", "5 min"], ["600", "10 min"]]} />
+          options={[["0", "All"], ["300", "5 min"], ["600", "10 min"]]} />
       </div>
       <p className="unit-count" role="status">
         {units.length ? `${rows.length} of ${units.length} ${label} · 5-on-5` : `No ${label} recorded for this team.`}
