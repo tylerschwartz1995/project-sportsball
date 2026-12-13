@@ -16,9 +16,9 @@ for exact columns and formulas. Tabs and selectors retain shareable URL state.
   resets at period boundaries; the displayed trend smooths the trailing 30
   seconds, while interactive values retain the exact five-minute totals.
 - Team Stats compares all-situations metrics. Mixed-unit rows are not sortable.
-- Shot Map shows both teams' xG-weighted heatmaps on a shared intensity scale,
-  with puck goal markers and a dismissible details dialog. It has no shot filters.
-- Lines selects team, line type, and minimum TOI without repositioning the page.
+- Shot Map shows shots on goal sized by xG. Numbered goals and matching scorer
+  buttons open a dismissible details dialog.
+- Lines selects team, line type and minimum TOI (All, 5 min or 10 min).
 
 ## Queries and coverage
 

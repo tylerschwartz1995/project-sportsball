@@ -119,16 +119,7 @@
 
   .workspace-game-hero { margin-top: 12px; }
   .reference-game-result .workspace-game-hero-meta { padding: 8px 12px; font-size: 12px; }
-  .reference-game-result .workspace-game-hero-score { padding: 10px 12px; gap: 6px; }
-  .reference-game-result .workspace-game-score-team { padding: 0; gap: 8px; }
-  .reference-game-result .workspace-game-score-team + .workspace-game-score-team { padding-top: 6px; }
-  .reference-game-result .workspace-game-score-team .workspace-game-score-identity { gap: 8px; }
-  .reference-game-result .workspace-game-score-name a { font-size: 15px; }
-  .reference-game-result .team-crest { width: 30px; height: 30px; }
-  .reference-game-result .workspace-game-score-team > strong { font-size: 28px; min-width: 32px; }
-  .reference-game-result .modern-game-support { font-size: 12px; }
   .reference-game-result + .workspace-scroll-nav { margin-top: 20px; }
-  .reference-game-scoring { margin-top: 12px; }
   .mobile-detail-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
   .mobile-detail-filters label { flex: 1 1 110px; min-width: 0; font-size: 12px; }
   .mobile-detail-filters select { width: 100%; padding-inline: 6px; }
@@ -175,28 +166,9 @@
   main .workspace-analytics-filters[data-type] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0; border: 0; background: none; gap: 8px; }
   main .workspace-analytics-filters[data-type] label:has(input[type=search]) { grid-column: 1 / -1; }
   main .workspace-analytics-filters[data-type] > .workspace-filter-actions:empty { display: none; }
-  /* Goals read as compact events, rather than a seven-column spreadsheet. */
-  main .responsive-table-scroll .workspace-scoring-table { display: block; width: 100%; }
-  main .workspace-scoring-table thead { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .workspace-scoring-table tbody { display: block; }
-  main .workspace-scoring-table tbody tr { display: grid; grid-template-columns: 44px 1fr 48px; gap: 0 8px; padding: 10px; border-bottom: 1px solid var(--border); }
-  main .responsive-table-scroll .workspace-scoring-table tbody tr td { position: static; min-width: 0; max-width: none; width: auto; height: auto; padding: 0; border: 0; box-shadow: none; white-space: normal; text-align: left; }
-  main .workspace-scoring-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 12px; color: var(--muted); }
-  main .workspace-scoring-table td:nth-child(1)[data-period-type=REG]::before { content: "P"; }
-  main .workspace-scoring-table td:nth-child(2) { grid-column: 1; grid-row: 2; font-size: 12px; color: var(--muted); }
-  main .workspace-scoring-table td:nth-child(3) { grid-column: 3; grid-row: 1; }
-  main .workspace-scoring-table td:nth-child(3) .team-crest { display: none; }
-  main .workspace-scoring-table td:nth-child(4) { grid-column: 2; grid-row: 1; font-weight: 600; }
-  main .workspace-scoring-table td:nth-child(5) { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 12px; }
-  main .workspace-scoring-table td:nth-child(5) > span { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0 8px; }
-  main .workspace-scoring-table td:nth-child(6) { grid-column: 3; grid-row: 2; font-size: 16px; font-weight: 700; }
-  main .workspace-scoring-table td:nth-child(7) { grid-column: 2; grid-row: 3; font-size: 12px; color: var(--muted); }
-  main .responsive-table-scroll .workspace-scoring-table td a { min-height: 24px; }
 }
 .schedule-date-short, .schedule-opponent-short, .schedule-result-short { display: none; }
 @media (max-width: 767px) {
-  main .workspace-scoring-table td:nth-child(5) a { font-size: 12px; font-weight: 400; color: var(--muted); }
-  main .workspace-scoring-table td:nth-child(5) a + a::before { content: "· "; }
   main .responsive-table-scroll .mobile-schedule-table { width: 100%; table-layout: auto; }
   main .responsive-table-scroll .mobile-schedule-table :is(th,td) { font-size: 13px; padding: 6px 4px; white-space: normal; min-width: 0; }
   main .responsive-table-scroll .mobile-schedule-table :is(th,td):first-child:not([colspan]) { width: 56px; }
@@ -214,7 +186,6 @@
   .schedule-result-short { display: inline; }
   main .responsive-table-scroll .mobile-schedule-table th[colspan] { font-size: 12px; letter-spacing: .05em; height: 32px; }
   main .responsive-table-scroll .mobile-schedule-table td:first-child a { max-width: none; }
-  main .workspace-scoring-table tbody tr td:first-child { border: 0; box-shadow: none; }
 }
 @media (max-width: 767px) {
   .modern-team-identity > div { gap: 8px; }
@@ -277,10 +248,6 @@
   main .team-profile-page > .workspace-scroll-nav:not(.is-secondary) a { justify-content: center; padding-inline: 4px; font-size: 13px; }
 }
 @media (max-width: 767px) {
-  .reference-game-result .workspace-game-score-identity > div { line-height: 1.2; }
-  .reference-game-result .workspace-game-score-team small { display: block; line-height: 14px; font-size: 12px; }
-  .reference-game-result .workspace-game-score-name { line-height: 21px; }
-  .reference-game-result .workspace-game-score-team .modern-game-support { margin-top: 2px; line-height: 15px; }
   .reference-game-result .workspace-team-game-record { min-height: 15px; padding: 0; border: 0; background: none; font-size: 12px; margin-left: 0; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -346,11 +313,6 @@
   main .workspace-scroll-nav[aria-label="Game views"] a[aria-current=page] { background: var(--selection); box-shadow: inset 0 -3px var(--accent); }
   main .workspace-scroll-nav[aria-label="Game views"] ~ section { margin-top: 12px; }
   .mobile-detail-filters { margin-block: 12px; }
-  .reference-game-result .workspace-game-score-team small { font-size: 12px; line-height: 16px; }
-  .reference-game-result .modern-game-support { line-height: 16px; }
-  main .workspace-scoring-table td:nth-child(2), main .workspace-scoring-table td:nth-child(5), main .workspace-scoring-table td:nth-child(5) a, main .workspace-scoring-table td:nth-child(7) { font-size: 12px; }
-  main .workspace-scoring-table tbody tr { gap: 2px 8px; }
-  main .workspace-scoring-table td:nth-child(5) > span { gap: 2px 6px; }
   .workspace-game-flow-chart { height: 230px; }
   .workspace-game-flow-controls p { font-size: 12px; line-height: 1.4; }
   .workspace-schedule-calendar-action { padding: 0; align-self: end; }

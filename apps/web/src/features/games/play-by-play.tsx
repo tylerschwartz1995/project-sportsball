@@ -1,4 +1,4 @@
-import { TableScroll } from "@/components/ui/table-scroll";
+import { Fragment } from "react";
 import Link from "@/components/ui/exploration-link";
 
 import { TeamLogo } from "@/features/teams/team-logo";
@@ -20,153 +20,69 @@ export function GamePlayByPlayView({
   homeTeam: GameTeamSummary;
   seasonId: number;
 }) {
-  if (data.events.length === 0) {
-    return null;
+  const periods = new Map<number, { label: string; goals: PlayByPlayEvent[] }>();
+  for (const event of data.events) {
+    const number = event.periodNumber;
+    if (number < 1) continue;
+    if (!periods.has(number)) {
+      const label = event.periodType === "SO" ? "Shootout"
+        : number > 4 ? `${number - 3}OT`
+        : ["First period", "Second period", "Third period", "Overtime"][number - 1];
+      periods.set(number, { label, goals: [] });
+    }
+    if (event.typeDescription === "goal") periods.get(number)!.goals.push(event);
   }
-
-  const goals = data.events.filter(
-    (event) => event.typeDescription === "goal",
-  );
+  if (!periods.size) return <p className="workspace-empty-state">Scoring details are unavailable.</p>;
 
   return (
-    <section
-      id="scoring"
-      className="reference-game-scoring workspace-width-data scroll-mt-6"
-    >
-      <ScoringSummary
-        goals={goals}
-        awayTeam={awayTeam}
-        homeTeam={homeTeam}
-        seasonId={seasonId}
-      />
-
-    </section>
-  );
-}
-
-function ScoringSummary({
-  goals,
-  awayTeam,
-  homeTeam,
-  seasonId,
-}: {
-  goals: PlayByPlayEvent[];
-  awayTeam: GameTeamSummary;
-  homeTeam: GameTeamSummary;
-  seasonId: number;
-}) {
-  return (
-    <section className="mt-6">
-      {goals.length === 0 ? (
-        <p className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-5 text-sm text-[var(--muted)]">
-          No goals were recorded in the play-by-play.
-        </p>
-      ) : (
-        <div className="data-table-shell">
-            <TableScroll className="workspace-table-scroll">
-              <table role="table" className="workspace-scoring-table workspace-table workspace-table-dense workspace-table-semantic min-w-[1150px]">
-                <colgroup>
-                  <col style={{ width: "7%" }} /><col style={{ width: "8%" }} />
-                  <col style={{ width: "10%" }} /><col style={{ width: "20%" }} />
-                  <col style={{ width: "27%" }} /><col style={{ width: "12%" }} />
-                  <col style={{ width: "16%" }} />
-                </colgroup>
-                <thead role="rowgroup">
-                  <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
-                    <th role="columnheader" scope="col">Period</th>
-                    <th role="columnheader" scope="col">Time</th>
-                    <th role="columnheader" scope="col">Team</th>
-                    <th role="columnheader" scope="col">Scorer</th>
-                    <th role="columnheader" scope="col">Assists</th>
-                    <th role="columnheader" scope="col" title={`${awayTeam.abbreviation}–${homeTeam.abbreviation}, away score first.`}>Score</th>
-                    <th role="columnheader" scope="col" title="PP: power play; SH: short-handed; EN: empty net.">Type</th>
-                  </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  {[...goals].sort((a, b) => a.periodNumber - b.periodNumber || (a.timeInPeriodSeconds ?? 0) - (b.timeInPeriodSeconds ?? 0)).map((goal) => {
-                    const scorer = playerForRole(goal, "scorer");
-                    const assists = [
-                      playerForRole(goal, "primary_assist"),
-                      playerForRole(goal, "secondary_assist"),
-                    ].filter((player): player is PlayByPlayPlayer =>
-                      Boolean(player),
-                    );
-                    const gameTime =
-                      (goal.periodNumber - 1) * 1_200 +
-                      (goal.timeInPeriodSeconds ?? 0);
-
-                    return (
-                      <tr role="row"
-                        key={goal.sourceEventId}
-                        className="border-b border-[var(--border)] text-[var(--foreground-soft)] last:border-0 hover:bg-[var(--surface-subtle)]"
-                      >
-                        <td role="cell"
-                          className="px-4 py-3"
-                          data-period-type={goal.periodType}
-                          data-sort-value={goal.periodNumber}
-                        >
-                          {goal.periodType === "REG" ? goal.periodNumber : goal.periodType}
-                        </td>
-                        <td role="cell"
-                          className="px-4 py-3 tabular-nums"
-                          data-sort-value={gameTime}
-                        >
-                          {goal.timeInPeriod}
-                        </td>
-                        <td role="cell" className="px-4 py-3">
-                          {goal.ownerTeam ? (
-                            <span className="inline-flex items-center gap-2">
-                              <TeamLogo {...goal.ownerTeam} size="tiny" decorative />
-                              <Link
-                                href={`/teams/${goal.ownerTeam.nhlTeamId}?season=${seasonId}`}
-                                className="font-medium text-[var(--foreground)] transition hover:text-[var(--accent)]"
-                              >
-                                {goal.ownerTeam.abbreviation}
-                              </Link>
-                            </span>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td role="cell" className="px-4 py-3">
-                          <span className="workspace-entity-name">
-                            <PlayerLink player={scorer} seasonId={seasonId} />
-                          </span>
-                        </td>
-                        <td role="cell" className="px-4 py-3 leading-6">
-                          {assists.length > 0 ? (
-                            <span className="flex flex-col gap-1">
-                              {assists.map((player) => (
-                                <PlayerLink
-                                  key={`${goal.sourceEventId}-${player.role}`}
-                                  player={player}
-                                  seasonId={seasonId}
-                                />
-                              ))}
-                            </span>
-                          ) : (
-                            <span className="text-[var(--muted)]">Unassisted</span>
-                          )}
-                        </td>
-                        <td role="cell"
-                          className="whitespace-nowrap px-4 py-3 text-center font-semibold tabular-nums text-[var(--foreground)]"
-                          data-sort-value={
-                            (goal.awayScore ?? 0) + (goal.homeScore ?? 0)
-                          }
-                        >
-                          {goal.awayScore ?? "—"}–{goal.homeScore ?? "—"}
-                        </td>
-                        <td role="cell" className="px-4 py-3">
-                          {goalTypeLabel(goal, awayTeam, homeTeam)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </TableScroll>
-        </div>
-      )}
+    <section id="scoring" aria-label="Scoring summary" className="game-scoring">
+      {Array.from(periods, ([number, { label, goals }]) => (
+        <section key={number}>
+          <h2>{label}</h2>
+          {goals.length === 0 && <p>No goals recorded</p>}
+          <ol>
+            {goals.map(goal => {
+              const club = goal.ownerTeam;
+              const shootout = goal.periodType === "SO";
+              const assists = goal.players.filter(player =>
+                player.role === "primary_assist" || player.role === "secondary_assist"
+              ).sort((a, b) => a.role.localeCompare(b.role));
+              const strength = strengthLabel(goal, awayTeam, homeTeam);
+              return (
+                <li key={goal.sourceEventId}>
+                  <span className="goal-clock">{shootout ? "SO" : goal.timeInPeriod}</span>
+                  {club ? (
+                    <Link className="goal-club" href={`/teams/${club.nhlTeamId}?season=${seasonId}`} aria-label={club.name}>
+                      <TeamLogo {...club} size="tiny" decorative />
+                      <span>{club.abbreviation}</span>
+                    </Link>
+                  ) : <span>—</span>}
+                  <div className="goal-players">
+                    <strong><PlayerLink player={playerForRole(goal, "scorer")} seasonId={seasonId} /></strong>
+                    {!shootout && (
+                      <div>
+                        {assists.length ? <span className="sr-only">Assists </span> : "Unassisted"}
+                        {assists.map((player, index) => (
+                          <Fragment key={player.role}>
+                            {index > 0 && " · "}
+                            <PlayerLink player={player} seasonId={seasonId} />
+                          </Fragment>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <span className="goal-type" title={shootout ? undefined : strength ?? undefined}>
+                    {shootout ? (goal.shotType ? humanize(goal.shotType) : null) : goalTypeLabel(goal, awayTeam, homeTeam)}
+                  </span>
+                  <strong className="goal-score">
+                    {shootout ? "Goal" : <><span className="sr-only">{awayTeam.abbreviation} </span>{goal.awayScore ?? "—"}–<span className="sr-only">{homeTeam.abbreviation} </span>{goal.homeScore ?? "—"}</>}
+                  </strong>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
     </section>
   );
 }
@@ -182,7 +98,7 @@ function PlayerLink({
     return <span className="text-[var(--muted)]">Unavailable</span>;
   }
 
-  const name = player.name ?? `NHL player ${player.sourcePlayerId}`;
+  const name = player.name ?? "Unknown player";
   return player.nhlPlayerId === null ? (
     <span className="text-[var(--muted)]">{name}</span>
   ) : (

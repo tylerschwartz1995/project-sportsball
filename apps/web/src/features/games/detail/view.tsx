@@ -18,8 +18,12 @@ import { ScoreTeam } from './sections';
 type PageData = Awaited<ReturnType<typeof loadGamePage>>;
 export function GamePageView(data: PageData) {
   const { game, completed, tabs, view } = data;
+  const away = game.awayTeam.score;
+  const home = game.homeTeam.score;
+  const decided = completed && away !== null && home !== null;
+  const scheduled = game.state === "FUT" || game.state === "PRE";
   return (
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
+    <main className="game-detail mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active="games" />
 
       <section className="py-10">
@@ -42,22 +46,14 @@ export function GamePageView(data: PageData) {
             </strong>
           </div>
 
-          <div className="workspace-game-hero-score">
-            <ScoreTeam team={game.awayTeam} seasonId={game.seasonId} />
-
-            <ScoreTeam
-              team={game.homeTeam}
-              seasonId={game.seasonId}
-              align="right"
-            />
-          </div>
-
-          {!completed ? <div className="workspace-game-hero-footer"><LocalGameTime value={game.startTimeUtc} /></div> : null}
+          <ScoreTeam team={game.awayTeam} seasonId={game.seasonId} winner={decided && away > home} />
+          <ScoreTeam team={game.homeTeam} seasonId={game.seasonId} home winner={decided && home > away} />
+          {scheduled && <div className="workspace-game-hero-footer"><LocalGameTime value={game.startTimeUtc} /></div>}
         </div>
 
-        {!completed && tabs.length === 0 ? (
-          <p className="mt-5 text-sm text-[var(--muted)]">
-            Results will appear after play begins.
+        {tabs.length === 0 ? (
+          <p className="workspace-empty-state">
+            {scheduled ? "Results will appear after play begins." : "Game details are unavailable."}
           </p>
         ) : null}
         {tabs.length > 0 ? (
@@ -70,7 +66,7 @@ export function GamePageView(data: PageData) {
         ) : null}
 
         <Suspense fallback={<p role="status" className="workspace-empty-state">Loading game details…</p>}>
-          <GameContent {...data} />
+          {tabs.length ? <GameContent {...data} /> : <NavigationComplete />}
         </Suspense>
       </section>
     </main>

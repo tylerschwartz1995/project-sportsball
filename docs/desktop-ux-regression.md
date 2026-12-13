@@ -12,7 +12,7 @@ browser suite described in [Web development](../apps/web/README.md). Inspect
 - Same-page filters and sorts retain scroll position, especially Minimum TOI.
 - Standings Conference/Division shows one selected group rather than stacked tables.
 - Game tabs have space below the scoreboard; Box Score switches one team/type at a time.
-- Game Flow switches modes; heatmaps share a scale, and goal dialogs close with Escape.
+- Game Flow switches modes. Shot Map shows only shots on goal. Escape closes goal details.
 - Team identities and links work; no broken or clipped logos or document-wide overflow.
 - Missing coverage displays dashes or an accurate empty state, never invented zeroes.
 - Controls have labels, visible focus, usable touch targets, and legible contrast.

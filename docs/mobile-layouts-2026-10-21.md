@@ -32,7 +32,7 @@ At widths up to 767 CSS pixels:
 - Schedule controls share a row: season and a dated calendar button. On phones,
   the month calendar replaces the native date input; previous/next week links
   remain available.
-- Biographies wrap; game logs use compact recent-result strips. Heatmaps stack
+- Biographies wrap; game logs use compact recent-result strips. Shot maps stack
   vertically and preserve rink proportions. Game Flow retains its narrow axes.
 
 Basic goalie column order is GP, SV%, GAA, W, L, OTL, SO (plus GSAx/60 on team

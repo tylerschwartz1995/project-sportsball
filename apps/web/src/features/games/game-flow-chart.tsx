@@ -38,7 +38,7 @@ type ChartPoint = GameFlowPoint & {
 
 export function GameFlowChart({ flow }: { flow: GameFlow }) {
   const [compact, setCompact] = useState(false);
-  const [view, setView] = useUrlChoice<GameFlowView>("flowChart", ["pressure", "cumulative"], "pressure");
+  const [view, setView] = useUrlChoice<GameFlowView>("flowChart", ["cumulative", "pressure"], "cumulative");
   const points = useMemo<ChartPoint[]>(
     () => {
       const pressureTrend = smoothPressureTrend(flow.points);
@@ -64,6 +64,12 @@ export function GameFlowChart({ flow }: { flow: GameFlow }) {
     },
     [flow.points],
   );
+  const [time, setTime] = useState(flow.gameEndSeconds);
+  const point = points.findLast(sample => sample.gameTimeSeconds <= time) ?? points[0];
+  const clock = `${periodLabel(point.period, point.period > 3 ? "OT" : "REG")} · ${formatClock(point.periodTimeSeconds)}`;
+  const awayXg = view === "pressure" ? point.awayPressureExpectedGoals : point.awayCumulativeExpectedGoals;
+  const homeXg = view === "pressure" ? point.homePressureExpectedGoals : point.homeCumulativeExpectedGoals;
+  const values = `${flow.awayTeam.abbreviation} ${awayXg.toFixed(2)} · ${flow.homeTeam.abbreviation} ${homeXg.toFixed(2)} xG`;
   const pressureAxisMaximum = relativeAxisMaximum(
     Math.max(...points.map((point) => Math.abs(point.pressureDisplayDifferential))),
     0.5,
@@ -93,20 +99,20 @@ export function GameFlowChart({ flow }: { flow: GameFlow }) {
       <div className="workspace-game-flow-controls">
         <ChartFilterGroup label="View" hideLabel>
           <ChartFilterButton
-            active={view === "pressure"}
-            label="Game Pressure"
-            onClick={() => setView("pressure")}
-          />
-          <ChartFilterButton
             active={view === "cumulative"}
             label="Cumulative Chances"
             onClick={() => setView("cumulative")}
           />
+          <ChartFilterButton
+            active={view === "pressure"}
+            label="5-minute pressure"
+            onClick={() => setView("pressure")}
+          />
         </ChartFilterGroup>
         <p>
           {view === "pressure"
-            ? "Farther from centre means a stronger edge. Game-relative scale; tap or hover for exact values."
-            : "A steeper rise means better chances. Scale adapts to this game."}
+            ? "Five-minute xG advantage. Pressure resets each period."
+            : "Expected goals from the start of the game."}
         </p>
       </div>
 
@@ -303,6 +309,7 @@ export function GameFlowChart({ flow }: { flow: GameFlow }) {
                 </Fragment>
               );
             })}
+            <ReferenceLine x={point.gameTimeSeconds} stroke="var(--accent)" strokeDasharray="4 3" />
             <Tooltip
               content={<GameFlowTooltip flow={flow} view={view} />}
               cursor={{
@@ -322,6 +329,21 @@ export function GameFlowChart({ flow }: { flow: GameFlow }) {
         </div>
       ) : null}
 
+      <div className="flow-time">
+        <div><strong>{clock}</strong><span>{values}</span></div>
+        <input type="range" min={0} max={flow.gameEndSeconds} value={time}
+          aria-label="Game time" aria-valuetext={`${clock}, ${values}`}
+          onChange={event => setTime(event.currentTarget.valueAsNumber)}
+          onKeyDown={event => {
+            const next = event.key === "ArrowRight" || event.key === "ArrowUp";
+            if (!next && event.key !== "ArrowLeft" && event.key !== "ArrowDown") return;
+            event.preventDefault();
+            const adjacent = points[points.indexOf(point) + (next ? 1 : -1)];
+            if (adjacent) setTime(adjacent.gameTimeSeconds);
+          }}
+        />
+        {flow.endedInShootout && <p>Expected goals exclude the shootout.</p>}
+      </div>
       </div>
     </section>
   );
@@ -456,6 +478,7 @@ function periodTickLabel(time: number): string {
 }
 
 function periodLabel(period: number, periodType: string): string {
+  if (period > 4) return `${period - 3}OT`;
   if (periodType === "OT" || period > 3) return "Overtime";
   if (period === 1) return "First period";
   if (period === 2) return "Second period";

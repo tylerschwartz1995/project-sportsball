@@ -333,34 +333,12 @@ main .reference-player-career tfoot :is(th, td) { padding: 14px 16px; font-size:
 /* Compact game result with two consistently aligned team rows. */
 .reference-game-result { background: var(--surface); box-shadow: none; border-radius: var(--radius-panel); }
 .reference-game-result .workspace-game-hero-meta { padding: 12px 20px; font-family: inherit; letter-spacing: 0; text-transform: none; font-size: 14px; }
-.reference-game-result .workspace-game-hero-score { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 16px 20px; }
-.reference-game-result .workspace-game-score-team,
-.reference-game-result .workspace-game-score-team[data-align="right"] { display: flex; flex-direction: row; text-align: left; justify-content: space-between; gap: 16px; }
-.reference-game-result .workspace-game-score-team .workspace-game-score-identity { flex-direction: row; gap: 14px; }
-.reference-game-result .workspace-game-score-name { width: auto; max-width: none; }
-.reference-game-result .workspace-game-score-name a { font-size: 20px; line-height: 1.3; }
-.reference-game-result .workspace-game-score-team > strong { font-size: 36px; line-height: 1; min-width: 48px; text-align: center; }
-.reference-game-result .team-crest { width: 42px; height: 42px; }
-.reference-game-result .workspace-game-score-team small { font-family: inherit; font-size: 12px; color: var(--muted); font-weight: 400; }
-.reference-game-result .modern-game-support { margin-top: 3px; font-size: 14px; }
-.reference-game-scoring { margin-top: 24px; padding-top: 0; border: 0; }
-.reference-game-scoring .workspace-scoring-table { min-width: 1050px; }
-.reference-game-scoring .workspace-scoring-table :is(th,td):nth-child(-n+3),
-.reference-game-scoring .workspace-scoring-table :is(th,td):nth-child(6) { text-align: center; }
-.reference-game-scoring .workspace-scoring-table :is(th,td):nth-child(4),
-.reference-game-scoring .workspace-scoring-table :is(th,td):nth-child(5),
-.reference-game-scoring .workspace-scoring-table :is(th,td):nth-child(7) { text-align: left; }
-@media(max-width:600px) { .reference-game-result .workspace-game-score-name a { font-size: 16px; } }
 .workspace-game-flow-controls { padding-top: 4px; padding-bottom: 20px; }
 
-main .reference-game-scoring .workspace-scoring-table thead th { padding: 12px 16px; }
 
 .workspace-game-flow.reference-game-flow-panel { margin-top: 16px; }
 .reference-game-flow-panel .workspace-game-flow-controls { padding-top: 16px; }
 
-.reference-game-result .workspace-game-score-team .modern-game-support { justify-content: flex-start; margin: 4px 0 0; gap: 10px; }
-.reference-game-result .workspace-game-score-team .workspace-game-score-name { justify-content: flex-start; }
-.reference-game-result .workspace-game-score-team + .workspace-game-score-team { padding-top: 12px; border-top: 1px solid var(--border); }
 
 .reference-game-result + .workspace-scroll-nav { margin-top: 24px; }
 

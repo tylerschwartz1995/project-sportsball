@@ -165,10 +165,9 @@ for (const theme of ["dark", "light"]) {
     await expect(page.getByRole("button", { name: /^(Standard|Detailed)$/ })).toHaveCount(0);
     await expect(column("xG%")).toBeVisible();
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
-      const filters = page.locator('.mobile-detail-filters');
-      expect(await filters.locator('label').first().evaluate(element => getComputedStyle(element).fontSize)).toBe('12px');
-      expect(await filters.locator('select').first().evaluate(element => getComputedStyle(element).fontSize)).toBe('14px');
-      expect((await filters.locator('select').first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      for (const button of await page.locator(".game-choices button").all()) {
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
     }
     await page.goto("/games/2025020001");
     await expect(page.getByText("Fixture Skater", { exact: true }).first()).toBeVisible();
@@ -308,4 +307,34 @@ test("Teams opens the selected season and keeps profile tabs and phases distinct
   await expect(page.locator(".team-standing")).toHaveCount(0);
   await expect(link("Playoffs")).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("Game detail keeps selections and handles gaps in coverage", async ({ page }) => {
+  await page.goto("/games/2025020001");
+  const views = page.getByRole("navigation", { name: "Game views" });
+  await expect(views.getByRole("link", { name: "Box Score" })).toHaveAttribute("aria-current", "page");
+  const team = page.getByRole("group", { name: "Team", exact: true }).getByRole("button").last();
+  await team.click();
+  await page.getByRole("button", { name: "Goalies" }).click();
+  await expect(page.getByText(/No goalies recorded/)).toBeVisible();
+  await page.reload();
+  await expect(team).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Goalies" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/games/2024020001?view=lines&lineMin=180");
+  const minimum = page.getByRole("group", { name: "Minimum ice time" });
+  await expect(minimum.getByRole("button")).toHaveText(["All", "5 min", "10 min"]);
+  await expect(minimum.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+  await team.click();
+  await page.getByRole("button", { name: "5 min" }).click();
+  await views.getByRole("link", { name: "Shot Map" }).click();
+  await expect(page.getByText("Shot locations are unavailable for this game.")).toBeVisible();
+  await views.getByRole("link", { name: "Lines" }).click();
+  await expect(team).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "5 min" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/games/2026020001");
+  await expect(page.getByText("Results will appear after play begins.")).toBeVisible();
+  await expect(views).toHaveCount(0);
+  await expect(page.locator(".game-side[data-winner]")).toHaveCount(0);
 });
