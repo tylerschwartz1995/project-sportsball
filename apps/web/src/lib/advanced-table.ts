@@ -5,6 +5,7 @@ const keys: Record<string, string> = {
   highDangerGoalsSaved: "highDangerGoalsSavedAboveExpected",
   mediumDangerGoalsSaved: "mediumDangerGoalsSavedAboveExpected",
   lowDangerGoalsSaved: "lowDangerGoalsSavedAboveExpected",
+  hitsPer60: "hitsPer60",
   reboundsPer60: "reboundsPer60",
   games: "gamesPlayed", iceTime: "iceTimeSeconds", gameScore: "gameScore",
   xgPercentage: "onIceExpectedGoalsPercentage", corsiPercentage: "onIceCorsiPercentage",

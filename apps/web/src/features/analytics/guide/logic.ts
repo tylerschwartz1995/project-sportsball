@@ -6,6 +6,24 @@ export type MetricGuidePageProps = {
 
 export const metricGroups = [
   {
+    title: "Physical play",
+    description: "Compare hit totals across games or adjust for ice time.",
+    metrics: [
+      {
+        abbreviation: "Hits",
+        name: "Credited hits",
+        definition: "NHL box-score hits in all situations for the selected games.",
+        reading: "Higher totals can reflect more games or more ice time.",
+      },
+      {
+        abbreviation: "Hits/60",
+        name: "Hits per 60 minutes",
+        definition: "MoneyPuck hits divided by minutes played in the selected situation, multiplied by 60.",
+        reading: "Team rates use team minutes. Skater rates use individual minutes. A dash means missing coverage or no ice time.",
+      },
+    ],
+  },
+  {
     title: "Shot quality and possession",
     description:
       "Use these together: shot volume describes territorial pressure, while expected goals adds an estimate of chance quality.",
@@ -23,6 +41,12 @@ export const metricGroups = [
         definition:
           "Expected goals for divided by total expected goals for and against while the team, player, line, or pairing is on the ice.",
         reading: "Above 50% means the selected side controlled more shot quality.",
+      },
+      {
+        abbreviation: "HD xG%",
+        name: "High-danger expected-goal share",
+        definition: "High-danger expected goals for divided by high-danger expected goals for and against combined.",
+        reading: "Above 50% means the selected side created more high-danger expected goals. No chances on either side gives a dash.",
       },
       {
         abbreviation: "CF%",

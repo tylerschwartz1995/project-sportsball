@@ -1,3 +1,5 @@
+import { MetricView, useDetailedMetrics } from "@/features/analytics/metric-view";
+import { LineHeaders, LineCells } from "@/features/analytics/line-metrics";
 import { TableScroll } from "@/components/ui/table-scroll";
 import Link from "@/components/ui/exploration-link";
 
@@ -15,26 +17,29 @@ export function UnitTable({
   rows: MoneyPuckGameUnit[];
   seasonId: number;
 }) {
+  const detailed = useDetailedMetrics();
   return (
+    <>
+    <MetricView />
     <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--table-background)]">
-      <SortableTable defaultSortKey="TOI">
+      <SortableTable key={String(detailed)} defaultSortKey="TOI">
         <TableScroll className="overflow-x-auto">
           <table className="workspace-table workspace-table-dense workspace-table-semantic reference-game-lines">
             <colgroup>
-              <col style={{ width: "40%" }} />
-              <col span={7} style={{ width: "8.57%" }} />
+              <col style={{ width: "340px" }} />
+              <col className="workspace-col-percentage" span={detailed ? 9 : 6} />
             </colgroup>
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
                 <MetricHeader label={title} align="left" />
                 <MetricHeader label="TOI" />
-                <MetricHeader label="GF" />
-                <MetricHeader label="GA" />
-                <MetricHeader label="xGF" />
-                <MetricHeader label="xGA" />
-                <MetricHeader label="xG%" />
-                <MetricHeader label="FF%" />
+                <LineHeaders />
+                {detailed && <>
+                  <MetricHeader label="xGF" />
+                  <MetricHeader label="xGA" />
+                  <MetricHeader label="FF%" />
+                </>}
               </tr>
             </thead>
             <tbody>
@@ -59,12 +64,12 @@ export function UnitTable({
                     </div>
                   </td>
                   <ValueCell value={formatTimeOnIce(row.iceTimeSeconds)} />
-                  <ValueCell value={formatDecimal(row.goalsFor, 0)} />
-                  <ValueCell value={formatDecimal(row.goalsAgainst, 0)} />
-                  <ValueCell value={formatDecimal(row.expectedGoalsFor)} />
-                  <ValueCell value={formatDecimal(row.expectedGoalsAgainst)} />
-                  <ValueCell value={formatPercentage(row.expectedGoalsPercentage)} />
-                  <ValueCell value={formatPercentage(row.fenwickPercentage)} />
+                  <LineCells row={row} />
+                  {detailed && <>
+                    <ValueCell value={formatDecimal(row.expectedGoalsFor)} />
+                    <ValueCell value={formatDecimal(row.expectedGoalsAgainst)} />
+                    <ValueCell value={formatPercentage(row.fenwickPercentage)} />
+                  </>}
                 </tr>
               ))}
             </tbody>
@@ -72,6 +77,7 @@ export function UnitTable({
         </TableScroll>
       </SortableTable>
     </div>
+    </>
   );
 }
 

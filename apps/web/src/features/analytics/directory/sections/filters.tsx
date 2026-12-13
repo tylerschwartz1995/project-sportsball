@@ -1,3 +1,5 @@
+"use client";
+import { useDetailedMetrics } from "../../metric-view";
 import { FilterForm } from "@/components/ui/filter-form";
 import {
   FilterActions,
@@ -22,6 +24,7 @@ export function AnalyticsFilters({
   phase: "regular" | "playoffs";
   chartParams: Record<string, string | undefined>;
 }) {
+  const detailed = useDetailedMetrics();
   const defaultSituation = type === "goalies" ? "all" : "5on5";
   const defaultMinimum = 0;
   const activeFilterCount =
@@ -33,6 +36,7 @@ export function AnalyticsFilters({
     phase,
     type,
   });
+  if (detailed) clearParams.set("metrics", "detailed");
   Object.entries(chartParams).forEach(([name, value]) => {
     if (value) clearParams.set(name, value);
   });
@@ -42,6 +46,7 @@ export function AnalyticsFilters({
       className="workspace-analytics-filters"
       data-type={type}
     >
+      {detailed && <input type="hidden" name="metrics" value="detailed" />}
       <input type="hidden" name="season" value={seasonId} />
       {type !== "teams" ? <label>
         Player Search

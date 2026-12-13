@@ -270,6 +270,7 @@ export function TeamPageView({
         {view === "advanced" ? (
           <div>
             <TeamAdvancedAnalytics
+              phase={phase}
               data={advanced}
               seasonId={selectedSeason.id}
             />

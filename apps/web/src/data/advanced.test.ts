@@ -28,6 +28,8 @@ describe("MoneyPuck application queries", () => {
         situation: "5on5",
         games_played: 82,
         ice_time_seconds: 250000,
+        hits: 1250,
+        pdo: 99.8,
         x_goals_percentage: 0.56,
         corsi_percentage: 0.55,
         fenwick_percentage: 0.54,
@@ -53,6 +55,8 @@ describe("MoneyPuck application queries", () => {
           situation: "5on5",
           expectedGoalsPercentage: 0.56,
           shotAttemptsFor: 4100,
+          hitsPer60: 18,
+          pdo: 99.8,
         },
       ],
     });

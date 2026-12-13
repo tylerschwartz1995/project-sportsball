@@ -1,0 +1,22 @@
+.metric-view {
+  display: flex;
+  width: fit-content;
+  margin-block: 16px 12px;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-subtle);
+}
+.metric-view button {
+  min-height: 44px;
+  padding: 6px 16px;
+  border-radius: calc(var(--radius-panel) - 3px);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.metric-view button:hover { color: var(--foreground); background: var(--surface); }
+.metric-view button[aria-pressed="true"] { background: var(--selection); color: var(--accent); }
+.metric-view button:focus-visible { outline: 2px solid var(--accent); }

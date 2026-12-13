@@ -1,5 +1,6 @@
 import { perSixty } from "@/lib/per-sixty";
 import "server-only";
+import { seasonTeamRates, playoffTeamRates } from "./team-rate-sql";
 
 import type {
   AdvancedGoalieLeaderboardRow,
@@ -19,6 +20,7 @@ type TeamRow = {
   situation: string;
   games_played: number;
   ice_time_seconds: number;
+  hits: number | null;
   high_danger_x_goals_for: number | null;
   high_danger_x_goals_against: number | null;
   x_goals_percentage: number | null;
@@ -46,6 +48,7 @@ type PlayerRow = {
 };
 
 type SkaterRow = PlayerRow & {
+  hits: number | null;
   game_score: number | null;
   on_ice_x_goals_percentage: number | null;
   on_ice_corsi_percentage: number | null;
@@ -115,8 +118,7 @@ export async function listAdvancedTeamLeaders(
         stats.x_goals_against,
         stats.goals_for,
         stats.goals_against,
-        100 * (stats.goals_for / NULLIF((stats.metrics->>'shotsOnGoalFor')::double precision, 0)
-          + 1 - stats.goals_against / NULLIF((stats.metrics->>'shotsOnGoalAgainst')::double precision, 0)) AS pdo
+        ${seasonTeamRates}
       FROM moneypuck_team_season_stats AS stats
       ${seasonIdentityJoin}
       WHERE stats.season_id = $1
@@ -151,11 +153,7 @@ export async function listAdvancedTeamLeaders(
         SUM(stats.x_goals_against) AS x_goals_against,
         SUM(stats.goals_for) AS goals_for,
         SUM(stats.goals_against) AS goals_against,
-        CASE WHEN COUNT(*) = COUNT(stats.shots_on_goal_for)
-          AND COUNT(*) = COUNT(stats.shots_on_goal_against)
-          AND COUNT(*) = COUNT(stats.goals_for) AND COUNT(*) = COUNT(stats.goals_against)
-        THEN 100 * (SUM(stats.goals_for) / NULLIF(SUM(stats.shots_on_goal_for), 0)
-          + 1 - SUM(stats.goals_against) / NULLIF(SUM(stats.shots_on_goal_against), 0)) END AS pdo
+        ${playoffTeamRates}
       FROM moneypuck_team_game_stats AS stats
       JOIN games AS game
         ON game.id = stats.game_id
@@ -188,6 +186,7 @@ export async function listAdvancedTeamLeaders(
     situation: row.situation,
     gamesPlayed: row.games_played,
     iceTimeSeconds: row.ice_time_seconds,
+    hitsPer60: perSixty(row.hits, row.ice_time_seconds),
     highDangerExpectedGoalsFor: row.high_danger_x_goals_for ?? null,
     highDangerExpectedGoalsAgainst: row.high_danger_x_goals_against ?? null,
     highDangerExpectedGoalsPercentage: row.high_danger_x_goals_for != null && row.high_danger_x_goals_against != null && row.high_danger_x_goals_for + row.high_danger_x_goals_against > 0
@@ -218,6 +217,7 @@ export async function listAdvancedSkaterLeaders(
         stats.situation,
         stats.games_played,
         stats.ice_time_seconds,
+        (stats.metrics->>'I_F_hits')::double precision AS hits,
         stats.game_score,
         stats.on_ice_x_goals_percentage,
         stats.on_ice_corsi_percentage,
@@ -260,6 +260,7 @@ export async function listAdvancedSkaterLeaders(
     individualExpectedGoals: row.individual_x_goals,
     individualGoals: row.individual_goals,
     individualPoints: row.individual_points,
+    hitsPer60: perSixty(row.hits, row.ice_time_seconds),
     pointsPer60: perSixty(row.individual_points, row.ice_time_seconds),
     individualExpectedGoalsPer60: perSixty(row.individual_x_goals, row.ice_time_seconds),
     onIceExpectedGoalsForPer60: perSixty(row.on_ice_x_goals_for, row.ice_time_seconds),

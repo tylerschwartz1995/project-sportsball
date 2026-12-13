@@ -82,7 +82,7 @@ export function LeaderboardFrame({
         </DataTableShell>
       </SortableTable>
       {count === 200 ? (
-        <p className="workspace-table-note">Top 200 by {description === "Goalie results" ? "GSAx" : "Game Score"}; sorting applies to this sample.</p>
+        <p className="workspace-table-note">Top 200 by {description === "Goalie results" ? "GSAx/60" : "P/60"}; sorting applies to this sample.</p>
       ) : null}
     </section>
   );

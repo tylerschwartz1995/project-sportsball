@@ -41,7 +41,7 @@ showing one skater or goalie table at a time. Redundant team/box-score
 headings and stacked team sections are removed.
 
 Game box scores include sortable all-situations advanced metrics alongside the
-traditional totals: ixG, on-ice FF%, and on-ice xG% for skaters; xGA and GSAx for
+traditional totals: ixG, on-ice CF%, and on-ice xG% (Detailed adds FF%) for skaters; xGA and GSAx for
 goalies. Values match the player and team for that game. GSAx uses MoneyPuck xGA
 minus MoneyPuck goals against, and unavailable metrics display an em dash.
 
@@ -50,14 +50,14 @@ Lines. Nested analytics navigation, summary cards, duplicate player views, and
 long definitions are removed. Old advanced-view links map to the new tabs.
 
 Team Stats always compares all-situations totals, ordered as Shots, Shot
-Attempts, FF%, Expected Goals, High-Danger xG, Goals Above Expected, Faceoff %,
+Attempts, CF% (Detailed also shows FF%), Expected Goals, High-Danger xG, Goals Above Expected, Faceoff %,
 Hits, Blocked Shots, and Penalty Minutes. Mixed-unit rows are not sortable.
 Goals Above Expected uses MoneyPuck goals minus xG. Faceoff share uses recorded
 faceoff winners. Hits, blocks, and PIM sum skater box scores; PIM excludes goalie
 and bench penalties. Power Play is omitted because opportunities are not stored.
 
 Game Lines uses Team, Line Type, and Minimum TOI selectors. Its compact sortable
-table shows Players, TOI, GF, GA, xGF, xGA, xG%, and FF%. Filtering preserves
+table shows Players, TOI, GF, GA, xG%, CF%, and HD xG%. Detailed adds xGF, xGA and FF%. Filtering preserves
 space below the controls so shorter results do not pull the page upward.
 
 Shot Map shows both teams side by side (stacked on mobile), without filters.
@@ -92,7 +92,7 @@ combinations and advanced roster columns are unavailable in the playoffs.
 
 The Teams basic table shows GP, GF, GA, DIFF, SF, SA, S%, SV%, PP%, PK%, FO%, PIM, and Hits,
 ordered alphabetically by team name by default. Goals and shots are season totals. The advanced table shows GP, xGF/60, xGA/60, xG%,
-CF%, FF%, HD xG%, and PDO, ordered by xG%. PDO is 100 times the sum of shooting
+CF%, HD xG%, Hits/60 and PDO, ordered by xG%. Detailed adds FF% and high-danger rates. PDO is 100 times the sum of shooting
 and save fractions, using MoneyPuck goals and shots from the selected situation
 and phase. Playoff PDO uses summed counts, with missing or zero-denominator
 inputs displayed as unavailable.

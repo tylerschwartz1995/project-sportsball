@@ -45,7 +45,7 @@ describe("page cache policy", () => {
       "page-team-season-profile-v2",
       "page-team-season-detail-v4",
       "page-team-identity-v1",
-      "page-team-game-log-v1",
+      "page-team-game-log-v2",
     ]) {
       expect(unstableCacheMock).toHaveBeenCalledWith(
         expect.any(Function),

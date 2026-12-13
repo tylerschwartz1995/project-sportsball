@@ -39,6 +39,7 @@ Each phase starts from the updated `agent/redesign` branch and returns to it via
 3. Games
 4. Standings
 5. Teams and team detail
+   - Phase 5.5 covers advanced metrics and hit reporting across views.
 6. Player leaders and tables
 7. Search
 8. Game detail
@@ -76,6 +77,7 @@ that owns them. Discuss changes to agreed scope with Tyler before moving on.
 | 3 · Games | Today and a secondary Latest results link, season and calendar, date strip, local times, team-coloured accents, stacked scores, records, shots, winner emphasis, scoring and team links, up to three columns on desktop. The approved Games layout omits the prototype’s leader and standings summaries on all devices. |
 | 4 · Standings | League, conference, division and supported wild-card views, qualification and clinch indicators where reliable, sortable columns, sticky team identity, preserved filters, links to teams. Assess streak and last-ten coverage before adding. |
 | 5 · Teams | Browse teams by group, basic and advanced comparisons, team identity and colours, overview with results, upcoming games, leaders and standing, full schedule, roster with skaters and goalies, lines and advanced analysis. |
+| 5.5 · Advanced statistics | Standard and Detailed columns for team and player comparisons, team profiles, game analysis, lines and pairings. Use Hits for totals and Hits/60 for advanced comparisons where the source supports it. |
 | 6 · Player leaders | Quick leaders, detailed sortable skater and goalie tables, basic and advanced stats, preserve compatible filters and sorts, links to profiles. |
 | 7 · Search | Team and player matches, suggestions, historical players, abbreviations and accent-insensitive names. |
 | 8 · Game detail | Scoring first where available, goals and assists, Team Stats next, Box Score, Game Flow, Shot Map and Lines. Compare the Phase 0.1 walkthrough, including both unit types and all qualifying lines without a three-row cap. |

@@ -1,3 +1,4 @@
+import { MetricView, useDetailedMetrics } from "@/features/analytics/metric-view";
 import type { MoneyPuckSkaterGameSituation, MoneyPuckGoalieGameSituation } from "@/contracts/advanced-game";
 import { TableScroll } from "@/components/ui/table-scroll";
 import Link from "@/components/ui/exploration-link";
@@ -74,19 +75,22 @@ export function SkaterTable({
   seasonId: number;
   team: GameBoxScoreTeam;
 }) {
+  const detailed = useDetailedMetrics();
   const byPlayer = new Map(advanced
     .filter(row => row.situation === "all" && row.team.nhlTeamId === team.nhlTeamId)
     .map(row => [row.player.nhlPlayerId, row]));
   return (
+    <>
+    <MetricView />
     <DataTableShell>
-      <SortableTable secondaryColumns={[5, 7, 8, 9]} defaultSortKey="points">
+      <SortableTable key={String(detailed)} defaultSortKey="points">
         <TableScroll className="workspace-table-scroll">
           <table className="workspace-table workspace-table-dense workspace-table-semantic min-w-[1200px]">
             <colgroup>
               <col className="workspace-col-entity" />
               <col className="workspace-col-stat" span={8} />
               <col className="workspace-col-time" />
-              <col className="workspace-col-stat" span={3} />
+              <col className="workspace-col-stat" span={detailed ? 4 : 3} />
             </colgroup>
             <caption className="sr-only">{team.name} skater box score</caption>
             <thead>
@@ -97,12 +101,13 @@ export function SkaterTable({
                 <SortableHeader label="PTS" sortKey="points" />
                 <SortableHeader label="+/-" sortKey="plusMinus" />
                 <SortableHeader label="S" sortKey="shots" />
-                <SortableHeader label="HIT" sortKey="hits" />
+                <SortableHeader label="Hits" sortKey="hits" description="Hits credited to the skater in this game, across all situations." />
                 <SortableHeader label="BLK" sortKey="blocks" />
                 <SortableHeader label="PIM" sortKey="penaltyMinutes" />
                 <SortableHeader label="TOI" sortKey="timeOnIce" />
                 <SortableHeader label="ixG" sortKey="individualExpectedGoals" description="Individual expected goals in this game, all situations." />
-                <SortableHeader label="FF%" sortKey="fenwickPercentage" description="Share of unblocked shot attempts for the player's team while on the ice, all situations." />
+                <SortableHeader label="CF%" sortKey="corsiPercentage" description="Team shot-attempt share while this player was on the ice, all situations." />
+                {detailed && <SortableHeader label="FF%" sortKey="fenwickPercentage" description="Share of unblocked shot attempts for the player's team while on the ice, all situations." />}
                 <SortableHeader label="xG%" sortKey="expectedGoalsPercentage" description="Share of expected goals for the player's team while on the ice, all situations." />
               </tr>
             </thead>
@@ -140,7 +145,8 @@ export function SkaterTable({
                   <NumericCell value={player.penaltyMinutes} />
                   <NumericCell value={formatTimeOnIce(player.timeOnIceSeconds)} />
                   <NumericCell value={formatAdvanced(metrics?.individualExpectedGoals)} />
-                  <NumericCell value={formatAdvanced(metrics?.onIceFenwickPercentage, true)} />
+                  <NumericCell value={formatAdvanced(metrics?.onIceCorsiPercentage, true)} />
+                  {detailed && <NumericCell value={formatAdvanced(metrics?.onIceFenwickPercentage, true)} />}
                   <NumericCell value={formatAdvanced(metrics?.onIceExpectedGoalsPercentage, true)} />
                 </tr>
               );
@@ -150,6 +156,7 @@ export function SkaterTable({
         </TableScroll>
       </SortableTable>
     </DataTableShell>
+    </>
   );
 }
 
