@@ -3,25 +3,11 @@ import { ReturnLink } from "@/components/ui/exploration-link";
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
 import { SeasonPhaseFilter } from "@/features/league/season-phase-filter";
-import { PlayerCareer, SeasonTeams, type ProfileSeason } from "@/features/players/player-career";
+import { PlayerCareer, SeasonTeams } from "@/features/players/player-career";
 import { TeamLogoStack } from "@/features/teams/team-logo";
 import { formatPlayerPosition, formatPlayerPositionLong } from "@/lib/player-position";
 import type { loadPlayerPage } from './loader';
 import { formatBirthDetails, formatDraft, formatHandedness, formatHeight } from './logic';
-
-function SeasonLine({ row, phase }: { row: ProfileSeason; phase: string }) {
-  const season = formatSeasonLabel(Math.floor(row.seasonId / 10000), row.seasonId % 10000);
-  const sv = row.savePercentage ?? (row.saves != null && row.shotsAgainst ? row.saves / row.shotsAgainst : null);
-  const stats = row.kind === "goalie"
-    ? [[row.wins, "W"], [sv?.toFixed(3).replace(/^0/, ""), "SV%"], [row.goalsAgainstAverage?.toFixed(2), "GAA"],
-       [row.goalsSavedPer60?.toFixed(2), "GSAx/60"]]
-    : [[row.goals, "G"], [row.assists, "A"], [row.points, "PTS"], [row.advancedIndividualXGoals?.toFixed(2), "5-on-5 ixG"]];
-  return <div className="player-season-line">
-    <strong>{season} · {phase === "playoffs" ? "Playoffs" : "Regular season"}</strong>
-    <span><b>{row.games}</b> GP</span>
-    {stats.map(([value, label]) => value != null && <span key={label}><b>{value}</b> {label}</span>)}
-  </div>;
-}
 
 export function PlayerPageView({ phase, season, selected, profile, career }: Awaited<ReturnType<typeof loadPlayerPage>>) {
   const teams = selected?.clubs ?? [];
@@ -39,7 +25,10 @@ export function PlayerPageView({ phase, season, selected, profile, career }: Awa
                 {formatPlayerPosition(profile.position)}
               </span>
             </div>
-            {selected && <SeasonTeams row={selected} full />}
+            {selected && <div className="profile-season">
+              <span>{formatSeasonLabel(Math.floor(selected.seasonId / 10000), selected.seasonId % 10000)}</span>
+              <SeasonTeams row={selected} full />
+            </div>}
           </div>
         </div>
         <div className="reference-player-bio">
@@ -48,7 +37,7 @@ export function PlayerPageView({ phase, season, selected, profile, career }: Awa
           {profile.shootsCatches && <span><span className="reference-bio-label">{profile.position === "G" ? "Catches" : "Shoots"}</span> {formatHandedness(profile.shootsCatches)}</span>}
           {profile.draftYear && <span><span className="reference-bio-label">Draft</span> {formatDraft(profile)}</span>}
         </div>
-        {selected ? <SeasonLine row={selected} phase={phase} /> : season && career.length > 0 ? (
+        {!selected && season && career.length > 0 ? (
           <p className="mt-3 text-sm text-[var(--muted)]">
             No {phase === "playoffs" ? "playoff" : "regular-season"} statistics for {formatSeasonLabel(Math.floor(season / 10000), season % 10000)}.
           </p>

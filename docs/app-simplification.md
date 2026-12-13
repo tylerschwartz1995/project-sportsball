@@ -23,9 +23,8 @@ SO sums official team splits only when all splits report the value.
 
 Goalie views display games played (GP) without a separate games-started (GS) column.
 
-Player profiles show the requested season in the selected phase, with a
-compact scoring or goaltending line, position and biography. Skater ixG in
-the header is the 5-on-5 total. The newest available season is used for a
+Player profiles show the season beside the team, with position and biography.
+Statistics appear only in the career table. The newest available season is used for a
 direct visit or a season outside the career. If only the other phase has
 records that year, the header states the gap. Team links use the season and
 phase of each row. Unresolved historical codes remain text.

@@ -341,17 +341,18 @@ test("Game detail keeps selections and handles gaps in coverage", async ({ page 
 
 test("Player profile preserves season, phase and originating search", async ({ page }) => {
   await page.goto("/players/8470001?season=20252026&returnTo=%2Fsearch%3Fq%3DFixture");
-  const summary = page.locator(".player-season-line");
-  await expect(summary).toContainText("2025–26 · Regular season");
-  await expect(summary).toContainText("3 PTS");
+  const season = page.locator(".profile-season");
+  const row = page.locator(".reference-player-career tbody tr[data-selected]");
+  await expect(season).toContainText("2025–26");
+  await expect(row.locator("td").nth(5)).toHaveText("3");
   await expect(page.locator(".profile-name a")).toHaveAttribute("href", /teams\/59\?season=20252026&phase=regular/);
   await page.getByRole("link", { name: "Playoffs", exact: true }).click();
-  await expect(summary).toContainText("2025–26 · Playoffs");
-  await expect(summary).toContainText("1 PTS");
+  await expect(season).toContainText("2025–26");
+  await expect(row.locator("td").nth(5)).toHaveText("1");
   await expect(page).toHaveURL(/season=20252026.*phase=playoffs/);
   await expect(page.getByRole("link", { name: "Back to Search Results" })).toHaveAttribute("href", "/search?q=Fixture");
   await page.goto("/players/8470002?season=20252026");
-  await expect(summary).toContainText("1917–18");
+  await expect(season).toContainText("1917–18");
   await expect(page.locator(".career-clubs a")).toHaveCount(0);
   await page.getByRole("link", { name: "Playoffs", exact: true }).click();
   await expect(page.getByText("No playoff statistics available.")).toBeVisible();
