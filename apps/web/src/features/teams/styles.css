@@ -69,7 +69,6 @@ main :is(.team-profile-page,.game-log-page) .workspace-table thead .workspace-so
   padding-inline: 5px;
   min-height: var(--control-height);
 }
-main :is(.team-profile-page,.game-log-page) .workspace-table thead th[aria-sort]:not([aria-sort=none]) { background: var(--selection); }
 @media (max-width: 1100px) {
   .opponent-long { display: none; }
   .opponent-short { display: inline; }

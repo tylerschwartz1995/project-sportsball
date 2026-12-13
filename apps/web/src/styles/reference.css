@@ -53,13 +53,13 @@ main :is(.workspace-scroll-nav,.workspace-phase-filter) a:focus-visible { outlin
 .workspace-data-table-shell, .data-table-shell { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); box-shadow: none; overflow: hidden; }
 .workspace-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); color: var(--foreground-soft); font-variant-numeric: tabular-nums; }
 main .workspace-table thead th, .workspace-table thead .workspace-sortable-header, .workspace-table thead .workspace-sticky-entity { background: var(--surface-raised); color: var(--muted); border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 600; text-transform: none; letter-spacing: 0; }
-main .workspace-table tbody td { padding: 8px 16px; height: var(--table-row-height); border: 0; border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 400; background: var(--surface); }
+main .workspace-table tbody td { padding: 8px 16px; height: var(--table-row-height); border: 0; border-bottom: 1px solid var(--table-divider); font-size: 16px; font-weight: 400; background: var(--surface); }
 main .workspace-table tbody tr:last-child td { border-bottom: 0; }
-main .workspace-table tbody tr:hover td { background: var(--surface-subtle); }
+main .workspace-table tbody tr:hover td { --table-sort-fill: var(--surface-subtle); background: var(--surface-subtle); }
 main .workspace-table tbody td:first-child { color: var(--foreground); font-weight: 600; }
 main .workspace-table tbody td a { color: var(--foreground); text-decoration: none; }
 main .workspace-table tbody td a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-main .workspace-table thead th:is([aria-sort=ascending],[aria-sort=descending]) { color: var(--accent); background: var(--selection); box-shadow: none; }
+main .workspace-table thead th:is([aria-sort=ascending],[aria-sort=descending]) { color: var(--accent); background: var(--surface-raised); border-bottom-color: var(--accent); box-shadow: inset 0 -1px var(--accent); }
 main .workspace-table thead .workspace-sortable-header :is(button,a) { min-height: 42px; padding: 10px 12px; font-size: 16px; }
 .workspace-sortable-header[aria-sort=none] .ux-column-heading > :is(button,a) > span[aria-hidden] { opacity: .25; }
 .workspace-sortable-header:hover .ux-column-heading > :is(button,a) > span[aria-hidden], .workspace-sortable-header:focus-within .ux-column-heading > :is(button,a) > span[aria-hidden] { opacity: 1; }
@@ -280,9 +280,9 @@ main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(21):is([ar
 main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(22):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(22),
 main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(23):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(23),
 main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(24):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(24) {
-  color: var(--accent);
-  background: var(--selection);
-  font-weight: 700;
+  color: var(--foreground);
+  background: var(--table-sort-fill);
+  font-weight: 650;
 }
 
 /* Keep entity names on one line without covering adjacent statistics. */

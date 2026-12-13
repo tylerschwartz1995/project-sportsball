@@ -6,7 +6,7 @@ Teams, Players, Search. Basic and Advanced Stats are adjacent views in Teams and
 
 Use semantic colors from `apps/web/src/styles/tokens.css`: white surfaces and a
 soft gray canvas in light mode, graphite surfaces in dark mode, restrained blue
-selection accents. Use the deep blue `--masthead` with `--on-masthead` for the header, and opaque `--selection` with `--accent` for active controls and sorted values. Selected tabs also use a bottom rule. Keep focus rings inside clipped controls. Keep theme switching accessible and persistent.
+selection accents. Use the deep blue `--masthead` with `--on-masthead` for the header, and opaque `--selection` with `--accent` for active controls. Sorted headings use an accent underline. Sorted values use the foreground colour on a faint opaque tint. Keep row dividers subtle and playoff cut lines distinct. Selected tabs also use a bottom rule. Keep focus rings inside clipped controls. Keep theme switching accessible and persistent.
 
 The root stylesheet imports shared and feature rules in a deliberate cascade.
 `reference.css` contains the current reference-site treatment; feature styles

@@ -38,6 +38,8 @@
   --canvas-violet-glow: rgb(109 40 217 / 7%);
   --sidebar-background: var(--background);
   --table-background: var(--surface);
+  --table-divider: color-mix(in srgb, var(--foreground) 6%, var(--surface));
+  --table-sort-fill: color-mix(in srgb, var(--accent) 6%, var(--surface));
   --shadow: transparent;
   --chart-grid: #bccbd4;
   --chart-axis: #657d8c;

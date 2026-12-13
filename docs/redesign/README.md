@@ -91,6 +91,8 @@ No favourites unless the product direction changes.
 
 ## Phase 9.5 · Palette review
 
+The second local comparison explored Midnight, Carbon and Ice. The selected Hybrid keeps the original background, text palette and navigation in both modes. Shared tables use a quieter active column, a header underline and softer row dividers. The first-round gallery below uses the running app for Current, so regenerating it now includes the selected table styling.
+
 Run the redesign with populated 2024–25 and 2025–26 data and local access to the app. With web dependencies and Playwright Chromium installed, run these commands from the repository root.
 
 ```sh
