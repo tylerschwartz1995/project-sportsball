@@ -52,8 +52,6 @@
 .game-detail .reference-team-comparison tr > * { padding-block: 8px; height: var(--control-height); }
 .game-detail .reference-team-comparison tr:hover { background: var(--surface-subtle); }
 .game-detail .reference-team-comparison thead a { min-height: var(--control-height); }
-.game-detail .mobile-detail-filters label { font-size: var(--text-meta); font-weight: 550; color: var(--muted); }
-.game-detail .mobile-detail-filters select { color: var(--foreground); }
 .unit-count { margin: 12px 0; }
 .reset-ice { color: var(--accent); min-height: var(--control-height); cursor: pointer; }
 .game-detail .reference-game-lines .unit-names { white-space: normal; overflow-wrap: anywhere; }
@@ -91,7 +89,28 @@
   .goal-type { grid-column: 3 / 5; }
   .goal-type, .goal-players div { font-size: 13px; }
   .goal-score { grid-column: 4; grid-row: 1; font-size: 16px; }
-  .game-detail .mobile-detail-filters label { font-size: 12px; }
   .flow-time { padding-inline: 10px; }
   .flow-time div { font-size: 13px; }
 }
+.game-choices { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 16px; }
+.game-choices p { color: var(--muted); font-size: var(--text-meta); padding-bottom: 10px; }
+.game-detail .game-choices fieldset { min-width: 0; }
+.game-detail .game-choices legend { color: var(--muted); font-size: var(--text-meta); margin-bottom: 5px; }
+.game-detail .game-choices fieldset > div { display: flex; flex-wrap: nowrap; }
+.game-detail .game-choices button { flex: 1; white-space: nowrap; min-height: 44px; padding-inline: 16px; }
+.game-detail .reference-team-comparison .game-share td { height: auto; padding: 0 12px 9px; }
+.game-share div { background: var(--chart-series-7); height: 6px; overflow: hidden; border-radius: 4px; }
+.game-share span { display: block; height: 100%; background: var(--chart-primary); }
+.game-detail .reference-team-comparison thead th:first-child { box-shadow: inset 0 -3px var(--chart-primary); }
+.game-detail .reference-team-comparison thead th:last-child { box-shadow: inset 0 -3px var(--chart-series-7); }
+@media (max-width: 767px) {
+  .game-choices { gap: 8px; }
+  .game-detail .game-choices fieldset { flex: 1 1 auto; }
+  .game-detail .game-choices legend { font-size: 12px; }
+  .game-detail .game-choices button { font-size: 13px; padding-inline: 4px; }
+  .game-choices p { padding-bottom: 0; }
+}
+
+.game-detail .reference-team-comparison tbody .game-share { border-top: 0; }
+.game-detail .reference-team-comparison tbody tr:has(+ .game-share) > * { padding-bottom: 4px; height: auto; }
+.game-detail .reference-team-comparison td:last-child[data-leading=true] { color: var(--chart-series-7); }

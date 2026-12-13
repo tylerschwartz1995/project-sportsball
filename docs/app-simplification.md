@@ -51,7 +51,7 @@ play-by-play exists. Goals are grouped by period, with scorer and assist links,
 goal type and the running away–home score. Shootout conversions appear separately
 without the feed’s placeholder clock or tied score.
 
-Game box scores use Team and Player Type selectors with URL-backed state,
+Game box scores use Team and Player Type buttons with URL-backed state,
 showing one skater or goalie table at a time. Redundant team/box-score
 headings and stacked team sections are removed.
 
@@ -64,20 +64,25 @@ Game detail tabs are Scoring, Team Stats, Box Score, Game Flow, Shot Map, and
 Lines. Nested analytics navigation, summary cards, duplicate player views, and
 long definitions are removed. Old advanced-view links map to the new tabs.
 
-Team Stats always compares all-situations totals, ordered as Shots, Shot
-Attempts, CF%, Expected Goals, High-Danger xG, Goals Above Expected, Faceoff %,
-Hits, Blocked Shots, and Penalty Minutes. Mixed-unit rows are not sortable.
+Team Stats compares all-situations goals, shots on goal, saves, shot attempts,
+CF%, expected goals, high-danger xG, goals above expected, faceoffs won (count
+and percentage), hits, blocked shots and penalty minutes. Bars show each team's
+share and are omitted for signed differences, missing values and zero totals.
+Goals exclude shootout conversions. Saves sum goalie box scores. Mixed-unit rows
+are not sortable.
 Goals Above Expected uses MoneyPuck goals minus xG. Faceoff share uses recorded
 faceoff winners. Hits, blocks, and PIM sum skater box scores; PIM excludes goalie
 and bench penalties. Power Play is omitted because opportunities are not stored.
 
-Game Lines uses Team, Line Type, and Minimum TOI selectors. Its compact sortable
+Game Lines uses Team, Line Type and Minimum ice time buttons. Its compact sortable
 table shows Players, TOI, GF, GA, xG%, CF%, and HD xG%. All recorded 5-on-5
 units appear by default. The count shows how many meet the minimum. Lines and
 Box Score selections survive switching tabs and reloading. Filtering preserves
 space below the controls so shorter results do not pull the page upward.
 
-Shot Map shows both teams side by side (stacked on mobile), without filters.
+Shot Map shows both teams side by side (stacked on mobile). It opens on shots
+on goal, with larger circles for higher expected goals. Goal numbers follow
+game order across both teams. Switch to Heatmap to see modeled attempts.
 The xG-weighted heatmaps share one game-wide intensity scale. A five-foot
 Gaussian kernel smooths modeled shot xG on a fixed grid clipped to the rink.
 Missing coordinates or xG do not contribute. Off-white ice and a sequential
@@ -86,7 +91,7 @@ matching scorer buttons open the same details dialog, including when markers
 overlap. Header
 totals include modeled attempts, shots on goal, goals, and xG.
 
-Game Flow has a time slider for both five-minute pressure and cumulative xG.
+Game Flow opens on cumulative chances and has a time slider for both five-minute pressure and cumulative xG.
 Arrow keys step between samples. Pressure resets each period and shootouts
 are excluded from xG.
 

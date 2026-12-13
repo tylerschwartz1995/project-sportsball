@@ -26,6 +26,7 @@ export const PRESENTATION_PARAMETERS = [
   "playerB",
   "comparisonMetric",
   "flowChart",
+  "shotView",
   "boxTeam",
   "boxType",
   "lineTeam",

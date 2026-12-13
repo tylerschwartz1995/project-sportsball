@@ -3,6 +3,7 @@
 import type { MoneyPuckSkaterGameSituation, MoneyPuckGoalieGameSituation } from "@/contracts/advanced-game";
 import type { GameBoxScoreTeam } from "@/contracts/game";
 import { useUrlChoice } from "@/components/ui/use-shareable-state";
+import { GameChoices } from "./game-choices";
 import { GoalieTable, SkaterTable } from "./sections";
 
 const sides = ["away", "home"] as const;
@@ -19,21 +20,11 @@ export function BoxScoreSelector({ awayTeam, homeTeam, seasonId, skaterSituation
   const [type, setType] = useUrlChoice("boxType", playerTypes, "skaters");
   const team = side === "away" ? awayTeam : homeTeam;
   return <section className="mt-6 min-w-0" aria-label="Game box score">
-    <div className="mobile-detail-filters mb-5 flex flex-wrap gap-4">
-      <label className="flex w-full max-w-xs flex-col gap-2 font-medium">
-        Team
-        <select value={side} onChange={event => setSide(event.target.value as typeof side)}>
-          <option value="away">{awayTeam.name}</option>
-          <option value="home">{homeTeam.name}</option>
-        </select>
-      </label>
-      <label className="flex w-full max-w-xs flex-col gap-2 font-medium">
-        Player Type
-        <select value={type} onChange={event => setType(event.target.value as typeof type)}>
-          <option value="skaters">Skaters</option>
-          <option value="goalies">Goalies</option>
-        </select>
-      </label>
+    <div className="game-choices">
+      <GameChoices label="Team" value={side} onChange={setSide}
+        options={[["away", awayTeam.abbreviation], ["home", homeTeam.abbreviation]]} />
+      <GameChoices label="Player Type" value={type} onChange={setType}
+        options={[["skaters", "Skaters"], ["goalies", "Goalies"]]} />
     </div>
     <div key={`${side}:${type}`}>
       {team[type].length === 0 ? (

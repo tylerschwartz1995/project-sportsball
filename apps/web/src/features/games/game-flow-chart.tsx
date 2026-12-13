@@ -38,7 +38,7 @@ type ChartPoint = GameFlowPoint & {
 
 export function GameFlowChart({ flow }: { flow: GameFlow }) {
   const [compact, setCompact] = useState(false);
-  const [view, setView] = useUrlChoice<GameFlowView>("flowChart", ["pressure", "cumulative"], "pressure");
+  const [view, setView] = useUrlChoice<GameFlowView>("flowChart", ["cumulative", "pressure"], "cumulative");
   const points = useMemo<ChartPoint[]>(
     () => {
       const pressureTrend = smoothPressureTrend(flow.points);
@@ -99,14 +99,14 @@ export function GameFlowChart({ flow }: { flow: GameFlow }) {
       <div className="workspace-game-flow-controls">
         <ChartFilterGroup label="View" hideLabel>
           <ChartFilterButton
-            active={view === "pressure"}
-            label="Game Pressure"
-            onClick={() => setView("pressure")}
-          />
-          <ChartFilterButton
             active={view === "cumulative"}
             label="Cumulative Chances"
             onClick={() => setView("cumulative")}
+          />
+          <ChartFilterButton
+            active={view === "pressure"}
+            label="5-minute pressure"
+            onClick={() => setView("pressure")}
           />
         </ChartFilterGroup>
         <p>

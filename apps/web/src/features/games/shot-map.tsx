@@ -6,6 +6,8 @@ import type {
   MoneyPuckGameTeam,
   MoneyPuckShot,
 } from "@/contracts/advanced-game";
+import { useUrlChoice } from "@/components/ui/use-shareable-state";
+import { GameChoices } from "./detail/game-choices";
 import Link from "@/components/ui/exploration-link";
 import { TeamLogo } from "@/features/teams/team-logo";
 import { formatMoneyPuckPeriodClock } from "@/lib/moneypuck-shot";
@@ -27,20 +29,32 @@ export function ShotMaps({
   awayTeam: MoneyPuckGameTeam;
   homeTeam: MoneyPuckGameTeam;
 }) {
+  const [view, setView] = useUrlChoice("shotView", ["shots", "heatmap"], "shots");
+  const heatmap = view === "heatmap";
+  const numbers = new Map(shots.filter(shot => shot.isGoal).map((shot, index) => [shotKey(shot), index + 1]));
   const awayShots = shots.filter(shot => shot.shootingTeam.nhlTeamId === awayTeam.nhlTeamId);
   const homeShots = shots.filter(shot => shot.shootingTeam.nhlTeamId === homeTeam.nhlTeamId);
-  const awayHeat = buildHeat(awayShots);
-  const homeHeat = buildHeat(homeShots);
+  const awayHeat = heatmap ? buildHeat(awayShots) : [];
+  const homeHeat = heatmap ? buildHeat(homeShots) : [];
   const peak = Math.max(0, ...awayHeat.map(cell => cell.value), ...homeHeat.map(cell => cell.value));
   return (
-    <section className="grid grid-cols-1 gap-5 lg:grid-cols-2" aria-label="Team expected-goal heatmaps">
-      <TeamShotMap seasonId={seasonId} key={awayTeam.nhlTeamId} team={awayTeam} shots={awayShots} heat={awayHeat} peak={peak} />
-      <TeamShotMap seasonId={seasonId} key={homeTeam.nhlTeamId} team={homeTeam} shots={homeShots} heat={homeHeat} peak={peak} />
+    <section aria-label="Shot maps">
+      <div className="game-choices">
+        <GameChoices label="Shot Map" value={view} onChange={setView}
+          options={[["shots", "Shots on goal"], ["heatmap", "Heatmap"]]} />
+        <p>{heatmap ? "Warmer colours indicate more xG. Both teams use the same xG scale."
+          : "Larger circles indicate higher xG. Select a numbered goal for details."}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <TeamShotMap heatmap={heatmap} numbers={numbers} colour="var(--chart-primary)" seasonId={seasonId} key={awayTeam.nhlTeamId} team={awayTeam} shots={awayShots} heat={awayHeat} peak={peak} />
+      <TeamShotMap heatmap={heatmap} numbers={numbers} colour="var(--chart-series-7)" seasonId={seasonId} key={homeTeam.nhlTeamId} team={homeTeam} shots={homeShots} heat={homeHeat} peak={peak} />
+      </div>
     </section>
   );
 }
 
 function TeamShotMap({
+  heatmap, numbers, colour,
   seasonId,
   team,
   shots,
@@ -50,6 +64,9 @@ function TeamShotMap({
   team: MoneyPuckGameTeam;
   seasonId: number;
   shots: MoneyPuckShot[];
+  heatmap: boolean;
+  numbers: Map<string, number>;
+  colour: string;
   heat: ReturnType<typeof buildHeat>;
   peak: number;
 }) {
@@ -64,7 +81,7 @@ function TeamShotMap({
       shot.isGoal && shot.adjustedXCoordinate !== null && shot.adjustedYCoordinate !== null,
   );
   const scoringShots = shots.filter(shot => shot.isGoal);
-  const numbers = new Map(scoringShots.map((shot, index) => [shotKey(shot), index + 1]));
+
   const navigationIndexByKey = new Map(
     plottedShots.map((shot, index) => [shotKey(shot), index]),
   );
@@ -129,7 +146,7 @@ function TeamShotMap({
         <svg
           viewBox="0 0 320 275"
           role="group"
-          aria-label={`${team.name} expected-goal heatmap`}
+          aria-label={`${team.name} ${heatmap ? "expected-goal heatmap" : "shots on goal"}`}
           aria-describedby={instructionsId}
           className="reference-shot-rink w-full"
         >
@@ -207,6 +224,16 @@ function TeamShotMap({
             </g>
           ))}
 
+          {!heatmap && <g clipPath={`url(#${clipId})`} aria-hidden="true" pointerEvents="none">
+            {shots.map(shot => {
+              if ((!shot.wasOnGoal && !shot.isGoal) || shot.adjustedXCoordinate === null || shot.adjustedYCoordinate === null) return null;
+              return <circle key={shotKey(shot)} className="shot-location"
+                cx={mapShotX(shot.adjustedXCoordinate)} cy={mapShotY(shot.adjustedYCoordinate)}
+                r={shot.expectedGoal === null ? 4 : 3 + Math.sqrt(Math.max(0, shot.expectedGoal)) * 18}
+                fill={shot.expectedGoal === null ? "none" : colour} fillOpacity={0.55}
+                stroke="var(--heat-puck)" strokeWidth={0.8} />;
+            })}
+          </g>}
           {plottedShots.map((shot) => {
             const x = mapShotX(shot.adjustedXCoordinate!);
             const y = mapShotY(shot.adjustedYCoordinate!);
@@ -268,11 +295,13 @@ function TeamShotMap({
           id={instructionsId}
           className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--muted)]"
         >
-          <span className="inline-flex items-center gap-2">Less xG
+          {heatmap && <span className="inline-flex items-center gap-2">Less xG
             <span className="inline-block h-2 w-24 rounded" style={{ background: "linear-gradient(to right, var(--heat-low), var(--heat-mid), var(--heat-high), var(--heat-peak))" }} />
             More xG
-          </span>
-          {goals > 0 && <span>Select a goal for details</span>}
+          </span>}
+          {heatmap && goals > 0 && <span>Select a goal for details</span>}
+          {!heatmap && shots.some(s => (s.wasOnGoal || s.isGoal) && s.expectedGoal === null) && <span>Hollow circles have no xG estimate.</span>}
+          {!heatmap && shots.some(s => (s.wasOnGoal || s.isGoal) && (s.adjustedXCoordinate === null || s.adjustedYCoordinate === null)) && <span>Shots without coordinates are omitted.</span>}
 
         </div>
 

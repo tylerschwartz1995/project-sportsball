@@ -165,10 +165,9 @@ for (const theme of ["dark", "light"]) {
     await expect(page.getByRole("button", { name: /^(Standard|Detailed)$/ })).toHaveCount(0);
     await expect(column("xG%")).toBeVisible();
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
-      const filters = page.locator('.mobile-detail-filters');
-      expect(await filters.locator('label').first().evaluate(element => getComputedStyle(element).fontSize)).toBe('12px');
-      expect(await filters.locator('select').first().evaluate(element => getComputedStyle(element).fontSize)).toBe('14px');
-      expect((await filters.locator('select').first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      for (const button of await page.locator(".game-choices button").all()) {
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
     }
     await page.goto("/games/2025020001");
     await expect(page.getByText("Fixture Skater", { exact: true }).first()).toBeVisible();
@@ -314,22 +313,22 @@ test("Game detail keeps selections and handles gaps in coverage", async ({ page 
   await page.goto("/games/2025020001");
   const views = page.getByRole("navigation", { name: "Game views" });
   await expect(views.getByRole("link", { name: "Box Score" })).toHaveAttribute("aria-current", "page");
-  const team = page.getByRole("combobox", { name: "Team", exact: true });
-  await team.selectOption("home");
-  await page.getByLabel("Player Type").selectOption("goalies");
+  const team = page.getByRole("group", { name: "Team", exact: true }).getByRole("button").last();
+  await team.click();
+  await page.getByRole("button", { name: "Goalies" }).click();
   await expect(page.getByText(/No goalies recorded/)).toBeVisible();
   await page.reload();
-  await expect(team).toHaveValue("home");
-  await expect(page.getByLabel("Player Type")).toHaveValue("goalies");
+  await expect(team).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Goalies" })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/games/2024020001?view=lines");
-  await team.selectOption("home");
-  await page.getByLabel("Minimum TOI").selectOption("300");
+  await team.click();
+  await page.getByRole("button", { name: "5 min" }).click();
   await views.getByRole("link", { name: "Shot Map" }).click();
   await expect(page.getByText("Shot locations are unavailable for this game.")).toBeVisible();
   await views.getByRole("link", { name: "Lines" }).click();
-  await expect(team).toHaveValue("home");
-  await expect(page.getByLabel("Minimum TOI")).toHaveValue("300");
+  await expect(team).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "5 min" })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/games/2026020001");
   await expect(page.getByText("Results will appear after play begins.")).toBeVisible();
