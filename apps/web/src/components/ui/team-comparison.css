@@ -62,6 +62,7 @@ main .team-comparison tbody td .reference-team-name {
 }
 @media (min-width: 768px) {
   main .teams-directory .responsive-table-scroll .team-comparison tr > .workspace-sticky-entity {
-    width: 280px;
+    width: clamp(250px, 22vw, 280px);
+    min-width: clamp(250px, 22vw, 280px);
   }
 }
