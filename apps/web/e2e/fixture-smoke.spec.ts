@@ -240,6 +240,8 @@ test("Teams opens the selected season and keeps profile tabs and phases distinct
   await expect(link("3–0")).toHaveAttribute("href", /games\/2025020001/);
   await link("Roster").click();
   await expect(link("Skaters")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("columnheader", { name: /Hits/i })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Fixture Skater" }).locator("td").nth(9)).toHaveText("1");
   await link("Goalies").click();
   await expect(page.getByText("No goalies recorded for this season and phase.")).toBeVisible();
   await link("Lines").click();

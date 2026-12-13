@@ -47,6 +47,7 @@ export type TeamSkaterSplit = {
   points: number | null;
   plusMinus: number | null;
   penaltyMinutes: number | null;
+  hits?: number | null;
   powerPlayPoints?: number | null;
   shots?: number | null;
 };

@@ -137,10 +137,10 @@ export function TeamPageView({
             <DataTableShell>
               <SortableTable defaultSortKey="points">
                 <TableScroll className="overflow-x-auto">
-                  <table className="workspace-table workspace-table-dense workspace-table-semantic min-w-[940px]">
+                  <table className="workspace-table workspace-table-dense workspace-table-semantic min-w-[1020px]">
                     <colgroup>
                       <col className="workspace-col-entity" />
-                      <col className="workspace-col-number" span={phase === "regular" ? 10 : 8} />
+                      <col className="workspace-col-number" span={phase === "regular" ? 11 : 9} />
                     </colgroup>
                     <thead>
                       <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-left text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
@@ -158,6 +158,7 @@ export function TeamPageView({
                         <SortableHeader label="S" sortKey="shots" description="Shots on goal for this team in the selected season and phase." />
                         <SortableHeader label="PPP" sortKey="powerPlayPoints" description="Power-play points: goals and assists recorded on the power play for this team in the selected season and phase." />
                         <SortableHeader label="PIM" sortKey="penaltyMinutes" />
+                        <SortableHeader label="Hits" sortKey="hits" description="Hits credited to this skater for this team in the selected season and phase, across all situations." />
                         {phase === "regular" && <><SortableHeader label="xG%" sortKey="xgPercentage" nowrap description="Expected-goal share while this player is on the ice at 5-on-5, for this team and regular season." />
                         <SortableHeader label="ixG" sortKey="individualXGoals" nowrap description="Individual expected goals at 5-on-5, for this team and regular season." /></>}
                       </tr>
@@ -189,6 +190,7 @@ export function TeamPageView({
                           <NumericCell value={player.shots ?? null} />
                           <NumericCell value={player.powerPlayPoints ?? null} />
                           <NumericCell value={player.penaltyMinutes} />
+                          <NumericCell value={player.hits ?? null} />
                           {phase === "regular" && <><NumericCell value={formatPercentage(skaterAdvanced[player.nhlPlayerId]?.onIceExpectedGoalsPercentage ?? null)} />
                           <NumericCell value={formatDecimal(skaterAdvanced[player.nhlPlayerId]?.individualExpectedGoals ?? null, 2)} /></>}
                         </tr>

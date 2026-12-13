@@ -85,7 +85,9 @@ Team profiles open on Overview with up to three completed games, three
 upcoming games and five points leaders. Regular-season profiles link to the
 dated standings snapshot. Schedule contains the full chronological season,
 the next game shortcut and a detailed game log. Roster splits skaters and
-goalies. Lines and Advanced retain separate views. Regular-season line
+goalies. The Hits column follows PIM and counts all situations for the selected club,
+season and phase. A dash indicates incomplete box-score coverage.
+Lines and Advanced retain separate views. Regular-season line
 combinations and advanced roster columns are unavailable in the playoffs.
 
 The Teams basic table shows GP, GF, GA, DIFF, SF, SA, S%, SV%, PP%, PK%, FO%, PIM, and Hits,
