@@ -129,8 +129,6 @@
   main.login-page { margin: 24px auto; }
   .login-form input { width: 100%; min-width: 0; font-size: 16px; }
   .passkey-row { flex-wrap: wrap; }
-  .workspace-system-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-  .workspace-system-actions a { min-height: 44px; display: inline-flex; align-items: center; }
   .workspace-empty-state { display: flex; flex-direction: column; gap: 10px; }
   .workspace-empty-state a { min-height: 44px; display: inline-flex; align-items: center; }
 }
@@ -213,8 +211,7 @@
   .game-log-header .workspace-season-picker label { display: flex; align-items: center; }
   .game-log-page > section { margin-top: 16px; }
   .game-log-page > section > div:first-child { margin-bottom: 8px; }
-  .game-log-page > section h3 { font-size: 16px; margin-top: 0; }
-  .game-log-page > section p.uppercase { display: none; }
+  .game-log-page > section h2 { font-size: 16px; }
   .recent-game-strip { display: flex; overflow-x: auto; gap: 6px; }
   .recent-game-strip a { flex: 0 0 44px; min-height: 44px; padding: 6px; justify-content: center; background: var(--surface); }
   .recent-game-strip a > span:first-child[style] { display: none; }

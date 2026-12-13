@@ -106,3 +106,9 @@ Open [the comparison](http://127.0.0.1:3193/palettes/). Captures stay local. Use
 Start with dark Standings to check the focused theme button, hovered second row, team colours and selected column. Check the date controls in Games, muted text on Players and Player profile, then lines and markers in Game Flow and Shot Map. Repeat in light mode and at phone width.
 
 The contrast script checks 27 token pairs per mode against 4.5 for text and 3 for control borders and chart graphics. It reports baseline misses separately. All three candidates passed these sampled pairs. Current control borders fell below 3 on four light surfaces and the raised dark surface. Blended colours, team marks and rink overlays still need visual review. The gallery leaves application defaults unchanged.
+
+## Phase 10 · Final review
+
+Check the five main destinations, team and player details and game logs, game tabs, guide, redirects and unavailable pages. Include direct loads as well as navigation from another page. Confirm the local start time after hydration, then change the date and check it again. Follow links out of game logs and back to the schedule or player. Check empty playoff logs and recent game headings with one appearance.
+
+Use light and dark at 390 and 1280 pixels, with additional layout checks at 320, 768 and 1024. Check contrast and link targets with axe and inspect focus, keyboard, touch and scroll behaviour in the browser. Preserve the compact table layout and avoid full-page horizontal overflow. Record results and remaining limitations in the review PR.

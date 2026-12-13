@@ -131,8 +131,19 @@ main .team-crest img { transform: none; }
 .workspace-context-navs, .reference-stats-context { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-tight) var(--space-group); margin: 0 0 var(--space-section); }
 .workspace-context-navs > nav, .reference-stats-context > nav { margin: 0; }
 main .workspace-table th, main .workspace-table th :is(button,a), .workspace-schedule-week { font-family: inherit; }
-.reference-source { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-top: 20px; color: var(--muted); font-size: 14px; }
-.reference-source a { color: var(--accent); }
+.reference-source { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; justify-content: space-between; margin-top: 20px; color: var(--muted); font-size: 14px; }
+.reference-source a, .workspace-system-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workspace-system-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.game-log-page > section { margin-top: 24px; }
+.game-log-page > section h2 { font-size: var(--text-section); font-weight: 700; }
+.game-log-page > section > div:first-child { margin-bottom: 12px; }
 @media (max-width: 600px) {
   .workspace-page-header .workspace-description { display: none; }
   .workspace-page-header { gap: 12px; }

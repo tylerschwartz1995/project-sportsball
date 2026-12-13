@@ -45,6 +45,7 @@
 .game-scoring p { padding: 12px 18px; }
 .goal-club { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; }
 .goal-players strong, .goal-players strong a { font-weight: 650; color: var(--foreground); }
+.goal-players a { display: inline-block; max-width: 100%; min-height: 24px; line-height: 24px; overflow-wrap: anywhere; }
 .goal-players div a { color: inherit; }
 .game-scoring a:hover { color: var(--accent); text-decoration: underline; }
 .goal-score { text-align: right; font-size: 18px; }

@@ -2,6 +2,19 @@ import { expect, test } from "@playwright/test";
 
 test.skip(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1", "Requires synthetic database fixtures");
 
+test.describe("Local start times", () => {
+  test.use({ timezoneId: "America/Vancouver" });
+
+  test("direct game loads switch from server time to the viewer's zone", async ({ page }) => {
+    await page.goto("/games?season=20252026&date=2025-10-10");
+    const time = page.locator(".slate-game time").first();
+    const expected = await time.evaluate(element => new Intl.DateTimeFormat("en-CA", {
+      hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    }).format(new Date(element.getAttribute("datetime")!)));
+    await expect(time).toHaveText(expected);
+  });
+});
+
 for (const theme of ["dark", "light"]) {
   test(`${theme}: simple stats navigation and completed games`, async ({ page }) => {
     const errors: string[] = [];

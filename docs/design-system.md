@@ -52,3 +52,7 @@ Larger circles indicate higher xG.
 
 Inspect populated desktop/mobile layouts and both themes when finalizing visual
 changes. See [regression checklist](desktop-ux-regression.md).
+
+### Readability and return paths
+
+Use at least 3:1 contrast for control boundaries against their surrounding surfaces and 4.5:1 for normal text. Underline inline source links. Give neighbouring scorer and assist links at least 24px of height. Game logs use the shared return link, a single page title and section headings. When a phase has no games, explain the empty state and omit the recent results strip and table.

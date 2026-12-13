@@ -117,7 +117,7 @@
 }
 
 .workspace-guide-card h3 {
-  color: var(--accent-secondary);
+  color: var(--accent);
   font-family: var(--font-mono);
   font-size: 1.02rem;
 }
