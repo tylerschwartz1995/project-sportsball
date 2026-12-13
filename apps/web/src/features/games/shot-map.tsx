@@ -210,7 +210,7 @@ function TeamShotMap({
           {plottedShots.map((shot) => {
             const x = mapShotX(shot.adjustedXCoordinate!);
             const y = mapShotY(shot.adjustedYCoordinate!);
-            const radius = 3;
+            const radius = 8;
             const key = shotKey(shot);
             const navigationIndex = navigationIndexByKey.get(key)!;
             const isSelected = key === selectedShotId;
@@ -240,7 +240,7 @@ function TeamShotMap({
                 <circle
                   cx={x}
                   cy={y}
-                  r={Math.max(radius + 5, 9)}
+                  r={radius + 5}
                   fill="transparent"
                 />
                 {isSelected ? (
@@ -256,8 +256,8 @@ function TeamShotMap({
                     opacity="0.95"
                   />
                 ) : null}
-                <circle cx={x} cy={y} r={4.4} fill="var(--foreground)" stroke="var(--surface)" strokeWidth={0.7} />
-                <text x={x} y={y} textAnchor="middle" dy="0.35em" fill="var(--surface)" fontSize="5.6" fontWeight="bold">{numbers.get(key)}</text>
+                <circle cx={x} cy={y} r={radius} fill="var(--foreground)" stroke="var(--surface)" strokeWidth={0.7} />
+                <text x={x} y={y} textAnchor="middle" dy="0.35em" fill="var(--surface)" fontSize="10" fontWeight="bold">{numbers.get(key)}</text>
 
               </g>
             );
@@ -392,7 +392,7 @@ function ShotDetails({
               : `${shot.shotDistance.toFixed(1)} ft`
           }
         />
-        <ShotDetail label="Recorded score" value={score} />
+        <ShotDetail label="Score before shot" value={score} />
       </dl>
 
       {tags.length > 0 ? (
