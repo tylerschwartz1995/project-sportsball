@@ -6,6 +6,7 @@ import type {
   MoneyPuckGameTeam,
   MoneyPuckShot,
 } from "@/contracts/advanced-game";
+import Link from "@/components/ui/exploration-link";
 import { TeamLogo } from "@/features/teams/team-logo";
 import { formatMoneyPuckPeriodClock } from "@/lib/moneypuck-shot";
 import {
@@ -16,10 +17,12 @@ import {
 } from "@/lib/shot-map";
 
 export function ShotMaps({
+  seasonId,
   shots,
   awayTeam,
   homeTeam,
 }: {
+  seasonId: number;
   shots: MoneyPuckShot[];
   awayTeam: MoneyPuckGameTeam;
   homeTeam: MoneyPuckGameTeam;
@@ -31,19 +34,21 @@ export function ShotMaps({
   const peak = Math.max(0, ...awayHeat.map(cell => cell.value), ...homeHeat.map(cell => cell.value));
   return (
     <section className="grid grid-cols-1 gap-5 lg:grid-cols-2" aria-label="Team expected-goal heatmaps">
-      <TeamShotMap key={awayTeam.nhlTeamId} team={awayTeam} shots={awayShots} heat={awayHeat} peak={peak} />
-      <TeamShotMap key={homeTeam.nhlTeamId} team={homeTeam} shots={homeShots} heat={homeHeat} peak={peak} />
+      <TeamShotMap seasonId={seasonId} key={awayTeam.nhlTeamId} team={awayTeam} shots={awayShots} heat={awayHeat} peak={peak} />
+      <TeamShotMap seasonId={seasonId} key={homeTeam.nhlTeamId} team={homeTeam} shots={homeShots} heat={homeHeat} peak={peak} />
     </section>
   );
 }
 
 function TeamShotMap({
+  seasonId,
   team,
   shots,
   heat,
   peak,
 }: {
   team: MoneyPuckGameTeam;
+  seasonId: number;
   shots: MoneyPuckShot[];
   heat: ReturnType<typeof buildHeat>;
   peak: number;
@@ -58,21 +63,19 @@ function TeamShotMap({
     (shot) =>
       shot.isGoal && shot.adjustedXCoordinate !== null && shot.adjustedYCoordinate !== null,
   );
-  const renderedShots = [
-    ...plottedShots.filter((shot) => !shot.isGoal),
-    ...plottedShots.filter((shot) => shot.isGoal),
-  ];
+  const scoringShots = shots.filter(shot => shot.isGoal);
+  const numbers = new Map(scoringShots.map((shot, index) => [shotKey(shot), index + 1]));
   const navigationIndexByKey = new Map(
     plottedShots.map((shot, index) => [shotKey(shot), index]),
   );
-  const goals = shots.filter((shot) => shot.isGoal).length;
+  const goals = scoringShots.length;
   const shotsOnGoal = shots.filter((shot) => shot.wasOnGoal || shot.isGoal).length;
   const expectedGoals = sumExpectedGoals(shots);
 
   const selectedShot =
     shots.find((shot) => shotKey(shot) === selectedShotId) ?? null;
   const activeShotId =
-    selectedShotId ?? (plottedShots[0] ? shotKey(plottedShots[0]) : null);
+    selectedShotId && navigationIndexByKey.has(selectedShotId) ? selectedShotId : (plottedShots[0] ? shotKey(plottedShots[0]) : null);
 
   function focusShot(index: number) {
     const shot = plottedShots[index];
@@ -104,10 +107,11 @@ function TeamShotMap({
     }
   }
 
+  if (!shots.length) return <p className="workspace-empty-state">Shot data unavailable for {team.name}.</p>;
   return (
     <figure className="modern-shot-map surface-panel flex h-full flex-col overflow-hidden">
       <figcaption className="border-b border-[var(--border)] px-5 py-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <Link href={`/teams/${team.nhlTeamId}?season=${seasonId}`} className="flex min-w-0 items-center gap-3">
           <TeamLogo {...team} size="compact" decorative />
           <div className="min-w-0">
             <p className="mt-1 whitespace-nowrap font-semibold text-[var(--foreground)]">
@@ -115,10 +119,10 @@ function TeamShotMap({
             </p>
             <p className="mt-2 text-sm tabular-nums text-[var(--muted)]">
               {shots.length} attempts · {shotsOnGoal} SOG · {goals} goals ·{" "}
-              {expectedGoals.toFixed(2)} xG
+              {shots.some(shot => shot.expectedGoal !== null) ? expectedGoals.toFixed(2) : "—"} xG
             </p>
           </div>
-        </div>
+        </Link>
       </figcaption>
 
       <div className="flex flex-1 flex-col p-4">
@@ -203,7 +207,7 @@ function TeamShotMap({
             </g>
           ))}
 
-          {renderedShots.map((shot) => {
+          {plottedShots.map((shot) => {
             const x = mapShotX(shot.adjustedXCoordinate!);
             const y = mapShotY(shot.adjustedYCoordinate!);
             const radius = 3;
@@ -252,7 +256,8 @@ function TeamShotMap({
                     opacity="0.95"
                   />
                 ) : null}
-                <PuckMarker x={x} y={y} />
+                <circle cx={x} cy={y} r={4.4} fill="var(--foreground)" stroke="var(--surface)" strokeWidth={0.7} />
+                <text x={x} y={y} textAnchor="middle" dy="0.35em" fill="var(--surface)" fontSize="5.6" fontWeight="bold">{numbers.get(key)}</text>
 
               </g>
             );
@@ -267,25 +272,29 @@ function TeamShotMap({
             <span className="inline-block h-2 w-24 rounded" style={{ background: "linear-gradient(to right, var(--heat-low), var(--heat-mid), var(--heat-high), var(--heat-peak))" }} />
             More xG
           </span>
-          <span className="inline-flex items-center gap-2"><svg aria-hidden="true" viewBox="-7 -7 14 14" className="h-4 w-4"><PuckMarker x={0} y={0} /></svg>Goal</span>
+          {goals > 0 && <span>Select a goal for details</span>}
 
         </div>
 
-        {detailsOpen && selectedShot ? <ShotPopup shot={selectedShot} team={team} onClose={() => setDetailsOpen(false)} /> : null}
+        {goals > 0 && <ol className="map-goals">
+          {scoringShots.map(shot => (
+            <li key={shotKey(shot)}>
+              <button type="button" onClick={() => { setSelectedShotId(shotKey(shot)); setDetailsOpen(true); }}>
+                <b>{numbers.get(shotKey(shot))}</b>
+                <span>{shot.shooter?.name ?? "Unknown scorer"}</span>
+                <span>P{shot.period} · {formatMoneyPuckPeriodClock(shot.gameTimeSeconds, shot.period)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>}
+        {detailsOpen && selectedShot ? <ShotPopup seasonId={seasonId} shot={selectedShot} team={team} onClose={() => setDetailsOpen(false)} /> : null}
       </div>
     </figure>
   );
 }
 
-function PuckMarker({ x, y }: { x: number; y: number }) {
-  return <g aria-hidden="true">
-    <ellipse cx={x} cy={y + 1} rx={4.5} ry={3.2} fill="var(--heat-puck)" stroke="var(--heat-puck-outline)" strokeWidth="0.9" />
-    <ellipse cx={x} cy={y - 0.6} rx={4.5} ry={2.5} fill="var(--heat-puck)" stroke="var(--heat-puck-outline)" strokeWidth="0.9" />
-    <path d={`M${x - 2.5} ${y - 1} Q${x} ${y - 2.4} ${x + 2.5} ${y - 1}`} fill="none" stroke="var(--heat-puck-highlight)" strokeWidth="0.65" />
-  </g>;
-}
-
-function ShotPopup({ shot, team, onClose }: {
+function ShotPopup({ shot, team, seasonId, onClose }: {
+  seasonId: number;
   shot: MoneyPuckShot;
   team: MoneyPuckGameTeam;
   onClose: () => void;
@@ -308,19 +317,24 @@ function ShotPopup({ shot, team, onClose }: {
       <h2 id={titleId} className="font-semibold">Shot Details</h2>
       <button type="button" onClick={onClose} aria-label="Close shot details" className="px-3 py-2">✕</button>
     </header>
-    <div className="p-4"><ShotDetails shot={shot} team={team} /></div>
+    <div className="p-4"><ShotDetails seasonId={seasonId} shot={shot} team={team} /></div>
   </dialog>;
 }
 
 function ShotDetails({
+  seasonId,
   shot,
   team,
 }: {
+  seasonId: number;
   shot: MoneyPuckShot | null;
   team: MoneyPuckGameTeam;
 }) {
   if (!shot) return null;
 
+  const playerLink = (player: NonNullable<MoneyPuckShot["shooter"]>) => (
+    <Link className="underline" href={`/players/${player.nhlPlayerId}?season=${seasonId}`}>{player.name}</Link>
+  );
   const score =
     shot.awayTeamGoals === null || shot.homeTeamGoals === null
       ? "Unavailable"
@@ -344,7 +358,7 @@ function ShotDetails({
             Selected shot
           </p>
           <p className="mt-1 font-semibold text-[var(--foreground)]">
-            {shot.shooter?.name ?? "Unknown shooter"}
+            {shot.shooter ? playerLink(shot.shooter) : "Unknown shooter"}
           </p>
         </div>
         <span
@@ -369,7 +383,7 @@ function ShotDetails({
               : `${(shot.expectedGoal * 100).toFixed(1)}%`
           }
         />
-        <ShotDetail label="Goalie" value={shot.goalie?.name ?? (shot.wasEmptyNet ? "Empty net" : "Unknown")} />
+        <ShotDetail label="Goalie" value={shot.goalie ? playerLink(shot.goalie) : (shot.wasEmptyNet ? "Empty net" : "Unknown")} />
         <ShotDetail
           label="Distance"
           value={
@@ -397,7 +411,7 @@ function ShotDetails({
   );
 }
 
-function ShotDetail({ label, value }: { label: string; value: string }) {
+function ShotDetail({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <dt className="text-xs text-[var(--muted)]">{label}</dt>

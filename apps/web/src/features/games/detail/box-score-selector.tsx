@@ -36,7 +36,9 @@ export function BoxScoreSelector({ awayTeam, homeTeam, seasonId, skaterSituation
       </label>
     </div>
     <div key={`${side}:${type}`}>
-      {type === "skaters"
+      {team[type].length === 0 ? (
+        <p className="workspace-empty-state">No {type} recorded for {team.name}.</p>
+      ) : type === "skaters"
         ? <SkaterTable advanced={skaterSituations} players={team.skaters} seasonId={seasonId} team={team} />
         : <GoalieTable advanced={goalieSituations} players={team.goalies} seasonId={seasonId} team={team} />}
     </div>

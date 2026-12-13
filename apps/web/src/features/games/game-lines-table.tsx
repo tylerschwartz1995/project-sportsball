@@ -17,7 +17,7 @@ export function UnitTable({
   seasonId: number;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--table-background)]">
+    <div className="data-table-shell">
       <SortableTable defaultSortKey="TOI">
         <TableScroll className="overflow-x-auto">
           <table className="workspace-table workspace-table-dense workspace-table-semantic reference-game-lines">
@@ -40,7 +40,7 @@ export function UnitTable({
                   className="border-b border-[var(--border)] text-[var(--foreground-soft)] last:border-0 hover:bg-[var(--surface-subtle)]"
                 >
                   <td className="px-4 py-3 text-left">
-                    <div className="truncate" title={row.players.map(player => player.name).join(" / ")}>
+                    <div className="unit-names" title={row.players.map(player => player.name).join(" / ")}>
                       {row.players.map((player, index) => (
                         <span key={player.nhlPlayerId}>
                           {index > 0 ? <span className="text-[var(--muted)]"> / </span> : null}

@@ -46,9 +46,10 @@ Games focuses on schedules, scores and results. Open Players for individual
 leaders and Standings for league positions. Neither summary appears on Games.
 
 Game detail uses a compact two-row scoreboard with date and result status
-above it. Scoring summaries order period, time, team, scorer, assists, score,
-and goal type; scores show away–home order and goal-type abbreviations have
-hover definitions.
+above it. Only completed games highlight a winner. Scoring opens first when
+play-by-play exists. Goals are grouped by period, with scorer and assist links,
+goal type and the running away–home score. Shootout conversions appear separately
+without the feed’s placeholder clock or tied score.
 
 Game box scores use Team and Player Type selectors with URL-backed state,
 showing one skater or goalie table at a time. Redundant team/box-score
@@ -71,16 +72,23 @@ faceoff winners. Hits, blocks, and PIM sum skater box scores; PIM excludes goali
 and bench penalties. Power Play is omitted because opportunities are not stored.
 
 Game Lines uses Team, Line Type, and Minimum TOI selectors. Its compact sortable
-table shows Players, TOI, GF, GA, xG%, CF%, and HD xG%. Filtering preserves
+table shows Players, TOI, GF, GA, xG%, CF%, and HD xG%. All recorded 5-on-5
+units appear by default. The count shows how many meet the minimum. Lines and
+Box Score selections survive switching tabs and reloading. Filtering preserves
 space below the controls so shorter results do not pull the page upward.
 
 Shot Map shows both teams side by side (stacked on mobile), without filters.
 The xG-weighted heatmaps share one game-wide intensity scale. A five-foot
 Gaussian kernel smooths modeled shot xG on a fixed grid clipped to the rink.
 Missing coordinates or xG do not contribute. Off-white ice and a sequential
-purple/orange/yellow palette work in both themes. Small puck icons mark goals
-and open a dismissible details dialog without resizing the chart. Header
+purple/orange/yellow palette work in both themes. Numbered goal markers and
+matching scorer buttons open the same details dialog, including when markers
+overlap. Header
 totals include modeled attempts, shots on goal, goals, and xG.
+
+Game Flow has a time slider for both five-minute pressure and cumulative xG.
+Arrow keys step between samples. Pressure resets each period and shootouts
+are excluded from xG.
 
 Games is the default landing page. Standings
 uses official regular-season snapshots, sortable tables, and clickable teams.

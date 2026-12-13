@@ -20,46 +20,28 @@ import { formatSavePercentage, formatSigned, formatTimeOnIce } from './logic';
 export function ScoreTeam({
   team,
   seasonId,
-  align = "left",
+  home = false,
+  winner,
 }: {
   team: GameSummary["awayTeam"];
   seasonId: number;
-  align?: "left" | "right";
+  home?: boolean;
+  winner: boolean;
 }) {
   return (
-    <div className="workspace-game-score-team" data-align={align}>
-      <div className="workspace-game-score-identity">
-        <TeamLogo
-          nhlTeamId={team.nhlTeamId}
-          abbreviation={team.abbreviation}
-          name={team.name}
-          size="profile"
-          decorative
-          prominent
-        />
-        <div>
-          <small>
-            {align === "right" ? "Home" : "Away"} · {team.abbreviation}
-          </small>
-          <div className="workspace-game-score-name">
-            <Link
-              href={`/teams/${team.nhlTeamId}?season=${seasonId}`}
-            >
-              {team.name}
-            </Link>
-          </div>
-          <p className="modern-game-support">
-            {team.score !== null ? <TeamGameRecord record={team.record} /> : null}
-            {team.shotsOnGoal === null
-              ? team.score !== null ? "Shots unavailable" : null
-              : `${team.shotsOnGoal} shots`}
-          </p>
+    <Link className="game-side" data-team-code={team.abbreviation} data-winner={winner || undefined}
+      href={`/teams/${team.nhlTeamId}?season=${seasonId}`}>
+      <TeamLogo {...team} size="compact" decorative />
+      <div>
+        <strong>{team.name}</strong>
+        <div className="game-side-meta">
+          <span>{home ? "Home" : "Away"}</span>
+          {team.score !== null && <TeamGameRecord record={team.record} />}
+          {team.shotsOnGoal !== null && <span>{team.shotsOnGoal} shots</span>}
         </div>
       </div>
-      <strong>
-        {team.score ?? ""}
-      </strong>
-    </div>
+      {team.score !== null && <strong className="game-goals">{team.score}</strong>}
+    </Link>
   );
 }
 

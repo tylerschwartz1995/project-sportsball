@@ -309,3 +309,30 @@ test("Teams opens the selected season and keeps profile tabs and phases distinct
   await expect(link("Playoffs")).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("Game detail keeps selections and handles gaps in coverage", async ({ page }) => {
+  await page.goto("/games/2025020001");
+  const views = page.getByRole("navigation", { name: "Game views" });
+  await expect(views.getByRole("link", { name: "Box Score" })).toHaveAttribute("aria-current", "page");
+  const team = page.getByRole("combobox", { name: "Team", exact: true });
+  await team.selectOption("home");
+  await page.getByLabel("Player Type").selectOption("goalies");
+  await expect(page.getByText(/No goalies recorded/)).toBeVisible();
+  await page.reload();
+  await expect(team).toHaveValue("home");
+  await expect(page.getByLabel("Player Type")).toHaveValue("goalies");
+
+  await page.goto("/games/2024020001?view=lines");
+  await team.selectOption("home");
+  await page.getByLabel("Minimum TOI").selectOption("300");
+  await views.getByRole("link", { name: "Shot Map" }).click();
+  await expect(page.getByText("Shot locations are unavailable for this game.")).toBeVisible();
+  await views.getByRole("link", { name: "Lines" }).click();
+  await expect(team).toHaveValue("home");
+  await expect(page.getByLabel("Minimum TOI")).toHaveValue("300");
+
+  await page.goto("/games/2026020001");
+  await expect(page.getByText("Results will appear after play begins.")).toBeVisible();
+  await expect(views).toHaveCount(0);
+  await expect(page.locator(".game-side[data-winner]")).toHaveCount(0);
+});

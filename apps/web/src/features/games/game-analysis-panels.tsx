@@ -15,17 +15,25 @@ export function GameAnalysisPanel({ data, view, boxScore = null, events = [] }: 
   const [type, setType] = useUrlChoice("lineType", ["forwards", "defense"], "forwards");
   const [minimum, setMinimum] = useUrlChoice("lineMin", ["0", "60", "180", "300", "600"], "0");
   const team = side === "away" ? data.game.awayTeam : data.game.homeTeam;
-  if (view === "shot-map") return <div className="mt-6"><ShotMaps shots={data.shots} awayTeam={data.game.awayTeam} homeTeam={data.game.homeTeam} /></div>;
+  if (view === "shot-map" && !data.shots.length) {
+    return <p className="workspace-empty-state">Shot locations are unavailable for this game.</p>;
+  }
+  if (view === "shot-map") return <div className="mt-6"><ShotMaps seasonId={data.game.seasonId} shots={data.shots} awayTeam={data.game.awayTeam} homeTeam={data.game.homeTeam} /></div>;
   if (view === "lines") {
-    const rows = (type === "forwards" ? data.forwardLines : data.defensivePairings)
-      .filter(row => row.team.nhlTeamId === team.nhlTeamId && row.iceTimeSeconds >= Number(minimum));
+    const units = (type === "forwards" ? data.forwardLines : data.defensivePairings)
+      .filter(row => row.team.nhlTeamId === team.nhlTeamId);
+    const rows = units.filter(row => row.iceTimeSeconds >= Number(minimum));
+    const label = type === "forwards" ? "forward lines" : "defense pairings";
     return <section className="mt-6 min-h-[100dvh]">
       <div className="mobile-detail-filters mb-5 flex flex-wrap gap-4">
         <label className="flex flex-col gap-2">Team<select value={side} onChange={e => setSide(e.target.value as typeof side)}><option value="away">{data.game.awayTeam.name}</option><option value="home">{data.game.homeTeam.name}</option></select></label>
         <label className="flex flex-col gap-2">Line Type<select value={type} onChange={e => setType(e.target.value as typeof type)}><option value="forwards">Forward Lines</option><option value="defense">Defense Pairings</option></select></label>
         <label className="flex flex-col gap-2">Minimum TOI<select value={minimum} onChange={e => setMinimum(e.target.value as typeof minimum)}>{["0", "60", "180", "300", "600"].map(n => <option key={n} value={n}>{n === "0" ? "No minimum" : `${Number(n) / 60} ${n === "60" ? "minute" : "minutes"}`}</option>)}</select></label>
       </div>
-      {rows.length ? <UnitTable key={side + type + minimum} title="Players" rows={rows} seasonId={data.game.seasonId} /> : <p className="text-[var(--muted)]">No lines available for these filters.</p>}
+      <p className="unit-count" role="status">
+        {units.length ? `${rows.length} of ${units.length} ${label} · 5-on-5` : `No ${label} recorded for this team.`}
+      </p>
+      {rows.length ? <UnitTable key={side + type + minimum} title="Players" rows={rows} seasonId={data.game.seasonId} /> : units.length ? <button className="reset-ice" onClick={() => setMinimum("0")}>Clear minimum ice time</button> : null}
     </section>;
   }
   const away = data.teamSituations.find(row => row.team.nhlTeamId === data.game.awayTeam.nhlTeamId && row.situation === "all");
