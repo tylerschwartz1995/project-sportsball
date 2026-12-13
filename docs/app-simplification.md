@@ -136,7 +136,10 @@ production navigation performance.
 
 Retired homepage dashboards, comparison builders, draft/history/playoff research
 workspaces, standalone line rankings, their private APIs, charts, query wrappers,
-and tests have been removed. Retired page URLs retain lightweight redirects. Search finds players across all seasons.
+and tests have been removed. Retired page URLs retain lightweight redirects. Search updates as you type and matches player names, team names and team
+abbreviations across seasons. Accents are optional. Team results open the
+selected season when it matches, otherwise the latest matching season.
+Player results open career history and show up to 50 matches per search.
 The metric guide remains a supporting page. Team
 and player game-log URLs remain supported. Database tables, migrations, raw
 artifacts, ingestion commands, and descriptive builds remain intact pending a

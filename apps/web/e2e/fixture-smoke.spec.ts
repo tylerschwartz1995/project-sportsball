@@ -150,7 +150,7 @@ for (const theme of ["dark", "light"]) {
     await search.click();
     await expect(search).toHaveAttribute("aria-current", "page");
     await page.getByRole("searchbox").fill("Skater");
-    await page.getByRole("button", { name: "Search All Seasons" }).click();
+    await expect(page.getByRole("link", { name: /Historical Skater/ })).toBeVisible();
     await expect(page).toHaveURL(/search[?].*season=20252026.*q=Skater/);
     const resultsUrl = page.url();
     await page.getByRole("link", { name: /Fixture Skater/ }).first().click();
@@ -191,6 +191,22 @@ for (const theme of ["dark", "light"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("Search keeps team context and accepts accents, codes and clearing", async ({ page }) => {
+  await page.goto("/search?season=20242025");
+  const field = page.getByRole("searchbox");
+  await field.fill("uta");
+  const club = page.getByRole("link", { name: /Utah Hockey Club/ });
+  await expect(club).toHaveAttribute("href", /teams\/59\?season=20242025/);
+  await field.fill("Brüins");
+  await field.press("Enter");
+  await expect(page.getByRole("link", { name: /Boston Bruins/ })).toBeVisible();
+  await field.fill("%_");
+  await expect(page.getByText(/No matches for/)).toBeVisible();
+  await field.clear();
+  await expect(page.getByText(/No matches for/)).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Suggested searches" })).toBeVisible();
+});
 
 test("standings preserve sort, group and team context", async ({ page }) => {
   await page.goto("/standings?season=20252026");
