@@ -32,7 +32,7 @@ export function TeamGamesPageView({
 
       <section className="game-log-page py-10">
         <Link
-          href={`/teams/${log.team.nhlTeamId}?season=${selectedSeason.id}&phase=${phase}`}
+          href={`/teams/${log.team.nhlTeamId}?season=${selectedSeason.id}&phase=${phase}&view=schedule`}
           className="text-sm font-medium text-[var(--accent)] transition hover:text-[var(--foreground)]"
         >
           ← {log.team.name}

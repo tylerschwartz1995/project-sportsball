@@ -26,10 +26,10 @@ export function AnalyticsPageView({
     <main className="modern-analytics mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active={type === "teams" ? "teams" : "players"} />
 
-      <section className="py-10">
+      <section className={type === "teams" ? "teams-directory py-8 sm:py-10" : "py-10"}>
         <WorkspacePageHeader
           eyebrow=""
-          title={type === "teams" ? "Team Stats" : "Player Stats"}
+          title={type === "teams" ? "Teams" : "Player Stats"}
           description=""
           action={
             <SeasonPicker

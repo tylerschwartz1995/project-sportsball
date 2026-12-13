@@ -96,7 +96,9 @@ for (const theme of ["dark", "light"]) {
     await expect(match.getByText("Playoffs")).toBeVisible();
     await expect(match.getByRole("link", { name: /Final · OT/ })).toBeVisible();
     await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Teams", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Team Stats", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Teams", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Browse", exact: true })).toHaveAttribute("aria-current", "page");
+    await page.getByRole("link", { name: "Basic Stats", exact: true }).click();
     await expect(page.getByRole("table")).toBeVisible();
     await page.getByRole("link", { name: "Advanced Stats", exact: true }).click();
     await expect(page).toHaveURL(/analytics.*type=teams/);
@@ -222,4 +224,34 @@ test("standings sort indicators, focus rings and highlights stay within their co
     );
     expect(clipped).toEqual([]);
   }
+});
+
+test("Teams opens the selected season and keeps profile tabs and phases distinct", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const link = (name: string) => page.getByRole("link", { name, exact: true });
+  await page.goto("/teams?season=20252026");
+  await link("Utah Mammoth").click();
+  await expect(link("Overview")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".team-match-result")).toContainText("3–0");
+  await expect(page.locator(".team-standing")).toBeVisible();
+  await expect(page.locator(".team-leaders")).toContainText("Fixture Skater");
+  await link("Full schedule →").click();
+  await expect(link("Schedule")).toHaveAttribute("aria-current", "page");
+  await expect(link("3–0")).toHaveAttribute("href", /games\/2025020001/);
+  await link("Roster").click();
+  await expect(link("Skaters")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("columnheader", { name: /Hits/i })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Fixture Skater" }).locator("td").nth(9)).toHaveText("1");
+  await link("Goalies").click();
+  await expect(page.getByText("No goalies recorded for this season and phase.")).toBeVisible();
+  await link("Lines").click();
+  await link("Playoffs").click();
+  await expect(page.getByText("Playoff line data is not available.")).toBeVisible();
+  await link("Advanced").click();
+  await expect(link("Advanced")).toHaveAttribute("aria-current", "page");
+  await link("Overview").click();
+  await expect(page.locator(".team-match-result")).toContainText("1–2 OT");
+  await expect(page.locator(".team-standing")).toHaveCount(0);
+  await expect(link("Playoffs")).toHaveAttribute("aria-current", "page");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
