@@ -6,6 +6,7 @@ import type {
   MoneyPuckGameTeam,
   MoneyPuckShot,
 } from "@/contracts/advanced-game";
+import Link from "@/components/ui/exploration-link";
 import { TeamLogo } from "@/features/teams/team-logo";
 import { formatMoneyPuckPeriodClock } from "@/lib/moneypuck-shot";
 import {
@@ -16,63 +17,66 @@ import {
 } from "@/lib/shot-map";
 
 export function ShotMaps({
+  seasonId,
   shots,
   awayTeam,
   homeTeam,
 }: {
+  seasonId: number;
   shots: MoneyPuckShot[];
   awayTeam: MoneyPuckGameTeam;
   homeTeam: MoneyPuckGameTeam;
 }) {
+  const numbers = new Map(shots.filter(shot => shot.isGoal).map((shot, index) => [shotKey(shot), index + 1]));
   const awayShots = shots.filter(shot => shot.shootingTeam.nhlTeamId === awayTeam.nhlTeamId);
   const homeShots = shots.filter(shot => shot.shootingTeam.nhlTeamId === homeTeam.nhlTeamId);
-  const awayHeat = buildHeat(awayShots);
-  const homeHeat = buildHeat(homeShots);
-  const peak = Math.max(0, ...awayHeat.map(cell => cell.value), ...homeHeat.map(cell => cell.value));
   return (
-    <section className="grid grid-cols-1 gap-5 lg:grid-cols-2" aria-label="Team expected-goal heatmaps">
-      <TeamShotMap key={awayTeam.nhlTeamId} team={awayTeam} shots={awayShots} heat={awayHeat} peak={peak} />
-      <TeamShotMap key={homeTeam.nhlTeamId} team={homeTeam} shots={homeShots} heat={homeHeat} peak={peak} />
+    <section aria-label="Shot maps">
+      <p className="mb-4 text-sm text-[var(--muted)]">
+        Shots on goal · Larger circles indicate higher xG. Select a numbered goal for details.
+      </p>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <TeamShotMap numbers={numbers} colour="var(--chart-primary)" seasonId={seasonId} key={awayTeam.nhlTeamId} team={awayTeam} shots={awayShots} />
+      <TeamShotMap numbers={numbers} colour="var(--chart-series-7)" seasonId={seasonId} key={homeTeam.nhlTeamId} team={homeTeam} shots={homeShots} />
+      </div>
     </section>
   );
 }
 
 function TeamShotMap({
+  numbers, colour,
+  seasonId,
   team,
   shots,
-  heat,
-  peak,
 }: {
   team: MoneyPuckGameTeam;
+  seasonId: number;
   shots: MoneyPuckShot[];
-  heat: ReturnType<typeof buildHeat>;
-  peak: number;
+  numbers: Map<string, number>;
+  colour: string;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [selectedShotId, setSelectedShotId] = useState<string | null>(null);
   const markerRefs = useRef(new Map<string, SVGGElement>());
   const instructionsId = useId();
   const clipId = useId();
-  const smoothingId = useId();
   const plottedShots = shots.filter(
     (shot) =>
       shot.isGoal && shot.adjustedXCoordinate !== null && shot.adjustedYCoordinate !== null,
   );
-  const renderedShots = [
-    ...plottedShots.filter((shot) => !shot.isGoal),
-    ...plottedShots.filter((shot) => shot.isGoal),
-  ];
+  const scoringShots = shots.filter(shot => shot.isGoal);
+
   const navigationIndexByKey = new Map(
     plottedShots.map((shot, index) => [shotKey(shot), index]),
   );
-  const goals = shots.filter((shot) => shot.isGoal).length;
+  const goals = scoringShots.length;
   const shotsOnGoal = shots.filter((shot) => shot.wasOnGoal || shot.isGoal).length;
   const expectedGoals = sumExpectedGoals(shots);
 
   const selectedShot =
     shots.find((shot) => shotKey(shot) === selectedShotId) ?? null;
   const activeShotId =
-    selectedShotId ?? (plottedShots[0] ? shotKey(plottedShots[0]) : null);
+    selectedShotId && navigationIndexByKey.has(selectedShotId) ? selectedShotId : (plottedShots[0] ? shotKey(plottedShots[0]) : null);
 
   function focusShot(index: number) {
     const shot = plottedShots[index];
@@ -104,10 +108,11 @@ function TeamShotMap({
     }
   }
 
+  if (!shots.length) return <p className="workspace-empty-state">Shot data unavailable for {team.name}.</p>;
   return (
     <figure className="modern-shot-map surface-panel flex h-full flex-col overflow-hidden">
       <figcaption className="border-b border-[var(--border)] px-5 py-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <Link href={`/teams/${team.nhlTeamId}?season=${seasonId}`} className="flex min-w-0 items-center gap-3">
           <TeamLogo {...team} size="compact" decorative />
           <div className="min-w-0">
             <p className="mt-1 whitespace-nowrap font-semibold text-[var(--foreground)]">
@@ -115,17 +120,17 @@ function TeamShotMap({
             </p>
             <p className="mt-2 text-sm tabular-nums text-[var(--muted)]">
               {shots.length} attempts · {shotsOnGoal} SOG · {goals} goals ·{" "}
-              {expectedGoals.toFixed(2)} xG
+              {shots.some(shot => shot.expectedGoal !== null) ? expectedGoals.toFixed(2) : "—"} xG
             </p>
           </div>
-        </div>
+        </Link>
       </figcaption>
 
       <div className="flex flex-1 flex-col p-4">
         <svg
           viewBox="0 0 320 275"
           role="group"
-          aria-label={`${team.name} expected-goal heatmap`}
+          aria-label={`${team.name} shots on goal`}
           aria-describedby={instructionsId}
           className="reference-shot-rink w-full"
         >
@@ -135,12 +140,7 @@ function TeamShotMap({
             stroke="var(--heat-ice-border)"
             strokeWidth="2"
           />
-          <defs><clipPath id={clipId}><path d="M10 10 H226 A84 84 0 0 1 310 94 V181 A84 84 0 0 1 226 265 H10 Z" /></clipPath><filter id={smoothingId} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.2" /></filter></defs>
-          <g clipPath={`url(#${clipId})`} aria-hidden="true" pointerEvents="none"><g filter={`url(#${smoothingId})`}>
-            {heat.map(cell => cell.value > 0 && peak > 0 ? <rect key={cell.x + ":" + cell.y}
-              x={cell.x} y={cell.y} width={4.15} height={4.15}
-              fill={heatColor(cell.value / peak)} opacity={Math.min(0.96, cell.value / peak * 12)} /> : null)}
-          </g></g>
+          <defs><clipPath id={clipId}><path d="M10 10 H226 A84 84 0 0 1 310 94 V181 A84 84 0 0 1 226 265 H10 Z" /></clipPath></defs>
           <line
             x1={mapShotX(25)}
             y1={SHOT_RINK.top}
@@ -203,10 +203,20 @@ function TeamShotMap({
             </g>
           ))}
 
-          {renderedShots.map((shot) => {
+          <g clipPath={`url(#${clipId})`} aria-hidden="true" pointerEvents="none">
+            {shots.map(shot => {
+              if ((!shot.wasOnGoal && !shot.isGoal) || shot.adjustedXCoordinate === null || shot.adjustedYCoordinate === null) return null;
+              return <circle key={shotKey(shot)} className="shot-location"
+                cx={mapShotX(shot.adjustedXCoordinate)} cy={mapShotY(shot.adjustedYCoordinate)}
+                r={shot.expectedGoal === null ? 4 : 3 + Math.sqrt(Math.max(0, shot.expectedGoal)) * 18}
+                fill={shot.expectedGoal === null ? "none" : colour} fillOpacity={0.55}
+                stroke="var(--heat-puck)" strokeWidth={0.8} />;
+            })}
+          </g>
+          {plottedShots.map((shot) => {
             const x = mapShotX(shot.adjustedXCoordinate!);
             const y = mapShotY(shot.adjustedYCoordinate!);
-            const radius = 3;
+            const radius = 8;
             const key = shotKey(shot);
             const navigationIndex = navigationIndexByKey.get(key)!;
             const isSelected = key === selectedShotId;
@@ -236,7 +246,7 @@ function TeamShotMap({
                 <circle
                   cx={x}
                   cy={y}
-                  r={Math.max(radius + 5, 9)}
+                  r={radius + 5}
                   fill="transparent"
                 />
                 {isSelected ? (
@@ -252,7 +262,8 @@ function TeamShotMap({
                     opacity="0.95"
                   />
                 ) : null}
-                <PuckMarker x={x} y={y} />
+                <circle cx={x} cy={y} r={radius} fill="var(--foreground)" stroke="var(--surface)" strokeWidth={0.7} />
+                <text x={x} y={y} textAnchor="middle" dy="0.35em" fill="var(--surface)" fontSize="10" fontWeight="bold">{numbers.get(key)}</text>
 
               </g>
             );
@@ -261,31 +272,33 @@ function TeamShotMap({
 
         <div
           id={instructionsId}
-          className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--muted)]"
+          className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--muted)]"
         >
-          <span className="inline-flex items-center gap-2">Less xG
-            <span className="inline-block h-2 w-24 rounded" style={{ background: "linear-gradient(to right, var(--heat-low), var(--heat-mid), var(--heat-high), var(--heat-peak))" }} />
-            More xG
-          </span>
-          <span className="inline-flex items-center gap-2"><svg aria-hidden="true" viewBox="-7 -7 14 14" className="h-4 w-4"><PuckMarker x={0} y={0} /></svg>Goal</span>
+          <span className="sr-only">Use arrow keys to move between goals and Enter for details.</span>
+          {shots.some(s => (s.wasOnGoal || s.isGoal) && s.expectedGoal === null) && <span>Hollow circles have no xG estimate.</span>}
+          {shots.some(s => (s.wasOnGoal || s.isGoal) && (s.adjustedXCoordinate === null || s.adjustedYCoordinate === null)) && <span>Shots without coordinates are omitted.</span>}
 
         </div>
 
-        {detailsOpen && selectedShot ? <ShotPopup shot={selectedShot} team={team} onClose={() => setDetailsOpen(false)} /> : null}
+        {goals > 0 && <ol className="map-goals">
+          {scoringShots.map(shot => (
+            <li key={shotKey(shot)}>
+              <button type="button" onClick={() => { setSelectedShotId(shotKey(shot)); setDetailsOpen(true); }}>
+                <b>{numbers.get(shotKey(shot))}</b>
+                <span>{shot.shooter?.name ?? "Unknown scorer"}</span>
+                <span>P{shot.period} · {formatMoneyPuckPeriodClock(shot.gameTimeSeconds, shot.period)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>}
+        {detailsOpen && selectedShot ? <ShotPopup seasonId={seasonId} shot={selectedShot} team={team} onClose={() => setDetailsOpen(false)} /> : null}
       </div>
     </figure>
   );
 }
 
-function PuckMarker({ x, y }: { x: number; y: number }) {
-  return <g aria-hidden="true">
-    <ellipse cx={x} cy={y + 1} rx={4.5} ry={3.2} fill="var(--heat-puck)" stroke="var(--heat-puck-outline)" strokeWidth="0.9" />
-    <ellipse cx={x} cy={y - 0.6} rx={4.5} ry={2.5} fill="var(--heat-puck)" stroke="var(--heat-puck-outline)" strokeWidth="0.9" />
-    <path d={`M${x - 2.5} ${y - 1} Q${x} ${y - 2.4} ${x + 2.5} ${y - 1}`} fill="none" stroke="var(--heat-puck-highlight)" strokeWidth="0.65" />
-  </g>;
-}
-
-function ShotPopup({ shot, team, onClose }: {
+function ShotPopup({ shot, team, seasonId, onClose }: {
+  seasonId: number;
   shot: MoneyPuckShot;
   team: MoneyPuckGameTeam;
   onClose: () => void;
@@ -308,19 +321,24 @@ function ShotPopup({ shot, team, onClose }: {
       <h2 id={titleId} className="font-semibold">Shot Details</h2>
       <button type="button" onClick={onClose} aria-label="Close shot details" className="px-3 py-2">✕</button>
     </header>
-    <div className="p-4"><ShotDetails shot={shot} team={team} /></div>
+    <div className="p-4"><ShotDetails seasonId={seasonId} shot={shot} team={team} /></div>
   </dialog>;
 }
 
 function ShotDetails({
+  seasonId,
   shot,
   team,
 }: {
+  seasonId: number;
   shot: MoneyPuckShot | null;
   team: MoneyPuckGameTeam;
 }) {
   if (!shot) return null;
 
+  const playerLink = (player: NonNullable<MoneyPuckShot["shooter"]>) => (
+    <Link className="underline" href={`/players/${player.nhlPlayerId}?season=${seasonId}`}>{player.name}</Link>
+  );
   const score =
     shot.awayTeamGoals === null || shot.homeTeamGoals === null
       ? "Unavailable"
@@ -344,7 +362,7 @@ function ShotDetails({
             Selected shot
           </p>
           <p className="mt-1 font-semibold text-[var(--foreground)]">
-            {shot.shooter?.name ?? "Unknown shooter"}
+            {shot.shooter ? playerLink(shot.shooter) : "Unknown shooter"}
           </p>
         </div>
         <span
@@ -369,7 +387,7 @@ function ShotDetails({
               : `${(shot.expectedGoal * 100).toFixed(1)}%`
           }
         />
-        <ShotDetail label="Goalie" value={shot.goalie?.name ?? (shot.wasEmptyNet ? "Empty net" : "Unknown")} />
+        <ShotDetail label="Goalie" value={shot.goalie ? playerLink(shot.goalie) : (shot.wasEmptyNet ? "Empty net" : "Unknown")} />
         <ShotDetail
           label="Distance"
           value={
@@ -378,7 +396,7 @@ function ShotDetails({
               : `${shot.shotDistance.toFixed(1)} ft`
           }
         />
-        <ShotDetail label="Recorded score" value={score} />
+        <ShotDetail label="Score before shot" value={score} />
       </dl>
 
       {tags.length > 0 ? (
@@ -397,39 +415,13 @@ function ShotDetails({
   );
 }
 
-function ShotDetail({ label, value }: { label: string; value: string }) {
+function ShotDetail({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <dt className="text-xs text-[var(--muted)]">{label}</dt>
       <dd className="mt-0.5 tabular-nums text-[var(--foreground-soft)]">{value}</dd>
     </div>
   );
-}
-
-function heatColor(intensity: number): string {
-  const stops = ["var(--heat-low)", "var(--heat-mid)", "var(--heat-high)", "var(--heat-peak)"];
-  const scaled = Math.max(0, Math.min(1, intensity)) * 3;
-  const index = Math.min(2, Math.floor(scaled));
-  return `color-mix(in srgb, ${stops[index]} ${(1 - (scaled - index)) * 100}%, ${stops[index + 1]})`;
-}
-
-// Five-foot Gaussian smoothing on a fixed grid; both teams share the same peak.
-function buildHeat(shots: MoneyPuckShot[]) {
-  const modeled = shots.filter(shot => shot.adjustedXCoordinate != null &&
-    shot.adjustedYCoordinate != null && shot.expectedGoal != null);
-  const cells: { x: number; y: number; value: number }[] = [];
-  for (let y = 10; y < 265; y += 4) {
-    for (let x = 10; x < 310; x += 4) {
-      let value = 0;
-      for (const shot of modeled) {
-        const distanceSquared = (x + 2 - mapShotX(shot.adjustedXCoordinate!)) ** 2 +
-          (y + 2 - mapShotY(shot.adjustedYCoordinate!)) ** 2;
-        if (distanceSquared <= 45 ** 2) value += shot.expectedGoal! * Math.exp(-distanceSquared / (2 * 15 ** 2));
-      }
-      cells.push({ x, y, value });
-    }
-  }
-  return cells;
 }
 
 function sumExpectedGoals(shots: MoneyPuckShot[]): number {

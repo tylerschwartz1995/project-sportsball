@@ -88,7 +88,7 @@
   background: var(--surface-raised);
   box-shadow: 0 12px 28px var(--shadow);
   color: var(--foreground);
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: var(--text-meta);
   font-weight: 500;
   letter-spacing: normal;
@@ -138,7 +138,7 @@
   min-width: 3.5rem;
   padding: 0.68rem 0.8rem;
   color: var(--muted);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   text-align: center;
 }
 
@@ -185,7 +185,7 @@
 
 .workspace-number-cell {
   padding: 0.68rem 0.75rem;
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   text-align: center;
 }
 

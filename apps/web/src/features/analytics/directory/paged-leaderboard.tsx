@@ -11,14 +11,14 @@ export function PagedLeaderboard(
 ) {
   const params = useSearchParams();
   const requestedSort = params.get("tableSort");
-  const skaterSortKeys = ["player", "games", "iceTime", "pointsPer60", "individualXGoalsPer60", "corsiPercentage", "onIceXGoalsForPer60", "onIceXGoalsAgainstPer60", "xgPercentage", "hdXgPercentage"];
-  const goalieSortKeys = ["goalie", "games", "iceTime", "goalsSavedPer60", "goalieXGoalsAgainstPer60", "highDangerGoalsSaved", "mediumDangerGoalsSaved", "lowDangerGoalsSaved", "reboundsPer60"];
+  const skaterSortKeys = ["player", "games", "iceTime", "pointsPer60", "individualXGoalsPer60", "corsiPercentage", "xgPercentage", "hdXgPercentage", "hitsPer60"];
+  const goalieSortKeys = ["goalie", "games", "iceTime", "goalsSavedPer60", "goalieXGoalsAgainstPer60", "reboundsPer60"];
   const sort = props.type === "skaters"
     ? requestedSort && skaterSortKeys.includes(requestedSort) ? requestedSort : "pointsPer60"
     : props.type === "goalies"
       ? requestedSort && goalieSortKeys.includes(requestedSort) ? requestedSort : "goalsSavedPer60"
       : requestedSort ?? "xgPercentage";
-  const direction = params.get("tableDirection") === "asc" ? "asc" : "desc";
+  const direction = sort === requestedSort && params.get("tableDirection") === "asc" ? "asc" : "desc";
   if (props.type === "teams") return <LeaderboardTable {...props} />;
   const sorted = sortAdvancedRows<(typeof props.rows)[number]>(
     props.rows,

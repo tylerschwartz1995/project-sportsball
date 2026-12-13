@@ -1,11 +1,12 @@
 import { withReadContext } from "@/data/read-context";
 import { parseSeasonId } from "@/contracts/season";
 import {
+  getCachedStandings,
   listCachedSeasons,
   listCachedTeamsBySeason,
 } from "@/data/page-cache";
 import { firstQueryValue } from "@/lib/directory";
-import { TeamsPageProps } from './logic';
+import { TeamsPageProps } from "./logic";
 
 import "server-only";
 import { parseSeasonPhase, gameTypeForPhase } from "@/contracts/season-phase";
@@ -16,7 +17,14 @@ async function loadTeamsPageData({ searchParams }: TeamsPageProps) {
   const selectedSeason =
     seasons.find((season) => season.id === parsedSeason) ?? seasons[0];
   const phase = parseSeasonPhase(firstQueryValue(params.phase));
-  const teams = selectedSeason ? await listCachedTeamsBySeason(selectedSeason.id, gameTypeForPhase(phase)) : [];
+  const browse = firstQueryValue(params.view) !== "basic";
+  const [teams, standings] = await Promise.all([
+    selectedSeason
+      ? listCachedTeamsBySeason(selectedSeason.id, gameTypeForPhase(phase))
+      : [],
+    selectedSeason && browse ? getCachedStandings(selectedSeason.id) : [],
+  ]);
+  const ranks = new Map(standings.map((row) => [row.nhlTeamId, row]));
   const sortedTeams = [...teams].sort((left, right) =>
     left.team.name.localeCompare(right.team.name),
   );
@@ -25,6 +33,8 @@ async function loadTeamsPageData({ searchParams }: TeamsPageProps) {
     selectedSeason,
     seasons,
     sortedTeams,
+    browse,
+    ranks,
     phase,
   } as const;
 }

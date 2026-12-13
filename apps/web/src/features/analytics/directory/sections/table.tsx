@@ -61,11 +61,13 @@ export function LeaderboardFrame({
   count,
   description,
   defaultSortKey,
+  defaultDirection = "desc",
   children,
 }: {
   count: number;
   description: string;
   defaultSortKey: string;
+  defaultDirection?: "asc" | "desc";
   children: React.ReactNode;
 }) {
   const controls = useContext(LeaderboardState);
@@ -74,7 +76,7 @@ export function LeaderboardFrame({
     <section aria-label={description}>
       <SortableTable
         defaultSortKey={controls?.sort ?? defaultSortKey}
-        defaultDirection={controls?.direction}
+        defaultDirection={controls?.direction ?? defaultDirection}
         onSortChange={controls?.onSortChange}
       >
         <DataTableShell>
@@ -82,7 +84,7 @@ export function LeaderboardFrame({
         </DataTableShell>
       </SortableTable>
       {count === 200 ? (
-        <p className="workspace-table-note">Top 200 by {description === "Goalie results" ? "GSAx" : "Game Score"}; sorting applies to this sample.</p>
+        <p className="workspace-table-note">Top 200 by {description === "Goalie results" ? "GSAx/60" : "P/60"}; sorting applies to this sample.</p>
       ) : null}
     </section>
   );

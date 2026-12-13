@@ -210,7 +210,10 @@ export function ScrollNavigation() {
       if (request.mode === "results" && request.hash) {
         const target = document.getElementById(request.hash);
         if (!target) return;
-        y = window.scrollY + target.getBoundingClientRect().top - 16;
+        const header = document.querySelector(".site-header");
+        const inset = header && getComputedStyle(header).position === "sticky"
+          ? header.getBoundingClientRect().height : 0;
+        y = window.scrollY + target.getBoundingClientRect().top - inset - 16;
         focus = target;
       } else if (request.anchor) {
         const anchor = find(request.anchor.selector);

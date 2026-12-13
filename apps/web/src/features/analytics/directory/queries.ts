@@ -10,7 +10,8 @@ export async function loadLeaderboard(
   filters: { query?: string; position?: string } = {},
 ): Promise<LeaderboardRows> {
   if (type === "teams") {
-    return listAdvancedTeamLeaders(seasonId, situation, gameType);
+    const teams = await listAdvancedTeamLeaders(seasonId, situation, gameType);
+    return [...teams].sort((left, right) => left.team.name.localeCompare(right.team.name));
   }
   if (type === "goalies") {
     return listAdvancedGoalieLeaders(

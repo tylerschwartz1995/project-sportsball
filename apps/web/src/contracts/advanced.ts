@@ -4,6 +4,8 @@ export type MoneyPuckTeamSituation = {
   situation: string;
   gamesPlayed: number;
   iceTimeSeconds: number;
+  pdo?: number | null;
+  hitsPer60?: number | null;
   highDangerExpectedGoalsFor?: number | null;
   highDangerExpectedGoalsAgainst?: number | null;
   highDangerExpectedGoalsPercentage?: number | null;

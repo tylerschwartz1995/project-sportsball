@@ -48,6 +48,8 @@ const METRIC_DEFINITIONS: Record<string, string> = {
   "Expected SOG": "Expected shots on goal based on the shots and chance quality faced.",
   "S%": "Shooting percentage: goals divided by shots on goal, excluding shootouts.",
   SF: "Shots on goal for.",
+  "Hits/60": "Hits delivered per 60 minutes of ice time in the selected situation.",
+  PDO: "Shooting percentage plus save percentage in the selected situation, centred on 100.",
   Hits: "Recorded hits in the selected season and phase.",
   SOG: "Shots on goal.",
   SA: "Shots on goal allowed.",

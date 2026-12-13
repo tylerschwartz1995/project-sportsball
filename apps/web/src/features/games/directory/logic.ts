@@ -1,6 +1,4 @@
-import {
-  type GameSummary
-} from "@/contracts/game";
+import { type GameSummary } from "@/contracts/game";
 
 export type GamesPageProps = {
   searchParams: Promise<{
@@ -21,13 +19,8 @@ export function finalLabel(lastPeriodType: string | null): string {
     : "Final";
 }
 
-export function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    dateStyle: "full",
-    timeZone: "UTC",
-  }).format(new Date(`${value}T00:00:00Z`));
-}
-
-export function firstValue(value: string | string[] | undefined): string | undefined {
+export function firstValue(
+  value: string | string[] | undefined,
+): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }

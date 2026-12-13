@@ -51,6 +51,7 @@ export function TeamGameRow({
       />
       <NumericCell value={game.shotsOnGoal} />
       <NumericCell value={game.opponentShotsOnGoal} />
+      <NumericCell value={game.hits ?? null} />
       <NumericCell
         value={formatPercentage(game.fiveOnFiveXGoalsPercentage)}
         sortValue={game.fiveOnFiveXGoalsPercentage}

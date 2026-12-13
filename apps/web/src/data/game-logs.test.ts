@@ -37,6 +37,7 @@ describe("game-log queries", () => {
         opponent_score: 3,
         shots_on_goal: 28,
         opponent_shots_on_goal: 31,
+        hits: 20,
         x_goals_percentage: null,
         x_goals_for: null,
         x_goals_against: null,
@@ -54,6 +55,7 @@ describe("game-log queries", () => {
       games: [
         {
           result: "OTL",
+          hits: 20,
           opponent: { nhlTeamId: 10, abbreviation: "TOR" },
           fiveOnFiveXGoalsPercentage: null,
         },

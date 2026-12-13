@@ -29,6 +29,7 @@ type TeamGameLogRow = {
   score: number;
   opponent_score: number;
   shots_on_goal: number | null;
+  hits: number | null;
   opponent_shots_on_goal: number | null;
   x_goals_percentage: number | null;
   x_goals_for: number | null;
@@ -161,6 +162,10 @@ export async function getTeamGameLog(
         opponent_stats.score AS opponent_score,
         stats.shots_on_goal,
         opponent_stats.shots_on_goal AS opponent_shots_on_goal,
+        (SELECT CASE WHEN COUNT(*) = COUNT(skater.hits) THEN SUM(skater.hits)::integer END
+         FROM player_game_stats AS skater
+         WHERE skater.game_id = stats.game_id AND skater.team_id = stats.team_id
+           AND skater.position <> 'G') AS hits,
         advanced.x_goals_percentage,
         advanced.x_goals_for,
         advanced.x_goals_against
@@ -369,6 +374,7 @@ function mapTeamGame(row: TeamGameLogRow): TeamGameLogEntry {
     result:
       row.score > row.opponent_score ? "W" : overtimeLoss ? "OTL" : "L",
     shotsOnGoal: row.shots_on_goal,
+    hits: row.hits ?? null,
     opponentShotsOnGoal: row.opponent_shots_on_goal,
     fiveOnFiveXGoalsPercentage: row.x_goals_percentage,
     fiveOnFiveXGoalsFor: row.x_goals_for,

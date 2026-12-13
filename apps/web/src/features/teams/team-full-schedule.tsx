@@ -18,13 +18,17 @@ export function TeamFullSchedule({
   phase: "regular" | "playoffs";
 }) {
   const monthGroups = groupGamesByMonth(games);
-  const firstUpcomingId = games.find((game) => !isCompletedGame(game))?.nhlGameId;
+  const firstUpcomingId = games.find((game) => !["FINAL","OFF"].includes(game.state))?.nhlGameId;
 
   return (
     <section
       id="schedule"
       className="workspace-width-data mt-8 scroll-mt-6"
     >
+      <nav className="schedule-jumps" aria-label="Schedule shortcuts">
+        {firstUpcomingId && <a href="#next-game">Next game ↓</a>}
+        {games.some(isCompletedGame) && <Link href={`/teams/${teamNhlId}/games?season=${seasonId}&phase=${phase}`}>Detailed game log →</Link>}
+      </nav>
       {monthGroups.length > 0 ? (
         <TableScroll className="data-table-shell workspace-table-scroll mt-6 overflow-hidden">
           <table className="mobile-schedule-table workspace-table workspace-table-dense w-full min-w-[960px] table-fixed">
@@ -134,10 +138,11 @@ function ScheduleGameRows({
   const completed = isCompletedGame(game);
   const result = completed ? gameResult(game, teamNhlId) : gameStateLabel(game.state);
 
+  const gameHref = completed || result === "Live" ? `/games/${game.nhlGameId}` : `/games?season=${seasonId}&date=${game.gameDate}`;
   return (
     <>
       {showUpcomingBoundary ? (
-        <tr>
+        <tr id="next-game">
           <td
             colSpan={5}
             className="border-y border-[var(--accent)]/30 bg-[var(--accent-soft)] px-5 py-2 font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent)]"
@@ -148,7 +153,7 @@ function ScheduleGameRows({
       ) : null}
       <tr className={showUpcomingBoundary ? "bg-[var(--accent-soft)]/30" : undefined}>
         <td className="whitespace-nowrap px-5 text-left tabular-nums">
-          <Link href={`/games/${game.nhlGameId}`} aria-label={formatGameDate(game.gameDate)} className="font-medium text-[var(--foreground)]">
+          <Link href={gameHref} aria-label={formatGameDate(game.gameDate)} className="font-medium text-[var(--foreground)]">
             <span className="schedule-date-full">{formatGameDate(game.gameDate)}</span>
             <span className="schedule-date-short">{formatGameDate(game.gameDate).split(", ").at(-1)}</span>
           </Link>
@@ -170,15 +175,15 @@ function ScheduleGameRows({
         <td className="px-5 text-center text-[var(--muted)]">{isHome ? "Home" : "Away"}</td>
         <td className="px-5 text-center">
           <span className={resultClassName(result)}>
-            <span className="schedule-result-full">{result}</span>
-            <span className="schedule-result-short" aria-hidden="true">{result === "Scheduled" ? "—" : result === "Postponed" ? "PPD" : result}</span>
+            <span className="schedule-result-full">{result === "Score unavailable" ? "Final" : result}</span>
+            <span className="schedule-result-short" aria-hidden="true">{result === "Scheduled" ? "—" : result === "Postponed" ? "PPD" : result === "Score unavailable" ? "Final" : result}</span>
           </span>
         </td>
         <td className="whitespace-nowrap px-5 text-center font-semibold text-[var(--foreground)] tabular-nums">
           {completed ? (
-            `${team.score}–${opponent.score}`
+            <Link href={gameHref}>{team.score}–{opponent.score}</Link>
           ) : (
-            <LocalGameTime value={game.startTimeUtc} />
+            <Link href={gameHref}>{result === "Scheduled" ? <LocalGameTime value={game.startTimeUtc} /> : <span aria-label={result}>—</span>}</Link>
           )}
         </td>
       </tr>
@@ -186,7 +191,7 @@ function ScheduleGameRows({
   );
 }
 
-function isCompletedGame(game: GameSummary) {
+export function isCompletedGame(game: GameSummary) {
   return (
     (game.state === "FINAL" || game.state === "OFF") &&
     game.awayTeam.score !== null &&
@@ -194,7 +199,7 @@ function isCompletedGame(game: GameSummary) {
   );
 }
 
-function gameResult(game: GameSummary, teamNhlId: number) {
+export function gameResult(game: GameSummary, teamNhlId: number) {
   const team = game.homeTeam.nhlTeamId === teamNhlId ? game.homeTeam : game.awayTeam;
   const opponent = game.homeTeam.nhlTeamId === teamNhlId ? game.awayTeam : game.homeTeam;
   if (team.score! > opponent.score!) return "W";
@@ -204,7 +209,8 @@ function gameResult(game: GameSummary, teamNhlId: number) {
   return "L";
 }
 
-function gameStateLabel(state: string) {
+export function gameStateLabel(state: string) {
+  if (state === "FINAL" || state === "OFF") return "Score unavailable";
   if (state === "LIVE" || state === "CRIT") return "Live";
   if (state === "POSTPONED") return "Postponed";
   return "Scheduled";

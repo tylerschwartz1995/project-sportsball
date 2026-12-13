@@ -74,3 +74,25 @@ WHERE uta.nhl_id = 59 AND bos.nhl_id = 6;
 -- Keep identity sequences valid for development against this disposable dataset.
 SELECT setval(pg_get_serial_sequence('games', 'id'), (SELECT MAX(id) FROM games));
 SELECT setval(pg_get_serial_sequence('players', 'id'), (SELECT MAX(id) FROM players));
+
+-- One complete regular-season result and no published wild-card race.
+INSERT INTO official_standings_snapshots (
+  snapshot_date, season_id, team_id, game_type, conference_name, division_name,
+  games_played, wins, losses, ties, overtime_losses, points, regulation_wins,
+  regulation_plus_overtime_wins, shootout_wins, shootout_losses, goals_for,
+  goals_against, goal_differential, point_percentage, win_percentage,
+  league_rank, conference_rank, division_rank, wildcard_rank
+)
+SELECT DATE '2025-10-10', 20252026, id, 2, 'Western', 'Central',
+  1, 1, 0, 0, 0, 2, 1, 1, 0, 0, 3, 0, 3, 1, 1, 1, 1, 1, 0
+FROM teams WHERE nhl_id = 59
+UNION ALL
+SELECT DATE '2025-10-10', 20252026, id, 2, 'Eastern', 'Atlantic',
+  1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, -3, 0, 0, 2, 1, 1, 0
+FROM teams WHERE nhl_id = 6;
+
+-- Team leaders use per-team splits, independently of league-wide totals.
+INSERT INTO official_skater_season_stats (
+  season_id, game_type, player_id, team_id, sequence, games_played, goals, assists, points
+)
+SELECT 20252026, 2, 1, id, 1, 1, 1, 2, 3 FROM fixture_team_ids WHERE nhl_id = 59;

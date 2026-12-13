@@ -41,6 +41,7 @@ export function SortableTable({
   defaultSortKey = "",
   defaultDirection = "desc",
   urlBacked = false,
+  directionParam = "direction",
   scrollTarget,
   onSortChange,
 }: {
@@ -49,6 +50,7 @@ export function SortableTable({
   defaultSortKey?: string;
   defaultDirection?: SortDirection;
   urlBacked?: boolean;
+  directionParam?: "direction" | "dir";
   scrollTarget?: string;
   /** Legacy caller compatibility; all columns are always visible. */
   secondaryColumns?: number[];
@@ -128,7 +130,7 @@ export function SortableTable({
           : columnDefaultDirection;
       const nextParams = new URLSearchParams(searchParams.toString());
       nextParams.set("sort", key);
-      nextParams.set("direction", nextDirection);
+      nextParams.set(directionParam, nextDirection);
       nextParams.delete("page");
       return `${pathname}?${nextParams.toString()}${scrollTarget ? `#${encodeURIComponent(scrollTarget)}` : ""}`;
     },
@@ -136,6 +138,7 @@ export function SortableTable({
       activeDirection,
       activeKey,
       pathname,
+      directionParam,
       searchParams,
       scrollTarget,
       urlBacked,

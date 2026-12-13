@@ -1,0 +1,53 @@
+.standings-controls, .standings-meta, .standings-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.standings-page .standings-controls .workspace-scroll-nav { margin: 0; }
+.standings-meta, .standings-note { margin-block: 12px; font-size: var(--text-meta); color: var(--muted); }
+.standings-meta { justify-content: space-between; }
+.standings-key > span { white-space: nowrap; }
+.standings-page [data-status] {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 4px;
+  min-width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--accent);
+  background: var(--selection);
+}
+.standings-page [data-status="WC"] { color: var(--positive); background: var(--positive-soft); }
+.standings-page [data-status="e"] { color: var(--muted); background: var(--surface-raised); }
+/* Rank scrolls away while the team stays pinned. */
+main .standings-panel .workspace-standings-table tr > :first-child { position: static; box-shadow: none; }
+main .standings-panel .workspace-standings-table tr[data-cut] td { border-bottom: 2px dashed var(--accent); }
+@media (max-width: 767px) {
+  main .standings-controls .workspace-scroll-nav { width: 100%; }
+  main .standings-controls .workspace-scroll-nav a { flex: 1 0 auto; justify-content: center; font-size: 13px; padding-inline: 5px; }
+  main .standings-controls .workspace-scroll-nav.is-secondary { gap: 4px; }
+  .standings-meta, .standings-note { font-size: 13px; margin-block: 10px; }
+  .standings-key { gap: 4px 12px; }
+  main .standings-panel .workspace-standings-table td:nth-child(2) > div { gap: 4px; }
+  main .standings-panel .workspace-standings-table thead th:first-child a { min-width: 26px; }
+  .standings-page [data-status] { font-size: 11px; padding-inline: 3px; }
+}
+@media (max-width: 359px) {
+  main .standings-controls .workspace-scroll-nav a { font-size: 12px; padding-inline: 3px; }
+}
+main .standings-panel .workspace-standings-table th.race-heading:first-child {
+  overflow: visible;
+  height: auto;
+  background: var(--surface-subtle);
+  border-block: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: var(--text-control);
+  font-weight: 700;
+  text-align: left;
+  padding: 8px 12px;
+}
+main .standings-panel .workspace-standings-table tbody:first-of-type th.race-heading { border-top: 0; }
+.race-heading span { display: inline-block; position: sticky; left: 12px; }

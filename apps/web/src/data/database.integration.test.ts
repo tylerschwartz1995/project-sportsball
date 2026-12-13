@@ -80,6 +80,10 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
 
     const standings = await getStandings(historicalSeasons[0].id);
     expect(standings).toHaveLength(32);
+    expect(standings[0].lastTen).toBeTruthy();
+    const recent = standings[0].lastTen!;
+    expect(recent.wins + recent.losses + recent.overtimeLosses).toBe(10);
+    expect(standings[0].streak?.length).toBeGreaterThan(0);
     expect(standings[0].leagueRank).toBe(1);
     expect(standings.every((team) => team.seasonId === historicalSeasons[0].id)).toBe(
       true,
@@ -89,6 +93,7 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
     expect(gameDates[0]).toEqual({
       date: "2026-06-14",
       gameCount: 1,
+      hasResults: true,
     });
 
     const games = await getGamesByDate(historicalSeasons[0].id, gameDates[0].date);

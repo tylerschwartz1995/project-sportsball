@@ -1,9 +1,10 @@
+import { listPlayerLeaders } from "@/data/players";
 import { getMoneyPuckGameAnalytics } from "@/data/advanced-game";
 import { closeDatabasePool } from "@/data/database";
 import { getServiceHealth } from "@/data/health";
 import { getGameBoxScore, getGamesByDate } from "@/data/games";
 import { getPlayerCareer } from "@/data/player-career";
-import { findPlayers } from "@/data/player-search";
+import { findPlayers, findTeams } from "@/data/player-search";
 import { listScheduleSeasons, listSeasons } from "@/data/seasons";
 import { getTeamIdentityForSeason } from "@/data/teams";
 import { afterAll, describe, expect, it } from "vitest";
@@ -11,6 +12,23 @@ import { afterAll, describe, expect, it } from "vitest";
 // A reproducible schema contract suite, independent of the full archive audit.
 describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated web fixtures", () => {
   afterAll(closeDatabasePool);
+
+  it("searches names and team codes without requiring accents", async () => {
+    expect(await findTeams("bOs", 20252026)).toMatchObject([{ id: 6, name: "Boston Bruins", season: 20252026 }]);
+    expect(await findTeams("Mämmoth", null)).toMatchObject([{ name: "Utah Mammoth" }]);
+    expect(await findTeams("%_", null)).toEqual([]);
+    expect(await findPlayers("Skáter")).toHaveLength(2);
+  });
+
+  it("keeps leaders separate by phase and leaves missing goalie lists empty", async () => {
+    for (const [gameType, total] of [[2, 3], [3, 1]]) {
+      const groups = await listPlayerLeaders(20252026, gameType);
+      expect(groups.find(group => group.key === "points")?.players).toMatchObject([
+        { player_name: "Fixture Skater", total, place: 1 },
+      ]);
+      expect(groups.find(group => group.key === "wins")?.players).toEqual([]);
+    }
+  });
 
   it("reads safe ingestion health against the migrated schema", async () => {
     const health = await getServiceHealth();

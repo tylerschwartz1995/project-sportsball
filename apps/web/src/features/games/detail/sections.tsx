@@ -20,46 +20,28 @@ import { formatSavePercentage, formatSigned, formatTimeOnIce } from './logic';
 export function ScoreTeam({
   team,
   seasonId,
-  align = "left",
+  home = false,
+  winner,
 }: {
   team: GameSummary["awayTeam"];
   seasonId: number;
-  align?: "left" | "right";
+  home?: boolean;
+  winner: boolean;
 }) {
   return (
-    <div className="workspace-game-score-team" data-align={align}>
-      <div className="workspace-game-score-identity">
-        <TeamLogo
-          nhlTeamId={team.nhlTeamId}
-          abbreviation={team.abbreviation}
-          name={team.name}
-          size="profile"
-          decorative
-          prominent
-        />
-        <div>
-          <small>
-            {align === "right" ? "Home" : "Away"} · {team.abbreviation}
-          </small>
-          <div className="workspace-game-score-name">
-            <Link
-              href={`/teams/${team.nhlTeamId}?season=${seasonId}`}
-            >
-              {team.name}
-            </Link>
-          </div>
-          <p className="modern-game-support">
-            {team.score !== null ? <TeamGameRecord record={team.record} /> : null}
-            {team.shotsOnGoal === null
-              ? team.score !== null ? "Shots unavailable" : null
-              : `${team.shotsOnGoal} shots`}
-          </p>
+    <Link className="game-side" data-team-code={team.abbreviation} data-winner={winner || undefined}
+      href={`/teams/${team.nhlTeamId}?season=${seasonId}`}>
+      <TeamLogo {...team} size="compact" decorative />
+      <div>
+        <strong>{team.name}</strong>
+        <div className="game-side-meta">
+          <span>{home ? "Home" : "Away"}</span>
+          {team.score !== null && <TeamGameRecord record={team.record} />}
+          {team.shotsOnGoal !== null && <span>{team.shotsOnGoal} shots</span>}
         </div>
       </div>
-      <strong>
-        {team.score ?? ""}
-      </strong>
-    </div>
+      {team.score !== null && <strong className="game-goals">{team.score}</strong>}
+    </Link>
   );
 }
 
@@ -79,7 +61,7 @@ export function SkaterTable({
     .map(row => [row.player.nhlPlayerId, row]));
   return (
     <DataTableShell>
-      <SortableTable secondaryColumns={[5, 7, 8, 9]} defaultSortKey="points">
+      <SortableTable defaultSortKey="points">
         <TableScroll className="workspace-table-scroll">
           <table className="workspace-table workspace-table-dense workspace-table-semantic min-w-[1200px]">
             <colgroup>
@@ -97,12 +79,12 @@ export function SkaterTable({
                 <SortableHeader label="PTS" sortKey="points" />
                 <SortableHeader label="+/-" sortKey="plusMinus" />
                 <SortableHeader label="S" sortKey="shots" />
-                <SortableHeader label="HIT" sortKey="hits" />
+                <SortableHeader label="Hits" sortKey="hits" description="Hits credited to the skater in this game, across all situations." />
                 <SortableHeader label="BLK" sortKey="blocks" />
                 <SortableHeader label="PIM" sortKey="penaltyMinutes" />
                 <SortableHeader label="TOI" sortKey="timeOnIce" />
                 <SortableHeader label="ixG" sortKey="individualExpectedGoals" description="Individual expected goals in this game, all situations." />
-                <SortableHeader label="FF%" sortKey="fenwickPercentage" description="Share of unblocked shot attempts for the player's team while on the ice, all situations." />
+                <SortableHeader label="CF%" sortKey="corsiPercentage" description="Team shot-attempt share while this player was on the ice, all situations." />
                 <SortableHeader label="xG%" sortKey="expectedGoalsPercentage" description="Share of expected goals for the player's team while on the ice, all situations." />
               </tr>
             </thead>
@@ -140,7 +122,7 @@ export function SkaterTable({
                   <NumericCell value={player.penaltyMinutes} />
                   <NumericCell value={formatTimeOnIce(player.timeOnIceSeconds)} />
                   <NumericCell value={formatAdvanced(metrics?.individualExpectedGoals)} />
-                  <NumericCell value={formatAdvanced(metrics?.onIceFenwickPercentage, true)} />
+                  <NumericCell value={formatAdvanced(metrics?.onIceCorsiPercentage, true)} />
                   <NumericCell value={formatAdvanced(metrics?.onIceExpectedGoalsPercentage, true)} />
                 </tr>
               );

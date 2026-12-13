@@ -45,11 +45,24 @@ ingestion-run status are retained in the shared audit tables.
 
 ## Website presentation
 
-The page has League, Conference, and Division views with one selected group
-shown at a time. Columns are Rank, Team, GP, W, L, OTL, PTS, PTS%, RW, Home,
-and Away; points is the default sort. Home/Away records require completed-game
-coverage matching the official snapshot and are hidden on narrow screens.
-Team identities link to their season profiles. The progression chart is retired.
+League shows every team. Conference and Division show one group at a time.
+Playoff Race retains the wildcard URL. For the selected conference, show
+the top three teams in each division, then the remaining teams in one Wild
+Card section. Rank and sort within each section. Keep the cutoff below the
+second wild card only when the two qualifiers appear first in rank order.
+Show it only when both conferences have two divisions with published first,
+second and third seeds and consecutive wild-card ranks starting at one.
+All-zero rankings cannot establish a race. The line below rank two is meaningful
+only in qualifying order. D and WC indicate current positions. Official clinch
+or elimination codes take precedence and are explained above the table.
+
+Points sort descending by default. Team links preserve the selected season and
+return context. L10, Home and Away use W–L–OTL and sort by points percentage.
+L10 counts up to ten completed games. Streak counts consecutive wins, regulation
+losses or overtime/shootout losses, sorted by run length. Both use game start
+time and NHL game ID, newest first. Only local completed regular-season games
+through the published date count. Show a dash for unavailable records or when
+GP or W–L–OTL do not match the snapshot. No results means no streak.
 
 ## Opening-season percentages
 

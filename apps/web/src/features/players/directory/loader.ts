@@ -10,6 +10,7 @@ import {
 } from "@/contracts/season-phase";
 import { listCachedSeasons } from "@/data/page-cache";
 import {
+  listPlayerLeaders,
   listGoalieDirectoryPage,
   listSkaterDirectoryPage
 } from "@/data/players";
@@ -28,6 +29,10 @@ import {
 } from "@/lib/player-sort-options";
 import "server-only";
 import { emptyDirectoryPage, parseMinimum, PlayersPageProps } from './logic';
+import { sharedRead } from "@/data/shared-cache";
+
+const getLeaders = sharedRead("player-leaders-v1", listPlayerLeaders, 300, ["statistics"]);
+
 async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
   const params = await searchParams;
   const seasons = await listCachedSeasons();
@@ -35,6 +40,12 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
   const selectedSeason =
     seasons.find((season) => season.id === parsedSeason) ?? seasons[0];
   const phase = parseSeasonPhase(firstQueryValue(params.phase));
+  const view = firstQueryValue(params.view);
+  const showLeaders = view === "leaders" || (!view &&
+    ![params.type, params.q, params.position, params.sort, params.page].some(Boolean));
+  const leaders = selectedSeason && showLeaders
+    ? await getLeaders(selectedSeason.id, gameTypeForPhase(phase))
+    : null;
   const query = normalizeSearch(firstQueryValue(params.q));
   const category =
     firstQueryValue(params.type) === "goalies" ? "goalies" : "skaters";
@@ -68,7 +79,7 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
   const minSavePercentage = parseMinimum(filters.minSavePercentage);
   let skaterPage = emptyDirectoryPage<SkaterSeasonSummary>();
   let goaliePage = emptyDirectoryPage<GoalieSeasonSummary>();
-  if (selectedSeason && category === "skaters") {
+  if (!showLeaders && selectedSeason && category === "skaters") {
     skaterPage = await listSkaterDirectoryPage({
       seasonId: selectedSeason.id,
       gameType: gameTypeForPhase(phase),
@@ -85,7 +96,7 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
       region: filters.region,
       city: filters.city,
     });
-  } else if (selectedSeason) {
+  } else if (!showLeaders && selectedSeason) {
     goaliePage = await listGoalieDirectoryPage({
       seasonId: selectedSeason.id,
       gameType: gameTypeForPhase(phase),
@@ -103,16 +114,17 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
   }
   const locations =
     category === "skaters" ? skaterPage.locations : goaliePage.locations;
-  const contextParams = {
+  const contextParams = showLeaders ? { view: "leaders", phase } : {
+    view: "basic",
     phase,
     type: category,
     q: query,
     position,
     sort,
     dir: direction,
-    ...filters,
   };
   return {
+    leaders,
     selectedSeason,
     phase,
     seasons,

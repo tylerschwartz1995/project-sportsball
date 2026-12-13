@@ -16,7 +16,6 @@
   font-size: var(--text-meta);
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .workspace-schedule-toolbar select,
@@ -74,32 +73,25 @@
 
 .workspace-schedule-month-heading {
   display: grid;
-  grid-template-columns: 2.5rem 1fr 2.5rem;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.8rem;
   text-align: center;
 }
 
-.workspace-schedule-month-heading span {
-  color: var(--accent);
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-meta);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
+.calendar-key { color: var(--muted); font-size: .75rem; }
 
 .workspace-schedule-month-heading h2 {
-  margin-top: 0.15rem;
+  font-weight: 750;
   color: var(--foreground);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .workspace-schedule-month-heading button {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 0.55rem;
@@ -128,11 +120,13 @@
 .workspace-schedule-month-grid > a {
   display: grid;
   min-width: 0;
-  min-height: 4.4rem;
-  align-content: space-between;
-  gap: 0.35rem;
-  padding: 0.55rem;
-  background: var(--surface-raised);
+  min-height: 52px;
+  place-content: center;
+  text-align: center;
+  line-height: 1.2;
+  gap: 3px;
+  padding: 4px 0;
+  background: var(--surface);
   color: var(--foreground);
   text-decoration: none;
 }
@@ -142,11 +136,9 @@
   place-items: center;
   padding: 0.45rem;
   color: var(--muted);
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-meta);
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: .75rem;
+  font-weight: 650;
+  background: var(--surface-raised);
 }
 
 .workspace-schedule-month-grid > a:hover {
@@ -154,8 +146,31 @@
 }
 
 .workspace-schedule-month-grid > a[aria-current="date"] {
-  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.workspace-schedule-month-grid a:focus-visible { outline-offset: -3px; }
+.workspace-schedule-month-grid a[aria-current=date]:focus-visible { outline-color: var(--on-accent); }
+.workspace-schedule-month-grid a[aria-current=date] small { color: inherit; }
+.workspace-schedule-month-grid > [aria-hidden=true] { background: var(--surface-subtle); }
+@media (min-width: 1050px) { .workspace-schedule-navigator:has(.workspace-schedule-month) { grid-template-columns: 1fr; } }
+@media (max-width: 767px) {
+  .workspace-schedule-navigator .workspace-schedule-month { padding: 6px; }
+  .workspace-schedule-month-heading { margin-bottom: 6px; }
+  .workspace-schedule-month-grid > .is-weekday { padding-block: 5px; }
+  .workspace-schedule-month-grid > :is(a,span):not(.is-weekday) { min-height: 46px; }
+  .workspace-schedule-month-grid .workspace-calendar-count-compact {
+    display: inline-block;
+    font-size: .6875rem;
+    font-weight: 650;
+    min-width: 22px;
+    padding: 1px 4px;
+    border-radius: 8px;
+    background: var(--selection);
+    color: var(--accent);
+  }
+  .workspace-schedule-month-grid .workspace-calendar-count-full { display: none; }
+  .workspace-schedule-month-grid [data-has-games=false] .workspace-calendar-count-compact { background: transparent; color: inherit; }
 }
 
 .workspace-schedule-month-grid > span[aria-disabled="true"] {
@@ -183,13 +198,6 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.8rem 1rem;
-}
-
-.workspace-schedule-week-actions p {
-  color: var(--foreground);
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-meta);
-  font-weight: 700;
 }
 
 .workspace-schedule-week-actions a,
@@ -248,7 +256,7 @@
 }
 
 .workspace-schedule-week > :is(a, span) > span {
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -268,34 +276,6 @@
   color: var(--muted);
 }
 
-.workspace-schedule-results-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.75rem;
-}
-
-.workspace-schedule-results-heading p {
-  color: var(--accent);
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-meta);
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.workspace-schedule-results-heading h2 {
-  margin-top: 0.25rem;
-  color: var(--foreground);
-  font-size: 1.5rem;
-}
-
-.workspace-schedule-results-heading > span {
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
 .workspace-shot-marker:focus {
   outline: none;
 }
@@ -312,111 +292,11 @@
   }
 }
 
-.workspace-game-grid {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-}
-
-@media (min-width: 900px) {
-  .workspace-game-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.workspace-game-card {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.8rem;
-  background: var(--surface);
-  box-shadow: 0 10px 28px var(--shadow);
-}
-
-.workspace-game-card-header,
-.workspace-game-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem 1rem;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.workspace-game-card-header {
-  border-bottom: 1px solid var(--border);
-  font-family: var(--font-geist-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.workspace-game-card-header strong {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.workspace-game-card-header strong[data-complete="true"] {
-  color: var(--positive);
-}
-
-.workspace-game-card-footer {
-  border-top: 1px solid var(--border);
-}
-
-.workspace-game-card-footer a {
-  color: var(--accent);
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.workspace-game-card-teams {
-  display: grid;
-  gap: 0.85rem;
-  padding: 1rem;
-}
-
-.workspace-game-team {
-  display: grid;
-  grid-template-columns: 2.7rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.workspace-game-team > :first-child {
-  align-self: center;
-}
-
-.workspace-game-team a {
-  color: var(--foreground);
-  font-size: 0.92rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.workspace-game-team a:hover {
-  color: var(--accent);
-}
-
-.workspace-game-team-name,
 .workspace-game-score-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.55rem;
-}
-
-.workspace-game-team-venue {
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-  border-radius: 999px;
-  padding: 0.1rem 0.36rem;
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
-  color: var(--accent);
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-meta);
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .workspace-game-score-team[data-align="right"] .workspace-game-score-name {
@@ -432,24 +312,12 @@
   padding: 0.08rem 0.38rem;
   background: var(--surface-raised);
   color: var(--muted);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
-}
-
-.workspace-game-team p {
-  margin-top: 0.15rem;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.workspace-game-team strong {
-  color: var(--foreground);
-  font-family: var(--font-geist-mono);
-  font-size: 1.7rem;
 }
 
 .workspace-game-hero {
@@ -478,7 +346,7 @@
 
 .workspace-game-hero-meta {
   border-bottom: 1px solid var(--border);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -546,7 +414,7 @@
 
 .workspace-game-score-team small {
   color: var(--accent);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -602,7 +470,7 @@
 
 .workspace-game-score-team > strong {
   color: var(--foreground);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: clamp(3rem, 8vw, 4.5rem);
   line-height: 1;
 }
@@ -715,7 +583,7 @@
   align-items: center;
   gap: 0.18rem;
   transform: translateY(-50%);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: 0.82rem;
   line-height: 1;
 }
@@ -748,7 +616,7 @@
   left: 0.95rem;
   transform: translateY(-50%);
   color: var(--chart-label);
-  font-family: var(--font-geist-mono);
+  font-family: var(--font-mono);
   font-size: var(--text-meta);
   font-weight: 680;
   letter-spacing: 0.05em;
@@ -907,3 +775,184 @@
     display: none;
   }
 }
+
+/* Games directory */
+.slate-title, .slate-title > div, .slate-title a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-tight);
+}
+.slate-title { justify-content: space-between; margin-bottom: var(--space-group); }
+.slate-title a {
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: .875rem;
+  font-weight: 650;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+}
+.slate-title a:not(.slate-latest) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.slate-title a.slate-latest {
+  padding-inline: 4px;
+  font-size: .8125rem;
+  font-weight: 550;
+  border: none;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.slate-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.slate-title a.slate-latest:hover { color: var(--foreground); }
+.slate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+  gap: var(--space-group);
+  margin-top: var(--space-group);
+}
+.slate-game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  padding: 8px 0 8px 6px;
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  font-variant-numeric: tabular-nums;
+}
+.slate-team {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding-right: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.slate-team[data-behind] { color: var(--muted); font-weight: 500; }
+.slate-team strong { font-size: 1.5rem; font-weight: inherit; }
+.slate-team small, .slate-status time, .slate-status small {
+  display: block;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 450;
+  margin-top: 2px;
+}
+.slate-team .workspace-team-game-record {
+  display: inline;
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.slate-crest { padding-left: 4px; display: grid; place-items: center; width: 44px; height: 44px; position: relative; z-index: 2; }
+.slate-crest:hover { background: var(--selection); border-radius: var(--control-radius); }
+.slate-team a:hover { text-decoration: underline; }
+.slate-status {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  min-height: 68px;
+  border-left: 1px solid var(--border);
+  padding: 0 5px;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.slate-status a { color: var(--accent); }
+.slate-status a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-panel);
+  z-index: 1;
+}
+.slate-game:has(.slate-status a:is(:hover,:focus-visible)) { border-color: var(--accent); }
+.slate-status a:focus-visible::after { outline: 2px solid var(--accent); }
+@media (max-width: 767px) {
+  .slate-title a { padding-inline: 8px; font-size: .8125rem; }
+  .slate-grid { gap: 8px; margin-top: 8px; }
+  .slate-game { grid-template-columns: minmax(0, 1fr) 88px; padding: 4px 0; }
+  .slate-team { font-size: .875rem; gap: 2px; padding-right: 8px; }
+  .slate-team strong { font-size: 1.375rem; }
+  .slate-team .team-crest { width: 30px; height: 30px; }
+  .slate-status { font-size: .8125rem; }
+}
+
+.workspace-schedule-week-actions h2 {
+  font-size: 1rem;
+  font-weight: 750;
+  text-align: center;
+  line-height: 1.3;
+}
+.workspace-schedule-week-actions small {
+  display: block;
+  font-size: .75rem;
+  font-weight: 450;
+  color: var(--muted);
+}
+.workspace-schedule-navigator .workspace-schedule-week > :is(a,span) {
+  gap: 2px;
+  line-height: 1.25;
+  padding-block: 5px;
+}
+.workspace-schedule-navigator .workspace-schedule-week > :is(a,span) > span {
+  font-family: inherit;
+  font-size: .75rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.workspace-schedule-navigator .workspace-schedule-week > a[aria-current=date] {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+.workspace-schedule-week a[aria-current=date] :is(strong,small) { color: inherit; }
+.workspace-schedule-week a:focus-visible { outline-offset: -3px; }
+.workspace-schedule-week a[aria-current=date]:focus-visible { outline-color: var(--on-accent); }
+@media (min-width: 1050px) {
+  .workspace-schedule-navigator {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+  }
+  .workspace-schedule-navigator .workspace-schedule-toolbar {
+    grid-template-columns: 1fr 1.3fr auto;
+    border-bottom: none;
+    padding: 10px 14px;
+  }
+  .workspace-schedule-week-actions { grid-column: 2; grid-row: 1; }
+  .workspace-schedule-month, .workspace-schedule-week { grid-column: 1 / -1; }
+}
+
+/* Keep each accent inside its crest link without shrinking the tap target. */
+.slate-crest::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--team-accent, var(--muted));
+  pointer-events: none;
+}
+html[data-theme="dark"] .slate-crest::before {
+  background: color-mix(in srgb, var(--team-accent, var(--muted)) 74%, var(--foreground));
+}
+
+.slate-off-day {
+  margin-top: var(--space-group);
+  padding: var(--space-section);
+  text-align: center;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.slate-off-day h2 { font-size: 1rem; font-weight: 700; }
+.slate-off-day nav { display: flex; justify-content: center; gap: var(--space-section); }
+.slate-off-day a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; }
+.slate-off-day a:hover { text-decoration: underline; }

@@ -33,26 +33,25 @@ async function loadGamePageData({
   let game: GameSummary = initialGame;
   let boxScore: GameBoxScore | null =
     (requestedView === "box-score" || requestedView === "team-stats") ? (initialGame as GameBoxScore) : null;
-  const completed =
-    game.awayTeam.score !== null && game.homeTeam.score !== null;
+  const completed = game.state === "FINAL" || game.state === "OFF";
   const view = normalizeGameView(requestedView, {
     scoring: availability.scoring,
     boxScore: availability.boxScore,
     advanced: availability.advanced,
   });
-  if (view === "box-score" && requestedView !== "box-score") {
+  if ((view === "box-score" || view === "team-stats") && !boxScore && availability.boxScore) {
     const loadedBoxScore = await getGameBoxScore(nhlGameId);
     if (!loadedBoxScore) notFound();
     boxScore = loadedBoxScore;
     game = loadedBoxScore;
   }
   const content = Promise.all([
-    view === "team-stats" || view === "lines" || view === "shot-map" || view === "game-flow"
+    (view === "team-stats" && availability.advanced) || view === "lines" || view === "shot-map" || view === "game-flow"
       ? getMoneyPuckGameAnalytics(nhlGameId, view === "game-flow" ? "scoring" : view === "lines" ? "combinations" : view === "shot-map" ? "shots" : "teams")
       : view === "box-score"
         ? getMoneyPuckGameAnalytics(nhlGameId, "players")
         : Promise.resolve(null),
-    (view === "scoring" || view === "game-flow" || view === "team-stats")
+    availability.scoring && (view === "scoring" || view === "game-flow" || view === "team-stats")
       ? getGamePlayByPlay(nhlGameId)
       : Promise.resolve({ nhlGameId, events: [] }),
   ]);
@@ -65,6 +64,8 @@ async function loadGamePageData({
         href: `/games/${game.nhlGameId}?view=scoring`,
       }
       : null,
+    availability.advanced
+      ? { id: "team-stats" as const, label: "Team Stats", href: `/games/${game.nhlGameId}?view=team-stats` } : null,
     hasBoxScore
       ? {
         id: "box-score" as const,
@@ -75,9 +76,6 @@ async function loadGamePageData({
       : null,
     availability.scoring || availability.advanced
       ? { id: "game-flow" as const, label: "Game Flow", href: `/games/${game.nhlGameId}?view=game-flow` } : null,
-    ...(availability.advanced ? [
-      { id: "team-stats" as const, label: "Team Stats", href: `/games/${game.nhlGameId}?view=team-stats` },
-    ] : []),
     availability.advanced
       ? { id: "shot-map" as const, label: "Shot Map", href: `/games/${game.nhlGameId}?view=shot-map` } : null,
     availability.advanced

@@ -3,7 +3,7 @@
 import Link from "@/components/ui/exploration-link";
 import { useGetFormNavigation } from "@/components/ui/use-get-form-navigation";
 import type { ChangeEvent } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { CalendarIcon } from "@/components/ui/sizing-icons";
 import type { GameDateSummary } from "@/contracts/game";
@@ -26,6 +26,7 @@ type GamePickerProps = {
   selectedSeasonId: number;
   gameDates: GameDateSummary[];
   selectedDate: string;
+  gameCount: number;
 };
 
 export function GamePicker({
@@ -33,8 +34,14 @@ export function GamePicker({
   selectedSeasonId,
   gameDates,
   selectedDate,
+  gameCount: selectedCount,
 }: GamePickerProps) {
   const { navigate, isPending } = useGetFormNavigation();
+  const calendarButton = useRef<HTMLButtonElement>(null);
+  function closeCalendar() {
+    setIsCalendarOpen(false);
+    calendarButton.current?.focus({ preventScroll: true });
+  }
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(
     `${scheduleMonthKey(selectedDate)}-01`,
@@ -42,6 +49,7 @@ export function GamePicker({
   const [previousDate, setPreviousDate] = useState(selectedDate);
   if (previousDate !== selectedDate) {
     setPreviousDate(selectedDate);
+    setIsCalendarOpen(false);
     setCalendarMonth(`${scheduleMonthKey(selectedDate)}-01`);
   }
   const counts = new Map(
@@ -75,6 +83,9 @@ export function GamePicker({
     <section
       className="workspace-schedule-navigator"
       aria-label="Schedule controls"
+      onKeyDown={event => {
+        if (event.key === "Escape" && isCalendarOpen) closeCalendar();
+      }}
     >
       <div className="workspace-schedule-toolbar">
         <form onSubmit={event => { event.preventDefault(); navigate(event.currentTarget); }} aria-busy={isPending || undefined} method="get">
@@ -120,11 +131,15 @@ export function GamePicker({
           aria-describedby="schedule-selected-date"
           aria-expanded={isCalendarOpen}
           aria-controls="schedule-month-calendar"
-          onClick={() => setIsCalendarOpen((current) => !current)}
+          ref={calendarButton}
+          onClick={() => {
+            setCalendarMonth(`${scheduleMonthKey(selectedDate)}-01`);
+            setIsCalendarOpen(current => !current);
+          }}
         >
           <CalendarIcon />
           <span className="schedule-calendar-desktop-text">{isCalendarOpen ? "Hide Calendar" : "Calendar View"}</span>
-          <span id="schedule-selected-date" className="schedule-mobile-date-text">{formatScheduleMonthDay(selectedDate)}, {selectedDate.slice(0, 4)}</span>
+          <span id="schedule-selected-date" className="schedule-mobile-date-text">{isCalendarOpen ? "Close calendar" : `${formatScheduleMonthDay(selectedDate)}, ${selectedDate.slice(0, 4)}`}</span>
         </button>
         </div>
       </div>
@@ -147,10 +162,10 @@ export function GamePicker({
               ←
             </button>
             <div>
-              <span>Month Schedule</span>
-              <h2 id="schedule-month-title">
+              <h2 id="schedule-month-title" aria-live="polite">
                 {formatScheduleMonth(calendarMonth)}
               </h2>
+              <p className="calendar-key">Games per day</p>
             </div>
             <button
               type="button"
@@ -163,9 +178,6 @@ export function GamePicker({
               →
             </button>
           </div>
-          <p className="workspace-calendar-mobile-key">
-            Game counts below each date
-          </p>
           <div className="workspace-schedule-month-grid">
             {CALENDAR_WEEKDAYS.map((weekday) => (
               <span key={weekday} className="is-weekday">
@@ -200,7 +212,7 @@ export function GamePicker({
               return inRange ? (
                 <Link
                   key={date}
-                  onClick={() => setIsCalendarOpen(false)}
+                  onClick={closeCalendar}
                   href={gamesHref({
                     seasonId: selectedSeasonId,
                     date,
@@ -215,10 +227,9 @@ export function GamePicker({
                 <span
                   key={date}
                   aria-disabled="true"
-                  data-has-games={gameCount > 0}
-                  aria-label={`${formatScheduleMonthDay(date)}, ${gameCount} ${gameCount === 1 ? "game" : "games"}`}
+                  aria-label={`${formatScheduleMonthDay(date)}, outside season`}
                 >
-                  {content}
+                  <strong>{Number(date.slice(-2))}</strong>
                 </span>
               );
             })}
@@ -226,28 +237,26 @@ export function GamePicker({
         </section>
       ) : null}
 
-      <div className="workspace-schedule-week-actions">
+      {!isCalendarOpen && <div className="workspace-schedule-week-actions">
         <DateLink
           label="← Previous Week"
           date={previousWeek}
-          disabled={selectedDate <= firstDate}
+          disabled={week[0] <= firstDate}
           seasonId={selectedSeasonId}
         />
-        <p>
-          {formatScheduleMonthDay(week[0])}–{formatScheduleMonthDay(week[6])}
-        </p>
+        <h2 aria-live="polite">
+          {formatScheduleDay(selectedDate)}, {formatScheduleMonthDay(selectedDate)}
+          {selectedCount > 0 && <small>{selectedCount} {selectedCount === 1 ? "game" : "games"} · Local times</small>}
+        </h2>
         <DateLink
           label="Next Week →"
           date={nextWeek}
-          disabled={selectedDate >= lastDate}
+          disabled={week[6] >= lastDate}
           seasonId={selectedSeasonId}
         />
-      </div>
+      </div>}
 
-      <p className="workspace-calendar-mobile-key">
-        Game counts below each date
-      </p>
-      <div className="workspace-schedule-week" aria-label="Games by day">
+      {!isCalendarOpen && <div className="workspace-schedule-week" aria-label="Games by day">
         {week.map((date) => {
           const inRange = date >= firstDate && date <= lastDate;
           const gameCount = counts.get(date) ?? 0;
@@ -305,8 +314,7 @@ export function GamePicker({
             </span>
           );
         })}
-      </div>
-
+      </div>}
     </section>
   );
 }

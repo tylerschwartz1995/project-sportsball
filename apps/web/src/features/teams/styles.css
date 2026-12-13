@@ -1,0 +1,129 @@
+.team-groups, .team-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.team-groups h2, .team-overview h2, .team-standing {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.team-groups h2, .team-overview h2 { font-size: var(--text-section); font-weight: 750; }
+.team-groups h2 span, .team-overview small, .team-standing span {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+.team-overview section + section { margin-top: 20px; }
+.team-overview > *, .team-overview section { min-width: 0; }
+.team-groups ul, .team-overview ul, .team-overview .responsive-table-scroll {
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+.team-overview .responsive-table-scroll { overflow-x: auto; }
+.team-groups li + li, .team-match + .team-match { border-top: 1px solid var(--border); }
+.team-groups li a, .team-match, .team-match a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  font-variant-numeric: tabular-nums;
+}
+.team-groups li a, .team-match { padding-inline: 12px; }
+.team-groups li a:hover, .team-match:focus-within, .team-match:hover { background: var(--surface-raised); }
+.team-groups li a:focus-visible, .team-match a:focus-visible, .team-overview td a:focus-visible { outline-offset: -3px; }
+.team-groups li a::before, .team-profile-page .modern-team-name::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 28px;
+  background: var(--team-accent, var(--muted));
+  border-radius: 4px;
+}
+.team-profile-page .modern-team-name::before { align-self: stretch; height: auto; }
+[data-theme=dark] :is(.team-groups li a, .team-profile-page .modern-team-name)::before {
+  background: color-mix(in srgb, var(--team-accent, var(--muted)) 72%, var(--foreground));
+}
+.team-groups strong, .team-match strong { font-weight: 650; }
+.team-groups li a > span:nth-last-child(2) { margin-left: auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.team-match-date { width: 62px; flex: none; }
+.team-match-date, .team-opponent span, .team-match-result span, .team-groups li a > span:last-child { color: var(--muted); }
+.team-match a:hover, .team-overview a:hover, .team-standing a:hover { color: var(--accent); text-decoration: underline; }
+.team-match .team-match-result { margin-left: auto; font-weight: 700; white-space: nowrap; }
+.team-match-result b { font-size: 13px; color: var(--negative); }
+.team-match-result [data-result=W] { color: var(--positive); }
+.team-match-result [data-result=OTL] { color: var(--warning); }
+.opponent-short { display: none; }
+main .team-overview .team-leaders { width: 100%; min-width: 100%; table-layout: auto; }
+main .team-overview .team-leaders td { text-align: center; padding: 0 6px; height: var(--table-row-height); font-variant-numeric: tabular-nums; }
+main .team-overview .team-leaders tr > :first-child { text-align: left; padding-left: 10px; }
+.team-overview .team-leaders td a { display: flex; min-height: 44px; align-items: center; font-weight: 600; }
+main :is(.team-profile-page,.game-log-page) .workspace-table thead .workspace-sortable-header :is(a,button) {
+  display: flex;
+  gap: 2px;
+  padding-inline: 5px;
+  min-height: var(--control-height);
+}
+@media (max-width: 1100px) {
+  .opponent-long { display: none; }
+  .opponent-short { display: inline; }
+}
+@media (max-width: 900px) {
+  .team-groups, .team-overview { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 767px) {
+  main .team-profile-page > .workspace-scroll-nav { grid-template-columns: repeat(5, auto); margin-bottom: 8px; }
+  main .team-profile-page > .workspace-scroll-nav.is-secondary { grid-template-columns: repeat(2,1fr); }
+  main .team-profile-page > .workspace-scroll-nav.is-secondary a { justify-content: center; }
+  main .teams-directory .workspace-context-navs .workspace-scroll-nav { width: 100%; }
+  main .teams-directory .workspace-context-navs .workspace-scroll-nav a { flex: 1 0 auto; justify-content: center; padding-inline: 6px; }
+  .team-groups h2, .team-overview h2 { font-size: 16px; }
+  .team-groups h2 span, .team-overview small, .team-standing span { font-size: 12px; }
+  .team-groups li a, .team-match, .team-match a { gap: 6px; font-size: 14px; min-height: 46px; }
+  .team-groups li a, .team-match { padding-inline: 8px; }
+  .team-match-date { width: 50px; }
+  .team-overview section + section { margin-top: 14px; }
+  main .team-overview .team-leaders tr > :first-child { padding-left: 4px; }
+  main .team-overview .team-leaders td { height: 44px; padding-inline: 4px; }
+  main .team-profile-page .modern-team-name { align-items: center; }
+  main .team-profile-page .modern-team-name h1 { font-size: 18px; }
+}
+@media (max-width: 365px) {
+  main .team-profile-page > .workspace-scroll-nav:not(.is-secondary) a { font-size: 12px; padding-inline: 2px; }
+  .team-groups li a, .team-match a { font-size: 13px; gap: 4px; }
+  .team-match-date { width: 44px; }
+}
+.team-jumps { display: none; }
+.schedule-jumps, .team-jumps { align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
+.schedule-jumps { display: flex; }
+.schedule-jumps a, .team-jumps a, .team-standing a, .team-overview h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-meta);
+  font-weight: 650;
+  color: var(--accent);
+}
+.team-standing, .team-overview { margin-top: 0; }
+.team-overview h2 { margin-bottom: 0; min-height: 44px; }
+.team-overview section + section { margin-top: 4px; }
+.team-groups section, #next-game { scroll-margin-top: 90px; }
+main .team-profile-page #schedule, main .team-profile-page #schedule .workspace-table-scroll { margin-top: 0; }
+@media (max-width: 900px) {
+  .team-jumps { display: flex; }
+  .team-jumps a { font-size: 13px; }
+}
+@media (min-width: 901px) {
+  main .team-profile-page > .workspace-scroll-nav:not(.is-secondary),
+  main .team-profile-page > .workspace-phase-filter {
+    display: inline-flex;
+    vertical-align: middle;
+    margin: 0 12px 8px 0;
+    width: auto;
+  }
+}

@@ -51,6 +51,7 @@ type TeamSkaterRow = {
   points: number | null;
   plus_minus: number | null;
   penalty_minutes: number | null;
+  hits: number | null;
   power_play_points: number | null;
   shots: number | null;
 };
@@ -245,8 +246,22 @@ export async function getTeamSeasonDetail(
           split.plus_minus,
           split.penalty_minutes,
           split.power_play_points,
-          split.shots
+          split.shots,
+          CASE WHEN totals.games = split.games_played
+                 AND totals.reported = split.games_played
+               THEN totals.hits END AS hits
         FROM official_skater_season_stats AS split
+        LEFT JOIN (
+          SELECT appearance.player_id, appearance.team_id,
+                 COUNT(*) AS games, COUNT(appearance.hits) AS reported,
+                 SUM(appearance.hits)::integer AS hits
+          FROM player_game_stats AS appearance
+          JOIN games AS game ON game.id = appearance.game_id
+          JOIN teams AS club ON club.id = appearance.team_id
+          WHERE club.nhl_id = $1 AND game.season_id = $2 AND game.game_type = $3
+            AND game.state IN ('OFF', 'FINAL')
+          GROUP BY appearance.player_id, appearance.team_id
+        ) AS totals ON totals.player_id = split.player_id AND totals.team_id = split.team_id
         JOIN players AS player
           ON player.id = split.player_id
         JOIN teams AS team
@@ -383,6 +398,7 @@ function mapTeamSkater(row: TeamSkaterRow): TeamSkaterSplit {
     points: row.points,
     plusMinus: row.plus_minus,
     penaltyMinutes: row.penalty_minutes,
+    hits: row.hits ?? null,
     powerPlayPoints: row.power_play_points ?? null,
     shots: row.shots ?? null,
   };

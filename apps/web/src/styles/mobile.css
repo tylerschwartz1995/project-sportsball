@@ -67,16 +67,6 @@
   .ux-player-results[data-mobile-view="cards"] .responsive-table-scroll { max-height: none; }
   .ux-player-results[data-mobile-view="cards"] .responsive-table-scroll::before { display: none; }
 
-  .responsive-table-scroll .workspace-standings-table { width: max-content; min-width: 100%; }
-  .responsive-table-scroll .workspace-standings-table :is(th, td):first-child {
-    width: 2.5rem; min-width: 2.5rem; padding-inline: .25rem;
-  }
-  .responsive-table-scroll .workspace-standings-table :is(th, td):nth-child(2) {
-    position: sticky; left: 0; z-index: 2;
-    width: 8rem; min-width: 8rem; max-width: 8rem;
-    white-space: normal; background: var(--surface); box-shadow: none;
-  }
-  .responsive-table-scroll .workspace-standings-table :is(th, td):nth-child(3) { min-width: 3.5rem; }
   .workspace-history-table-shell .workspace-history-entity :is(a, strong, span) { white-space: normal; overflow: visible; text-overflow: clip; }
   .responsive-table-scroll .workspace-unit-table :is(th, td) { white-space: nowrap; }
   .modern-draft-board .workspace-team-cell :is(a, small, strong) { white-space: normal; }
@@ -113,12 +103,7 @@
   .responsive-table-scroll .modern-draft-board :is(th, td) { min-width: 0; }
   .responsive-table-scroll .modern-draft-board :is(th, td):first-child { width: 3.5rem; min-width: 3.5rem; max-width: 3.5rem; padding-inline: .25rem; }
   .responsive-table-scroll .modern-draft-board .workspace-team-cell:not(:nth-child(2)) { min-width: 4rem; width: 5rem; max-width: 5rem; }
-  .responsive-table-scroll .workspace-scoring-table tr > :first-child {
-    position: sticky; left: 0; z-index: 2; width: 8.5rem; min-width: 8.5rem; max-width: 8.5rem;
-    white-space: normal; background: var(--surface); box-shadow: none;
-  }
-  .workspace-scoring-table .workspace-entity-name { white-space: normal; }
-  .workspace-scoring-table tr > :nth-child(2) { font-size: .875rem; }
+
 }
 @media (max-width: 767px) {
   .responsive-table-scroll .workspace-table tr > .workspace-sticky-entity {

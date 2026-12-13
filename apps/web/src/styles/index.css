@@ -1,6 +1,7 @@
 /* Ordered stylesheet entry point. Keep source order across shared and feature rules. */
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./team-colors.css";
 @import "./foundations.css";
 @import "../features/players/styles.css";
 @import "./navigation-and-charts.css";
@@ -16,6 +17,11 @@
 @import "./mobile.css";
 @import "./reference.css";
 @import "./phone.css";
+@import "../components/ui/team-comparison.css";
+@import "../features/standings/styles.css";
+@import "../features/teams/styles.css";
+@import "../features/games/detail/styles.css";
+@import "../features/players/profile/styles.css";
 
 .login-page { max-width: 30rem; margin: 4rem auto; padding: 1.5rem; }
 .login-page h1 { font-size: var(--text-page); margin-bottom: 1rem; }

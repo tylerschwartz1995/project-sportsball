@@ -3,6 +3,22 @@ import "server-only";
 import type { StandingsEntry, StandingsRecord } from "@/contracts/standings";
 import { query } from "@/data/database";
 
+type Result = "W" | "L" | "OT";
+
+function recentForm(results: Result[] | null) {
+  if (!results?.length) return { lastTen: null, streak: null };
+  const recent = results.slice(0, 10);
+  const firstChange = results.findIndex(value => value !== results[0]);
+  return {
+    lastTen: {
+      wins: recent.filter(value => value === "W").length,
+      losses: recent.filter(value => value === "L").length,
+      overtimeLosses: recent.filter(value => value === "OT").length,
+    },
+    streak: { result: results[0], length: firstChange < 0 ? results.length : firstChange },
+  };
+}
+
 type StandingsRow = {
   snapshot_date: string;
   season_id: number;
@@ -28,6 +44,7 @@ type StandingsRow = {
   division_rank: number | null;
   wildcard_rank: number | null;
   clinch_indicator: string | null;
+  outcomes: Result[] | null;
   home_record: StandingsRecord | null;
   away_record: StandingsRecord | null;
 };
@@ -65,12 +82,9 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
         standings.division_rank,
         standings.wildcard_rank,
         standings.clinch_indicator,
-        CASE WHEN records.games = standings.games_played
-          AND records.wins = standings.wins AND records.losses = standings.losses
-          AND records.ot_losses = standings.overtime_losses THEN records.home_record END AS home_record,
-        CASE WHEN records.games = standings.games_played
-          AND records.wins = standings.wins AND records.losses = standings.losses
-          AND records.ot_losses = standings.overtime_losses THEN records.away_record END AS away_record
+        CASE WHEN verified.complete THEN records.home_record END AS home_record,
+        CASE WHEN verified.complete THEN records.away_record END AS away_record,
+        CASE WHEN verified.complete THEN records.outcomes END AS outcomes
       FROM official_standings_snapshots AS standings
       JOIN latest_snapshot
         ON latest_snapshot.snapshot_date = standings.snapshot_date
@@ -84,6 +98,8 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
           COUNT(*) FILTER (WHERE won)::integer AS wins,
           COUNT(*) FILTER (WHERE lost AND NOT overtime)::integer AS losses,
           COUNT(*) FILTER (WHERE lost AND overtime)::integer AS ot_losses,
+          array_agg(CASE WHEN won THEN 'W' WHEN overtime THEN 'OT' ELSE 'L' END
+            ORDER BY start_time_utc DESC, nhl_id DESC) AS outcomes,
           json_build_object(
             'wins', COUNT(*) FILTER (WHERE is_home AND won),
             'losses', COUNT(*) FILTER (WHERE is_home AND lost AND NOT overtime),
@@ -95,7 +111,7 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
             'overtimeLosses', COUNT(*) FILTER (WHERE NOT is_home AND lost AND overtime)
           ) AS away_record
         FROM (
-          SELECT game.home_team_id = team.id AS is_home,
+          SELECT game.start_time_utc, game.nhl_id, game.home_team_id = team.id AS is_home,
             stats.score > opponent.score AS won,
             stats.score < opponent.score AS lost,
             COALESCE(game.last_period_type IN ('OT', 'SO'), false) AS overtime
@@ -107,6 +123,12 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
             AND stats.score IS NOT NULL AND opponent.score IS NOT NULL
         ) AS results
       ) AS records ON true
+      CROSS JOIN LATERAL (
+        SELECT records.games = standings.games_played
+          AND records.wins = standings.wins AND records.losses = standings.losses
+          AND records.ot_losses = standings.overtime_losses
+          AND records.games = records.wins + records.losses + records.ot_losses AS complete
+      ) AS verified
       WHERE standings.season_id = $1
         AND standings.game_type = 2
       ORDER BY standings.league_rank, team_name
@@ -139,6 +161,7 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
     divisionRank: row.division_rank,
     wildcardRank: row.wildcard_rank,
     clinchIndicator: row.clinch_indicator,
+    ...recentForm(row.outcomes),
     homeRecord: row.home_record ?? null,
     awayRecord: row.away_record ?? null,
   }));

@@ -7,6 +7,7 @@ import {
 
 export type PlayersPageProps = {
   searchParams: Promise<{
+    view?: string | string[];
     season?: string | string[];
     q?: string | string[];
     type?: string | string[];

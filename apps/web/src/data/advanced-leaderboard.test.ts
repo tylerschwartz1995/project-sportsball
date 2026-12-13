@@ -28,6 +28,7 @@ describe("advanced leaderboard queries", () => {
         situation: "5on5",
         games_played: 82,
         ice_time_seconds: 240000,
+        hits: 1200,
         x_goals_percentage: 0.56,
         corsi_percentage: 0.54,
         fenwick_percentage: 0.55,
@@ -47,6 +48,7 @@ describe("advanced leaderboard queries", () => {
     expect(result[0]).toMatchObject({
       team: { nhlTeamId: 21, abbreviation: "COL" },
       expectedGoalsPercentage: 0.56,
+      hitsPer60: 18,
     });
   });
 
@@ -64,6 +66,7 @@ describe("advanced leaderboard queries", () => {
         situation: "5on5",
         games_played: 82,
         ice_time_seconds: 80000,
+        hits: 100,
         game_score: 135.8,
         on_ice_x_goals_percentage: 0.56,
         on_ice_corsi_percentage: 0.55,
@@ -88,7 +91,18 @@ describe("advanced leaderboard queries", () => {
       player: { nhlPlayerId: 8478402, name: "Connor McDavid" },
       team: { abbreviation: "EDM" },
       gameScore: 135.8,
+      hitsPer60: 4.5,
     });
+  });
+
+  it("distinguishes zero hits from missing totals and zero ice time", async () => {
+    queryMock.mockResolvedValue([
+      { hits: 0, ice_time_seconds: 1800 },
+      { hits: null, ice_time_seconds: 1800 },
+      { hits: 0, ice_time_seconds: 0 },
+    ]);
+    const rows = await listAdvancedTeamLeaders(20252026, "4on5");
+    expect(rows.map(row => row.hitsPer60)).toEqual([0, null, null]);
   });
 
   it("returns computed goalie goals saved above expected", async () => {

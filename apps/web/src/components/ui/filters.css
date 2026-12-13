@@ -10,7 +10,7 @@ main :is(select, input[type="search"], input[type="number"], input[type="date"])
   padding: 0.55rem 0.7rem;
   background: var(--surface-raised);
   color: var(--foreground);
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: var(--control-font-size);
   font-weight: 500;
   line-height: 1.4;
@@ -20,7 +20,7 @@ main :is(select, input[type="search"], input[type="number"], input[type="date"])
 }
 
 main[class] label:has(select, input) {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: var(--control-font-size);
   font-weight: 600;
   letter-spacing: normal;
@@ -47,7 +47,7 @@ main :is(select, input):disabled {
 }
 
 .workspace-chart-filter-group legend {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: var(--control-font-size);
   font-weight: 600;
   letter-spacing: normal;

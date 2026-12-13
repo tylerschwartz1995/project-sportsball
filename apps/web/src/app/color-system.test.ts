@@ -26,6 +26,34 @@ describe("color system", () => {
     expect(tokensSource).not.toContain("Temporary compatibility");
   });
 
+  it("keeps header, controls and selected values legible in both themes", () => {
+    for (const selector of [":root", 'html[data-theme="dark"]']) {
+      const tokens = tokenBlock(selector);
+      for (const [text, background] of [
+        ["--on-masthead", "--masthead"],
+        ["--accent", "--selection"],
+        ["--accent", "--surface"],
+        ["--on-accent", "--accent"],
+        ["--muted", "--surface-raised"],
+        ["--muted", "--background"],
+      ]) {
+        expect(
+          contrastRatio(token(tokens, text), token(tokens, background)),
+          `${selector} ${text} on ${background}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("distinguishes input boundaries from adjacent surfaces", () => {
+    for (const selector of [":root", 'html[data-theme="dark"]']) {
+      const tokens = tokenBlock(selector);
+      for (const surface of ["--background", "--surface", "--surface-raised", "--surface-subtle"]) {
+        expect(contrastRatio(token(tokens, "--control-border"), token(tokens, surface))).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it("keeps categorical chart colors distinguishable from their surfaces", () => {
     const darkTokens = tokenBlock('html[data-theme="dark"]');
     const lightTokens = tokenBlock(":root");
