@@ -16,7 +16,7 @@ export function AnalyticsFilters({
   query: string;
   position: string;
   seasonId: number;
-  type: LeaderboardType;
+  type: Exclude<LeaderboardType, "teams">;
   situation: Situation;
   minimumMinutes: number;
   phase: "regular" | "playoffs";
@@ -27,7 +27,7 @@ export function AnalyticsFilters({
   const activeFilterCount =
     (query ? 1 : 0) + (position ? 1 : 0) +
     (situation === defaultSituation ? 0 : 1) +
-    (type === "teams" || minimumMinutes === defaultMinimum ? 0 : 1);
+    (minimumMinutes === defaultMinimum ? 0 : 1);
   const clearParams = new URLSearchParams({
     season: String(seasonId),
     phase,
@@ -43,19 +43,17 @@ export function AnalyticsFilters({
       data-type={type}
     >
       <input type="hidden" name="season" value={seasonId} />
-      {type !== "teams" ? <label>
+      <label>
         Player Search
         <input type="search" name="q" defaultValue={query} placeholder="Search by name…" />
-      </label> : null}
-      {type === "teams" ? <input type="hidden" name="type" value={type} /> : (
-        <label>
-          Player Type
-          <select name="type" defaultValue={type}>
-            <option value="skaters">Skaters</option>
-            <option value="goalies">Goalies</option>
-          </select>
-        </label>
-      )}
+      </label>
+      <label>
+        Player Type
+        <select name="type" defaultValue={type}>
+          <option value="skaters">Skaters</option>
+          <option value="goalies">Goalies</option>
+        </select>
+      </label>
       {type === "skaters" ? <label>
         Position
         <select name="position" defaultValue={position}>
@@ -82,21 +80,19 @@ export function AnalyticsFilters({
           ))}
         </select>
       </label>
-      {type === "teams" ? null : (
-        <label>
-          Minimum Ice Time
-          <select
-            name="minimum"
-            defaultValue={minimumMinutes}
-          >
-            {MINIMUM_MINUTES.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {minutes === 0 ? "No minimum" : `${minutes} minutes`}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <label>
+        Minimum Ice Time
+        <select
+          name="minimum"
+          defaultValue={minimumMinutes}
+        >
+          {MINIMUM_MINUTES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {minutes === 0 ? "No minimum" : `${minutes} minutes`}
+            </option>
+          ))}
+        </select>
+      </label>
       <FilterActions autoApply
         clearHref={`/analytics?${clearParams.toString()}`}
         canClear={activeFilterCount > 0}

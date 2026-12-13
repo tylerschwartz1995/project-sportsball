@@ -28,7 +28,7 @@ async function loadAnalyticsPageData({
   const requestedPhase = parseSeasonPhase(firstQueryValue(params.phase));
   const phase = type === "teams" ? requestedPhase : "regular";
   const defaultSituation = type === "goalies" ? "all" : "5on5";
-  const situation = parseSituation(
+  const situation = type === "teams" ? "5on5" : parseSituation(
     firstQueryValue(params.situation),
     defaultSituation,
   );

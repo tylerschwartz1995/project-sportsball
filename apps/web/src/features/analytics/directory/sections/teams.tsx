@@ -12,12 +12,8 @@ export function TeamLeaderboard({ rows, seasonId, phase }: {
 }) {
   return (
     <>
-      <LeaderboardFrame count={rows.length} description="Team results" defaultSortKey="xgPercentage">
-        <table className="workspace-table workspace-table-dense workspace-table-semantic reference-team-advanced-table min-w-[900px]">
-          <colgroup>
-            <col className="workspace-col-entity" />
-            <col className="workspace-col-percentage" span={8} />
-          </colgroup>
+      <LeaderboardFrame count={rows.length} description="Team results" defaultSortKey="team" defaultDirection="asc">
+        <table className="workspace-table workspace-table-dense team-comparison">
           <thead>
             <tr>
               <SortableHeader label="Team" sortKey="team" align="left" defaultDirection="asc" sticky />

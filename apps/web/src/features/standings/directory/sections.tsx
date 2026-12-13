@@ -37,7 +37,7 @@ export function StandingsTable({
         defaultDirection={defaultDirection}
       >
         <TableScroll aria-label={label} className="workspace-table-scroll">
-          <table className="modern-table-readable workspace-table workspace-table-dense workspace-table-semantic workspace-standings-table">
+          <table className="modern-table-readable workspace-table workspace-table-dense team-comparison workspace-standings-table">
             <thead>
               <tr>
                 {standingsColumns.map((column) => (

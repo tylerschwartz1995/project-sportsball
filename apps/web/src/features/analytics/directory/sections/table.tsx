@@ -61,11 +61,13 @@ export function LeaderboardFrame({
   count,
   description,
   defaultSortKey,
+  defaultDirection = "desc",
   children,
 }: {
   count: number;
   description: string;
   defaultSortKey: string;
+  defaultDirection?: "asc" | "desc";
   children: React.ReactNode;
 }) {
   const controls = useContext(LeaderboardState);
@@ -74,7 +76,7 @@ export function LeaderboardFrame({
     <section aria-label={description}>
       <SortableTable
         defaultSortKey={controls?.sort ?? defaultSortKey}
-        defaultDirection={controls?.direction}
+        defaultDirection={controls?.direction ?? defaultDirection}
         onSortChange={controls?.onSortChange}
       >
         <DataTableShell>

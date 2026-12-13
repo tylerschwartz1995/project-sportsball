@@ -3,6 +3,13 @@
 Primary navigation is Games, Standings, Teams, Players, and Search. Home redirects to Games. Light is the first-visit theme; saved dark
 preferences remain supported.
 
+Teams opens both statistics tabs in alphabetical order. Advanced Stats
+compares 5-on-5 play only, including when following older situation links.
+Standings and both Teams statistics views share team colour bars, crests,
+sticky names and sortable headers. Single-line data rows use a common height
+across the app. Longer content can wrap and grow. On phones, team names
+switch to abbreviations and wide tables scroll horizontally.
+
 Players opens on season leaders for points, goals, assists, shots on goal,
 hits and goalie wins. Each list shows five players at most. Tied totals
 share a rank, with the same tie breakers as Basic Stats at the cutoff.

@@ -53,7 +53,7 @@ main :is(.workspace-scroll-nav,.workspace-phase-filter) a:focus-visible { outlin
 .workspace-data-table-shell, .data-table-shell { border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface); box-shadow: none; overflow: hidden; }
 .workspace-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); color: var(--foreground-soft); font-variant-numeric: tabular-nums; }
 main .workspace-table thead th, .workspace-table thead .workspace-sortable-header, .workspace-table thead .workspace-sticky-entity { background: var(--surface-raised); color: var(--muted); border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 600; text-transform: none; letter-spacing: 0; }
-main .workspace-table tbody td { padding: 11px 16px; height: 46px; border: 0; border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 400; background: var(--surface); }
+main .workspace-table tbody td { padding: 8px 16px; height: var(--table-row-height); border: 0; border-bottom: 1px solid var(--border); font-size: 16px; font-weight: 400; background: var(--surface); }
 main .workspace-table tbody tr:last-child td { border-bottom: 0; }
 main .workspace-table tbody tr:hover td { background: var(--surface-subtle); }
 main .workspace-table tbody td:first-child { color: var(--foreground); font-weight: 600; }
@@ -67,7 +67,7 @@ main .workspace-table thead .workspace-sortable-header :is(button,a) { min-heigh
 .workspace-col-stat { width: 80px; }
 .workspace-col-number { width: 92px; }
 .workspace-col-percentage { width: 100px; }
-.reference-team-name { display: inline-flex; gap: 12px; align-items: center; }
+
 main .team-crest { border: 0; box-shadow: none; border-radius: 4px; }
 main .team-crest-tiny { width: 28px; height: 28px; }
 main .team-crest img { transform: none; }
@@ -168,12 +168,13 @@ main[class] select[size="1"]:not([multiple]) {
 }
 
 /* Keep numeric headings centered over their values; arrows do not shift labels. */
-main .workspace-table { --table-cell-inline: 16px; }
+main .workspace-table { --table-cell-inline: 16px; --table-row-height: 46px; }
 main .workspace-table :is(tbody,tfoot) :is(td,th),
 main .workspace-table thead th:not(.workspace-sortable-header) {
   padding-inline: var(--table-cell-inline);
 }
 main .workspace-table thead .workspace-sortable-header { padding-inline: 0; }
+main .workspace-table thead :is(button,a):focus-visible { outline-offset: -3px; }
 main .workspace-table thead .workspace-sortable-header :is(button,a) {
   padding-inline: var(--table-cell-inline);
 }
@@ -209,7 +210,6 @@ main .workspace-table .reference-player-identity a { font-size: 16px; font-weigh
 
 /* Basic and advanced tables use the same identity column and row treatment. */
 main .workspace-table :is(thead,tbody,tfoot) { font-family: inherit; }
-main .workspace-table tbody td { padding-block: 11px; }
 main .workspace-table :is(.workspace-sticky-entity,.workspace-sticky-team-cell) { box-shadow: none; }
 main .workspace-table tbody tr:hover :is(.workspace-sticky-entity,.workspace-sticky-team-cell) { background: var(--surface-subtle); }
 @media (max-width: 767px) {
@@ -405,40 +405,3 @@ main .reference-game-scoring .workspace-scoring-table thead th { padding: 12px 1
 .reference-game-lines { width: 100%; min-width: 0; table-layout: fixed; }
 .reference-game-lines th, .reference-game-lines td { padding-left: 6px; padding-right: 6px; }
 .reference-game-lines th:first-child, .reference-game-lines td:first-child { padding-left: 16px; }
-
-/* Keep the full team comparison visible without oversized column defaults. */
-main .reference-team-basic-table { width: 100%; min-width: 0; table-layout: fixed; }
-main .reference-team-basic-table .workspace-col-entity { width: 22%; }
-main .reference-team-basic-table .workspace-col-stat { width: 6%; }
-main .reference-team-basic-table tbody td,
-main .reference-team-basic-table thead th { font-size: 13px; white-space: nowrap; }
-main .reference-team-basic-table tbody td { padding: 10px 4px; text-align: center; }
-main .reference-team-basic-table tbody td:first-child { padding-left: 12px; text-align: left; }
-main .reference-team-basic-table thead .workspace-sortable-header :is(button,a) {
-  padding: 10px 3px; font-size: 13px; gap: 3px; min-width: 0;
-}
-main .reference-team-basic-table .reference-team-name { display: flex; gap: 7px; min-width: 0; }
-main .reference-team-basic-table .reference-team-name > span:last-child {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-main .reference-team-basic-table .team-crest { width: 22px; height: 22px; }
-@media (max-width: 1100px) {
-  main .reference-team-basic-table tbody td,
-  main .reference-team-basic-table thead th,
-  main .reference-team-basic-table thead .workspace-sortable-header :is(button,a) { font-size: 11px; }
-  main .reference-team-basic-table thead .workspace-sortable-header :is(button,a) { gap: 1px; padding-inline: 1px; }
-}
-
-/* Match the two Teams stats tabs without changing other tables. */
-main .reference-team-advanced-table tbody td,
-main .reference-team-advanced-table thead th,
-main .reference-team-advanced-table thead .workspace-sortable-header :is(button,a) {
-  font-size: 13px;
-}
-@media (max-width: 1100px) {
-  main .reference-team-advanced-table tbody td,
-  main .reference-team-advanced-table thead th,
-  main .reference-team-advanced-table thead .workspace-sortable-header :is(button,a) {
-    font-size: 11px;
-  }
-}

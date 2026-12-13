@@ -17,6 +17,7 @@
 @import "./mobile.css";
 @import "./reference.css";
 @import "./phone.css";
+@import "../components/ui/team-comparison.css";
 @import "../features/standings/styles.css";
 @import "../features/teams/styles.css";
 

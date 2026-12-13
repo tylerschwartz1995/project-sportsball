@@ -39,7 +39,7 @@ export function AnalyticsPageView({
                 type,
                 q: query || undefined,
                 position: position || undefined,
-                situation,
+                situation: type === "teams" ? undefined : situation,
                 minimum: type === "teams" ? undefined : minimumMinutes,
                 phase,
                 ...chartParams,
@@ -60,7 +60,6 @@ export function AnalyticsPageView({
                   params={{
                     season: selectedSeason.id,
                     type,
-                    situation,
                     ...chartParams,
                   }}
                 />
@@ -69,10 +68,14 @@ export function AnalyticsPageView({
 
             {hasCoverage ? (
               <>
-                {type !== "teams" && <p className="workspace-table-note">Regular season · Player stats are split by team.</p>}
-                <AnalyticsFilters seasonId={selectedSeason.id} type={type} situation={situation} minimumMinutes={minimumMinutes} phase={phase} query={query} position={position} chartParams={chartParams} />
+                {type !== "teams" && (
+                  <>
+                    <p className="workspace-table-note">Regular season · Player stats are split by team.</p>
+                    <AnalyticsFilters seasonId={selectedSeason.id} type={type} situation={situation} minimumMinutes={minimumMinutes} phase={phase} query={query} position={position} chartParams={chartParams} />
+                  </>
+                )}
                 <LeaderboardTable type={type} rows={rows} seasonId={selectedSeason.id} phase={phase} />
-                <AnalyticsGuide seasonId={selectedSeason.id} />
+                <AnalyticsGuide seasonId={selectedSeason.id} teams={type === "teams"} />
               </>
             ) : (
               <CoverageNotice />
