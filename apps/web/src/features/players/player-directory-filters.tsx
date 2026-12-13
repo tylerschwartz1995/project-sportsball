@@ -5,6 +5,7 @@ import {
   goalieSortOptions,
 } from "@/lib/player-sort-options";
 import { FilterForm } from "@/components/ui/filter-form";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import {
@@ -32,6 +33,7 @@ export function PlayerDirectoryFilters({
   sort,
   direction,
 }: PlayerDirectoryFiltersProps) {
+  const params = useSearchParams();
   const [draftCategory, setDraftCategory] = useState(category);
   const sortOptions =
     draftCategory === "goalies" ? goalieSortOptions : skaterSortOptions;
@@ -50,6 +52,10 @@ export function PlayerDirectoryFilters({
       <input type="hidden" name="season" value={seasonId} />
       <input type="hidden" name="phase" value={phase} />
 
+      {category === draftCategory && ["minimum", "situation"].map(key => {
+        const value = params.get(key);
+        return value ? <input key={key} type="hidden" name={key} value={value} /> : null;
+      })}
       <fieldset
         className={`workspace-player-filter-group is-primary${draftCategory === "skaters" ? " has-position" : ""}`}
       >
@@ -108,7 +114,7 @@ export function PlayerDirectoryFilters({
           </label>
           <label>
             Direction
-            <select name="dir" defaultValue={direction}>
+            <select name="dir" key={draftCategory} defaultValue={selectedSort === sort ? direction : "desc"}>
               <option value="desc">Descending</option>
               <option value="asc">Ascending</option>
             </select>

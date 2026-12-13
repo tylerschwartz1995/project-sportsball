@@ -105,6 +105,11 @@ for (const theme of ["dark", "light"]) {
     await expect(page.getByRole("combobox", { name: "Game Situation", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Charts", exact: true })).toHaveCount(0);
     await page.goto("/players?season=20252026");
+    await expect(page.getByRole("link", { name: "Leaders", exact: true })).toHaveAttribute("aria-current", "page");
+    const points = page.getByRole("region", { name: "Points", exact: true });
+    await expect(points.getByRole("link", { name: "Fixture Skater" })).toBeVisible();
+    await points.getByRole("link", { name: "View all points leaders" }).click();
+    await expect(page.getByRole("link", { name: "Basic Stats", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Fixture Skater", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Advanced Filters", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Table columns", exact: true })).toHaveCount(0);
@@ -121,7 +126,7 @@ for (const theme of ["dark", "light"]) {
     for (const link of await statTabs.all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    await page.getByRole("button", { name: "GP", exact: true }).click();
+    await page.getByRole("link", { name: "GP", exact: true }).click();
     await expect(page.getByRole("columnheader", { name: "GP", exact: true })).toHaveAttribute("aria-sort", /^(ascending|descending)$/);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -8,6 +8,7 @@ vi.mock("@/data/database", () => ({
 
 import {
   listGoalieDirectoryPage,
+  listPlayerLeaders,
   listPlayersBySeason,
   listSkaterDirectoryPage,
 } from "@/data/players";
@@ -15,6 +16,15 @@ import {
 describe("listPlayersBySeason", () => {
   beforeEach(() => {
     queryMock.mockReset();
+  });
+
+  it("keeps tied leaders in directory order and includes zero totals", async () => {
+    const tied = [42, 23].map(nhl_player_id => ({ metric: "hits", nhl_player_id, total: 0, place: 1 }));
+    queryMock.mockResolvedValueOnce(tied);
+    const groups = await listPlayerLeaders(20252026, 3);
+    expect(queryMock).toHaveBeenCalledWith(expect.any(String), [20252026, 3]);
+    expect(groups.map(group => group.key)).toEqual(["points", "goals", "assists", "shotsOnGoal", "hits", "wins"]);
+    expect(groups.find(group => group.key === "hits")?.players).toEqual(tied);
   });
 
   it("maps combined skater and goalie totals", async () => {
@@ -238,7 +248,7 @@ describe("listPlayersBySeason", () => {
 
     expect(result.currentPage).toBe(1);
     expect(queryMock.mock.calls[2]?.[0]).toContain(
-      "ORDER BY stats.save_percentage ASC NULLS FIRST",
+      "ORDER BY stats.save_percentage ASC NULLS LAST",
     );
     expect(queryMock.mock.calls[2]?.[0]).not.toContain("DROP TABLE");
     expect(queryMock.mock.calls[2]?.[1]).toEqual([20252026, 3, 50, 0]);

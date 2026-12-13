@@ -122,8 +122,7 @@ export type PlayerDirectoryPage<Player> = PageSlice<Player> & {
   locations: PlayerLocation[];
 };
 
-const skaterSelect = `
-  SELECT
+const skaterColumns = `
     player.nhl_id::integer AS nhl_player_id,
     player.display_name AS player_name,
     player.position,
@@ -175,8 +174,9 @@ const skaterSelect = `
     ON player.id = stats.player_id
 `;
 
-const goalieSelect = `
-  SELECT
+const skaterSelect = `SELECT ${skaterColumns}`;
+
+const goalieColumns = `
     player.nhl_id::integer AS nhl_player_id,
     player.display_name AS player_name,
     player.position,
@@ -226,6 +226,50 @@ const goalieSelect = `
   JOIN players AS player
     ON player.id = stats.player_id
 `;
+
+const goalieSelect = `SELECT ${goalieColumns}`;
+
+// Fixed SQL identifiers only. Each list uses the full directory's tie breakers.
+const leaderMetrics = [
+  ["points", "Points", "points"],
+  ["goals", "Goals", "goals"],
+  ["assists", "Assists", "assists"],
+  ["shotsOnGoal", "Shots on goal", "shots_on_goal"],
+  ["hits", "Hits", "hits"],
+  ["wins", "Goalie wins", "wins"],
+] as const;
+
+type LeaderRow = {
+  metric: string;
+  nhl_player_id: number;
+  player_name: string;
+  teams: TeamIdentity[];
+  total: number;
+  place: number;
+};
+
+export async function listPlayerLeaders(seasonId: number, gameType: number) {
+  const lists = leaderMetrics.map(([key, , column]) => {
+    const goalie = key === "wins";
+    const order = goalie ? goalieDirectoryOrder : skaterDirectoryOrder;
+    return `SELECT '${key}' AS metric, nhl_player_id, player_name, teams,
+                   ${column} AS total, rank() OVER (ORDER BY ${column} DESC)::int AS place,
+                   row_num
+            FROM (
+              SELECT row_number() OVER (ORDER BY ${order(key, "desc")}) AS row_num,
+                     ${goalie ? goalieColumns : skaterColumns}
+              WHERE stats.season_id = $1 AND stats.game_type = $2
+                AND stats.${column} IS NOT NULL
+              ORDER BY ${order(key, "desc")}
+              LIMIT 5
+            ) AS leaders`;
+  });
+  const rows = await query<LeaderRow>(lists.join(" UNION ALL ") + " ORDER BY metric, row_num", [seasonId, gameType]);
+  return leaderMetrics.map(([key, label]) => ({
+    key, label,
+    players: rows.filter(row => row.metric === key),
+  }));
+}
 
 export async function listPlayersBySeason(
   seasonId: number,
@@ -500,7 +544,7 @@ function goalieDirectoryOrder(sort: string, direction: "asc" | "desc"): string {
     name: ["player.display_name"],
   };
   if (sort === "savePercentage" || !(sort in columns)) {
-    return `stats.save_percentage ${order} NULLS ${order === "ASC" ? "FIRST" : "LAST"}, stats.games_played ${order}, player.display_name ${order === "ASC" ? "DESC" : "ASC"}, player.nhl_id ASC`;
+    return `stats.save_percentage ${order} NULLS LAST, stats.games_played ${order}, player.display_name ${order === "ASC" ? "DESC" : "ASC"}, player.nhl_id ASC`;
   }
   const clauses = columns[sort].map((column) => `${column} ${order} NULLS LAST`);
   clauses.push("player.display_name ASC", "player.nhl_id ASC");

@@ -18,6 +18,8 @@ export type AnalyticsPageProps = {
   searchParams: Promise<{
     season?: string | string[];
     type?: string | string[];
+    sort?: string | string[];
+    dir?: string | string[];
     situation?: string | string[];
     minimum?: string | string[];
     q?: string | string[];

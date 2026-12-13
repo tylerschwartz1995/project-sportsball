@@ -9,7 +9,7 @@ The current feature inventory is maintained in [App scope](app-simplification.md
 - `/standings`: official regular-season standings; League, Conference, and
   Division views show one selected group at a time.
 - `/teams/{id}`: Games, Players, Lines, Advanced Stats, with Games selected by default.
-- `/players`: paginated basic statistics with name, player-type, and position
+- `/players`: season leaders and paginated basic statistics with name, player-type, and position
   controls, plus Advanced Stats. Filters apply automatically.
 - `/players/{id}`: identity, compact biography, and a single season-history
   table with a phase switch and career-total footer.

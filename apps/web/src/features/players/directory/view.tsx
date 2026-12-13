@@ -1,3 +1,4 @@
+import { PlayerLeaders } from "./leaders";
 import { StatsTabs } from "@/components/ui/stats-tabs";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
@@ -20,6 +21,7 @@ import type { loadPlayersPage } from './loader';
 import { formatSavePercentage, formatSigned, goalieTableColumns, skaterTableColumns } from './logic';
 import { DirectoryEmptyState, NumericCell } from './sections';
 export function PlayersPageView({
+  leaders,
   selectedSeason,
   phase,
   seasons,
@@ -29,18 +31,17 @@ export function PlayersPageView({
   position,
   sort,
   direction,
-  filters,
   skaterPage,
   goaliePage,
 }: Awaited<ReturnType<typeof loadPlayersPage>>) {
   return (
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
+    <main className="player-directory mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active="players" />
 
       <section className="py-10">
         <WorkspacePageHeader
           eyebrow="Player statistics"
-          title="Player Stats"
+          title="Players"
           description=""
           action={
             <SeasonPicker
@@ -53,12 +54,15 @@ export function PlayersPageView({
 
         {selectedSeason ? (
           <>
-            <div className="reference-stats-context"><StatsTabs subject="players" seasonId={selectedSeason.id} phase={phase} type={category} />
+            <div className="reference-stats-context"><StatsTabs leaders={leaders !== null} subject="players" seasonId={selectedSeason.id} phase={phase} type={category} />
             <SeasonPhaseFilter
               active={phase}
               path="/players"
               params={{ ...contextParams, season: selectedSeason.id }}
             /></div>
+            {leaders ? (
+              <PlayerLeaders groups={leaders} seasonId={selectedSeason.id} phase={phase} />
+            ) : <>
             <PlayerDirectoryFilters
               key={JSON.stringify([selectedSeason.id, contextParams])}
               seasonId={selectedSeason.id}
@@ -77,6 +81,8 @@ export function PlayersPageView({
                   {skaterPage.items.length > 0 ? (
                     <><div className="workspace-data-table-shell min-w-0">
                         <SortableTable
+                          urlBacked
+                          directionParam="dir"
                           defaultSortKey={sort}
                           defaultDirection={direction}
                         >
@@ -122,7 +128,7 @@ export function PlayersPageView({
                                     <NumericCell value={player.gamesPlayed} />
                                     <NumericCell value={player.goals} />
                                     <NumericCell value={player.assists} />
-                                    <NumericCell value={player.points} highlight />
+                                    <NumericCell value={player.points} />
                                     <NumericCell value={formatSigned(player.plusMinus)} />
                                     <NumericCell value={player.shotsOnGoal} />
                                     <NumericCell value={player.powerPlayPoints ?? "—"} />
@@ -147,7 +153,7 @@ export function PlayersPageView({
                           sort,
                           dir: direction,
                           phase,
-                          ...filters,
+                          view: "basic",
                         }}
                         scrollTarget="player-results"
                       />
@@ -171,6 +177,8 @@ export function PlayersPageView({
                   {goaliePage.items.length > 0 ? (
                     <><div className="workspace-data-table-shell min-w-0">
                         <SortableTable
+                          urlBacked
+                          directionParam="dir"
                           defaultSortKey={sort}
                           defaultDirection={direction}
                         >
@@ -238,7 +246,7 @@ export function PlayersPageView({
                           sort,
                           dir: direction,
                           phase,
-                          ...filters,
+                          view: "basic",
                         }}
                         scrollTarget="player-results"
                       />
@@ -258,6 +266,7 @@ export function PlayersPageView({
                 </>
               )}
             </div>
+            </>}
           </>
         ) : (
           <div className="mt-10 rounded-2xl border border-[color-mix(in_srgb,var(--warning)_42%,var(--border))] bg-[var(--warning-soft)] p-6 text-[var(--warning)]">

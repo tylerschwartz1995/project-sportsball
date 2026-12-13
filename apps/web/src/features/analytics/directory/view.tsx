@@ -29,7 +29,7 @@ export function AnalyticsPageView({
       <section className={type === "teams" ? "teams-directory py-8 sm:py-10" : "py-10"}>
         <WorkspacePageHeader
           eyebrow=""
-          title={type === "teams" ? "Teams" : "Player Stats"}
+          title={type === "teams" ? "Teams" : "Players"}
           description=""
           action={
             <SeasonPicker
@@ -69,7 +69,8 @@ export function AnalyticsPageView({
 
             {hasCoverage ? (
               <>
-                <AnalyticsFilters seasonId={selectedSeason.id} type={type} situation={situation} minimumMinutes={minimumMinutes} phase={phase} query={query} position={position} chartParams={{}} />
+                {type !== "teams" && <p className="workspace-table-note">Regular season · Player stats are split by team.</p>}
+                <AnalyticsFilters seasonId={selectedSeason.id} type={type} situation={situation} minimumMinutes={minimumMinutes} phase={phase} query={query} position={position} chartParams={chartParams} />
                 <LeaderboardTable type={type} rows={rows} seasonId={selectedSeason.id} phase={phase} />
                 <AnalyticsGuide seasonId={selectedSeason.id} />
               </>

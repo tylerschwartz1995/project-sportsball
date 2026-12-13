@@ -3,8 +3,15 @@
 Primary navigation is Games, Standings, Teams, Players, and Search. Home redirects to Games. Light is the first-visit theme; saved dark
 preferences remain supported.
 
-The basic goalie directory orders columns as Goalie, GP, W, L, OTL,
-SV%, GAA, and SO. GAA uses goals against × 3600 / actual ice-time seconds;
+Players opens on season leaders for points, goals, assists, shots on goal,
+hits and goalie wins. Each list shows five players at most. Tied totals
+share a rank, with the same tie breakers as Basic Stats at the cutoff.
+View all opens the corresponding sortable directory. Basic sorts apply to
+all matching players before pagination. Advanced player comparisons are
+regular-season only and retain the existing 200-row sample limit.
+
+The basic goalie directory orders columns as Goalie, GP, SV%, GAA,
+W, L, OTL, and SO. GAA uses goals against × 3600 / actual ice-time seconds;
 SO sums official team splits only when all splits report the value.
 
 Goalie views display games played (GP) without a separate games-started (GS) column.
