@@ -1,7 +1,8 @@
 import { withReadContext } from "@/data/read-context";
+import { parseSeasonId } from "@/contracts/season";
 import { parseNhlId } from "@/contracts/entity";
 import {
-  parseSeasonPhase
+  gameTypeForPhase, parseSeasonPhase
 } from "@/contracts/season-phase";
 import { getPlayerCareerAdvanced } from "@/data/player-career";
 import { getPlayerCareer } from "@/data/performance-cache";
@@ -80,15 +81,23 @@ async function loadPlayerPageData({
       goalsAgainstAverage: basic.timeOnIceSeconds > 0 ? basic.goalsAgainst * 3600 / basic.timeOnIceSeconds : null,
     } : {};
     const advanced = row.gameType === 2 ? careerAdvanced.find(s => s.seasonId === row.seasonId && s.kind === row.kind) : undefined;
-    return { ...extra, ...row, hits: basic?.kind === "skater" ? basic.hits : null, ...advanced };
+    const codes = row.teams?.split(/[,/]/).map(code => code.trim()).filter(Boolean) ?? [];
+    const clubs = [...(basic?.teams ?? [])].sort((a, b) => codes.indexOf(a.abbreviation) - codes.indexOf(b.abbreviation));
+    return { ...extra, ...row, ...advanced, clubs, codes: codes.length ? codes : clubs.map(team => team.abbreviation) };
   });
-  const latestSkater = [...detail.skaterSeasons].sort((a, b) => b.seasonId - a.seasonId || a.gameType - b.gameType)[0];
-  const latestGoalie = [...detail.goalieSeasons].sort((a, b) => b.seasonId - a.seasonId || a.gameType - b.gameType)[0];
+  const phase = parseSeasonPhase(firstValue(pageParams.phase));
+  const season = parseSeasonId(firstValue(pageParams.season)) ?? undefined;
+  const rows = career.filter(row => row.gameType === gameTypeForPhase(phase));
+  // Search can open a retired player from a much newer season.
+  const selected = career.some(row => row.seasonId === season)
+    ? rows.find(row => row.seasonId === season)
+    : rows[0];
   return {
-    phase: parseSeasonPhase(firstValue(pageParams.phase)),
-    selectedTeams: latestSkater?.teams ?? latestGoalie?.teams ?? [],
+    phase,
+    season,
+    selected,
     profile: detail.profile,
-    career,
+    career: rows,
   } as const;
 }
 

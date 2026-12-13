@@ -23,10 +23,17 @@ SO sums official team splits only when all splits report the value.
 
 Goalie views display games played (GP) without a separate games-started (GS) column.
 
-Player profiles now open a single season-history table with the newest season
-first and a regular-season/playoff switch. The header contains identity and
-a single-line biography. There are no separate profile stats tabs, season
-picker, summary cards, or season/game-log links. Skater rows combine basic
+Player profiles show the season beside the team. Birth, draft, handedness and
+size appear in two rows beside the name on desktop and stack below it on phones.
+Missing biography fields are omitted.
+The phase switch sits beside Career Stats. Statistics appear only in the table. The newest available season is used for a
+direct visit or a season outside the career. If only the other phase has
+records that year, the header states the gap. Team links use the season and
+phase of each row. Unresolved historical codes remain text.
+
+One sortable career table opens newest first. Columns with no recorded values
+in that phase are hidden. A missing value in a populated column displays a
+dash. Skater rows combine basic
 production with 5-on-5 P/60, ixG/60, and xG%; goalie rows add all-situations
 GSAx/60 and xGA/60. Advanced data is regular-season only, with unavailable
 values shown as dashes. Multi-team rates are computed from summed counts

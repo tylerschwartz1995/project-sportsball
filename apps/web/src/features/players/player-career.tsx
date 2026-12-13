@@ -1,3 +1,6 @@
+import Link from "@/components/ui/exploration-link";
+import type { TeamIdentity } from "@/contracts/team";
+import { Fragment } from "react";
 import { TableScroll } from "@/components/ui/table-scroll";
 import type { CareerSeason } from "@/data/player-career";
 import { SortableHeader } from "@/components/ui/sortable-header";
@@ -59,27 +62,44 @@ function careerTotal(rows: CareerSeason[], key: keyof CareerSeason): number | nu
   }
   return sum(key);
 }
-export function PlayerCareer({ rows, phase }: { rows: CareerSeason[]; phase: string }) {
-  const filtered = rows.filter(row => row.gameType === (phase === "playoffs" ? 3 : 2));
-  if (!filtered.length) return <p className="workspace-empty-state mt-8">No {phase === "playoffs" ? "playoff" : "regular-season"} statistics available.</p>;
-  const columns = filtered[0].kind === "goalie" ? goalieColumns : skaterColumns;
-  return <section className="mt-6 min-w-0" aria-label="Player season history">
+export type ProfileSeason = CareerSeason & { clubs: TeamIdentity[]; codes: string[] };
+
+export function SeasonTeams({ row, full = false }: { row: ProfileSeason; full?: boolean }) {
+  const teams = row.codes;
+  if (!teams.length) return full ? null : "—";
+  return <span className="career-clubs">{teams.map((code, index) => {
+    const club = row.clubs.find(team => team.abbreviation === code);
+    return <Fragment key={code}>
+      {index > 0 && <span aria-hidden="true"> / </span>}
+      {club ? <Link href={`/teams/${club.nhlTeamId}?season=${row.seasonId}&phase=${row.gameType === 3 ? "playoffs" : "regular"}`}
+        title={club.name}>{full ? club.name : code}</Link> : code}
+    </Fragment>;
+  })}</span>;
+}
+
+export function PlayerCareer({ rows, phase, selectedSeason }: {
+  rows: ProfileSeason[]; phase: string; selectedSeason?: number;
+}) {
+  if (!rows.length) return <p className="workspace-empty-state mt-8">No {phase === "playoffs" ? "playoff" : "regular-season"} statistics available.</p>;
+  const columns = (rows[0].kind === "goalie" ? goalieColumns : skaterColumns)
+    .filter(column => rows.some(row => valueFor(row, column) !== null));
+  return <section className="mt-4 min-w-0" aria-label="Player season history">
     <div className="data-table-shell"><SortableTable defaultSortKey="season" defaultDirection="desc">
-      <TableScroll className="workspace-table-scroll"><table className={`workspace-table workspace-table-dense reference-player-career ${filtered[0].kind === "goalie" ? "is-goalie" : "is-skater"}`}>
+      <TableScroll className="workspace-table-scroll"><table className={`workspace-table workspace-table-dense reference-player-career ${rows[0].kind === "goalie" ? "is-goalie" : "is-skater"}`}>
         <thead><tr>
           <SortableHeader label="Season" sortKey="season" align="left" sticky />
           <SortableHeader label="Team" sortKey="team" align="left" defaultDirection="asc" />
-          {columns.map(column => <SortableHeader key={column.key} label={column.label} sortKey={column.key} nowrap description={column.description} />)}
+          {columns.map(column => <SortableHeader key={column.key} label={column.label} sortKey={column.key} nowrap metricGroup={column.advanced ? "career-advanced" : undefined} description={column.description} />)}
         </tr></thead>
-        <tbody>{filtered.map(row => <tr key={`${row.kind}-${row.seasonId}`}>
+        <tbody>{rows.map(row => <tr key={`${row.kind}-${row.seasonId}`} data-selected={row.seasonId === selectedSeason || undefined}>
           <td className="workspace-sticky-entity whitespace-nowrap" data-sort-value={row.seasonId}>{Math.floor(row.seasonId / 10000)}–{String(row.seasonId % 10000).slice(-2)}</td>
-          <td className="text-left whitespace-nowrap">{row.teams?.replaceAll(",", " / ") || "—"}</td>
+          <td className="text-left whitespace-nowrap"><SeasonTeams row={row} /></td>
           {columns.map(column => { const value = valueFor(row, column); return <td key={column.key} className={`text-center tabular-nums ${column.advanced ? "reference-career-advanced" : ""}`} data-sort-value={value ?? ""}>{format(value, column)}</td>; })}
         </tr>)}</tbody>
         <tfoot><tr>
           <th scope="row" className="text-left reference-career-total-label" title="Totals for the selected phase. A dash means complete career data is unavailable.">Career Total</th>
           <td aria-label="All teams" />
-          {columns.map(column => <td key={column.key} className={`text-center tabular-nums ${column.advanced ? "reference-career-advanced" : ""}`}>{format(careerTotal(filtered, column.key), column)}</td>)}
+          {columns.map(column => <td key={column.key} className={`text-center tabular-nums ${column.advanced ? "reference-career-advanced" : ""}`}>{format(careerTotal(rows, column.key), column)}</td>)}
         </tr></tfoot>
       </table></TableScroll>
     </SortableTable></div>

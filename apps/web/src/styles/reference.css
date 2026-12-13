@@ -308,20 +308,13 @@ main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(24):is([ar
   vertical-align: middle;
 }
 
-.reference-player-profile-heading { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
-.modern-player-identity .reference-player-profile-position { font-family: inherit; font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
 
-.reference-player-bio { display: flex; align-items: center; gap: 12px; margin-top: 14px; max-width: 100%; overflow-x: auto; white-space: nowrap; font-size: 14px; line-height: 1.6; color: var(--foreground-soft); padding-bottom: 4px; }
-.reference-player-bio > span { flex-shrink: 0; }
-.reference-player-bio > span + span { border-left: 1px solid var(--border); padding-left: 12px; }
-.reference-bio-label { color: var(--muted); margin-right: 4px; }
 
 .reference-player-career { min-width: 1180px; table-layout: auto; }
 .reference-player-career.is-goalie { min-width: 1000px; }
 main .reference-player-career :is(th,td) { white-space: nowrap; }
 main .reference-player-career td.reference-career-advanced,
-main .reference-player-career.is-skater thead th:nth-last-child(3),
-main .reference-player-career.is-goalie thead th:nth-last-child(2) { border-left: 1px solid var(--border); }
+main .reference-player-career th[data-column-group="career-advanced"] { border-left: 1px solid var(--border); }
 
 main .reference-player-career tfoot :is(th, td) { padding: 14px 16px; font-size: 16px; font-weight: 600; background: var(--surface-raised); border-top: 2px solid var(--border); white-space: nowrap; }
 

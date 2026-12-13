@@ -1,0 +1,79 @@
+.player-profile .profile-heading { margin: 20px 0 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.profile-name { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; row-gap: 4px; }
+.profile-name .team-logo-stack { grid-row: 1 / 3; }
+.profile-name h1 { font-size: clamp(32px, 4vw, 46px); font-weight: 750; line-height: 1.08; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.profile-name:not(:has(.team-logo-stack)) { grid-template-columns: minmax(0, 1fr); }
+.profile-season { display: flex; align-items: baseline; flex-wrap: wrap; color: var(--foreground-soft); font-size: 16px; }
+.profile-season > span + span::before { content: "·"; margin-inline: 8px; color: var(--muted); }
+.profile-heading[data-team-code] .profile-name { border-left: 4px solid var(--team-accent, var(--accent)); padding-left: 14px; }
+.profile-bio {
+  display: grid;
+  gap: 5px 8px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.profile-bio > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
+.profile-bio dt { color: var(--muted); font-size: 13px; font-weight: 550; }
+.profile-bio dd { color: var(--foreground-soft); margin: 0; overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .player-profile .profile-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+    gap: 0 24px;
+  }
+  .profile-heading > p { grid-column: 1 / -1; }
+  .profile-bio {
+    margin: 0;
+    grid-template-columns: max-content minmax(0, auto);
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    gap: 10px;
+    padding-left: 24px;
+    border-left: 1px solid var(--border);
+  }
+  .profile-bio:has(> :nth-child(3)) {
+    grid-template-columns: max-content minmax(0, auto) max-content max-content;
+  }
+  .profile-bio > div { grid-column: span 2; }
+  .profile-bio > div:nth-child(n+3) dt { margin-left: 16px; }
+}
+.career-toolbar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.career-toolbar h2 { font-size: 23px; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; }
+.player-profile .career-toolbar .workspace-phase-filter { margin: 0; }
+.player-profile .career-toolbar + section { margin-top: 12px; }
+.player-profile .career-clubs a { color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; min-height: 26px; }
+.career-clubs a:hover { text-decoration: underline; }
+.player-profile .reference-player-career { min-width: 100%; width: 100%; }
+.player-profile .reference-player-career tbody tr[data-selected] td:first-child { box-shadow: inset 3px 0 var(--accent); }
+.player-profile .reference-player-career tfoot :is(th,td) { padding-inline: 8px; text-align: center; font-size: inherit; }
+.player-profile .reference-player-career tfoot th:first-child { text-align: left; }
+@media (max-width: 767px) {
+  .player-profile .profile-heading { margin: 12px 0; padding-bottom: 14px; }
+  .profile-name { column-gap: 10px; }
+  .profile-name h1 { font-size: clamp(27px, 8vw, 34px); }
+  .profile-name .team-crest-profile { width: 50px; height: 50px; }
+  .profile-name[data-multiple] .team-logo-stack { grid-row: 1; }
+  .profile-name[data-multiple] .profile-season { grid-column: 1 / -1; }
+  .profile-heading[data-team-code] .profile-name { padding-left: 9px; }
+  .profile-season { font-size: 14px; }
+  .profile-season .career-clubs { flex-basis: 100%; }
+  .profile-season .career-clubs::before { display: none; }
+  .profile-bio { gap: 4px 12px; font-size: 13px; margin-top: 12px; }
+  .career-toolbar { justify-content: space-between; gap: 6px; }
+  .career-toolbar h2 { font-size: 18px; }
+  .player-profile .career-toolbar .workspace-phase-filter a { padding-inline: 9px; font-size: 13px; min-height: 44px; }
+  .player-profile .career-toolbar + section { margin-top: 8px; }
+  main.player-profile .responsive-table-scroll .reference-player-career tr > :first-child {
+    width: 84px; min-width: 84px; max-width: 84px; padding-inline: 5px;
+  }
+  main.player-profile .responsive-table-scroll .reference-player-career tbody td:first-child { white-space: nowrap; }
+  main.player-profile .responsive-table-scroll .reference-player-career tfoot th:first-child { white-space: normal; }
+  .player-profile .profile-name .team-logo-stack .team-crest-compact { width: 32px; height: 32px; }
+}
+@media (max-width: 359px) {
+  .career-toolbar h2 { font-size: 16px; }
+  .player-profile .career-toolbar .workspace-phase-filter a { padding-inline: 6px; font-size: 12px; }
+}
