@@ -88,3 +88,21 @@ that owns them. Discuss changes to agreed scope with Tyler before moving on.
 
 Preserve existing analytics and distinguish regular-season and playoff data.
 No favourites unless the product direction changes.
+
+## Phase 9.5 · Palette review
+
+The second local comparison explored Midnight, Carbon and Ice. The selected Hybrid keeps the original background, text palette and navigation in both modes. Shared tables use a quieter active column, a header underline and softer row dividers. The first-round gallery below uses the running app for Current, so regenerating it now includes the selected table styling.
+
+Run the redesign with populated 2024–25 and 2025–26 data and local access to the app. With web dependencies and Playwright Chromium installed, run these commands from the repository root.
+
+```sh
+REVIEW_URL=http://127.0.0.1:3195 node docs/redesign/palettes/capture.cjs
+node docs/redesign/palettes/contrast.cjs
+python3 -m http.server 3193 --bind 127.0.0.1 --directory docs/redesign
+```
+
+Open [the comparison](http://127.0.0.1:3193/palettes/). Captures stay local. Use either dropdown to compare Current, Graphite, Spruce and Ink. Select an image for full size. The URL preserves the comparison.
+
+Start with dark Standings to check the focused theme button, hovered second row, team colours and selected column. Check the date controls in Games, muted text on Players and Player profile, then lines and markers in Game Flow and Shot Map. Repeat in light mode and at phone width.
+
+The contrast script checks 27 token pairs per mode against 4.5 for text and 3 for control borders and chart graphics. It reports baseline misses separately. All three candidates passed these sampled pairs. Current control borders fell below 3 on four light surfaces and the raised dark surface. Blended colours, team marks and rink overlays still need visual review. The gallery leaves application defaults unchanged.

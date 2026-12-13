@@ -268,7 +268,11 @@ test("standings sort indicators, focus rings and highlights stay within their co
     const column = name === "Team" ? 2 : 5;
     const highlight = await page.locator(`tbody tr:first-child td:nth-child(${column})`)
       .evaluate(cell => getComputedStyle(cell).backgroundColor);
-    await expect(header).toHaveCSS("background-color", highlight);
+    const adjacent = page.locator(`tbody tr:first-child td:nth-child(${column + 1})`);
+    await expect(adjacent).not.toHaveCSS("background-color", highlight);
+    await expect(header).toHaveCSS("border-bottom-color", await header.evaluate(el => getComputedStyle(el).color));
+    await expect(header).toHaveCSS("background-color", await page.locator("thead th").first()
+      .evaluate(el => getComputedStyle(el).backgroundColor));
     const clipped = await page.locator("thead th").evaluateAll(headers =>
       headers.filter(cell => {
         const icon = cell.querySelector("svg")!.getBoundingClientRect();

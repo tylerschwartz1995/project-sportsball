@@ -23,8 +23,8 @@ main .responsive-table-scroll .team-comparison thead .workspace-sticky-entity {
   background: var(--surface-raised);
   z-index: 3;
 }
-main .responsive-table-scroll .team-comparison thead th[aria-sort]:not([aria-sort=none]) {
-  background: var(--selection);
+main .responsive-table-scroll .team-comparison thead .workspace-sticky-entity:is([aria-sort=ascending],[aria-sort=descending]) {
+  box-shadow: 1px 0 0 var(--border), inset 0 -1px var(--accent);
 }
 main .responsive-table-scroll .team-comparison thead .workspace-sortable-header :is(button,a) {
   display: flex;

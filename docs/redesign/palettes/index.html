@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sportsball · Palette review</title>
+<style>
+  * {box-sizing:border-box}
+  body {color-scheme:dark; background:#101113; color:#f5f5f6; margin:0 auto; max-width:1800px; padding:clamp(14px,2vw,32px); font:15px/1.45 system-ui,sans-serif}
+  header,section,article div,dialog div {display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+  header {border-bottom:1px solid #36373c; padding-bottom:18px}
+  h1 {margin:0 auto 0 0; font-size:clamp(22px,2.2vw,32px); letter-spacing:-.04em}
+  small {font-size:12px; letter-spacing:.12em; color:#b9bbc2; text-transform:uppercase}
+  button,select {font:inherit; font-weight:600; color:inherit; cursor:pointer; background:#222328; border:1px solid #404147; border-radius:8px; min-height:42px; padding:7px 12px}
+  button:hover,select:hover {border-color:#eee}
+  :focus-visible {outline:3px solid #93ceff; outline-offset:2px}
+  button[aria-pressed=true] {background:#fafafa; color:#151619}
+  section {margin:16px 0; gap:6px}
+  header section {margin:0}
+  main {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px}
+  main.phone {max-width:798px; margin:auto}
+  article div {margin:0 0 10px; color:#c5c6cc}
+  select {color:#fff}
+  .preview {cursor:zoom-in; width:100%; padding:0; overflow:hidden; display:block}
+  img {display:block; width:100%}
+  p {color:#b9bbc2}
+  dialog {padding:12px; border:1px solid #555; border-radius:12px; background:#17181a; max-width:98vw; max-height:98dvh}
+  dialog div {justify-content:space-between; margin-bottom:10px}
+  dialog::backdrop {background:#000c}
+  .zoom {display:block; overflow:auto; max-height:calc(98dvh - 90px); margin:0}
+  dialog img {width:auto; max-width:none}
+  @media(max-width:740px) {
+    main {grid-template-columns:1fr}
+    article {max-width:100%}
+    .phone article {width:min(390px,100%); margin:auto}
+    header>div {width:100%}
+    button,select {font-size:14px; padding:7px 9px}
+    article div {font-size:13px}
+  }
+</style>
+<header>
+  <div style="margin-right:auto"><small>Sportsball · Phase 9.5</small><h1>Compare palettes</h1></div>
+  <section aria-label="Appearance" id="mode"></section>
+  <section aria-label="Viewport" id="device"></section>
+</header>
+<section aria-label="Screen" id="screen"></section>
+<main></main>
+<p>Choose a palette above each capture. Select an image to enlarge it.</p>
+<dialog aria-label="Enlarged preview">
+  <div><strong></strong><button type="button" autofocus>Close</button></div>
+  <div class="zoom" tabindex="0" role="region" aria-label="Full size capture"><img alt=""></div>
+</dialog>
+<script src="palettes.js"></script>
+<script src="review.js"></script>
+</html>
