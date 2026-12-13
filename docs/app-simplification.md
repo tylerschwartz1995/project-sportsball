@@ -23,7 +23,9 @@ SO sums official team splits only when all splits report the value.
 
 Goalie views display games played (GP) without a separate games-started (GS) column.
 
-Player profiles show the season beside the team, with position and biography.
+Player profiles show the season beside the team. Birth, draft, handedness and
+size appear in two rows beside the name on desktop and stack below it on phones.
+Missing biography fields are omitted.
 The phase switch sits beside Career Stats. Statistics appear only in the table. The newest available season is used for a
 direct visit or a season outside the career. If only the other phase has
 records that year, the header states the gap. Team links use the season and

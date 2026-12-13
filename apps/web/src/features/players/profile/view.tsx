@@ -11,6 +11,16 @@ import { formatBirthDetails, formatDraft, formatHandedness, formatHeight } from 
 
 export function PlayerPageView({ phase, season, selected, profile, career }: Awaited<ReturnType<typeof loadPlayerPage>>) {
   const teams = selected?.clubs ?? [];
+  const size = [
+    profile.heightInInches ? formatHeight(profile.heightInInches) : null,
+    profile.weightInPounds ? `${profile.weightInPounds} lb` : null,
+  ].filter(Boolean).join(" · ");
+  const bio = [
+    { label: "Born", value: profile.birthDate || profile.birthPlace ? formatBirthDetails(profile.birthDate, profile.birthPlace) : null },
+    { label: "Draft", value: profile.draftYear ? formatDraft(profile) : null },
+    { label: profile.position === "G" ? "Catches" : "Shoots", value: profile.shootsCatches && formatHandedness(profile.shootsCatches) },
+    { label: "Size", value: size },
+  ].filter(field => field.value);
   return <main className="player-profile mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
     <SiteHeader active="players" />
     <section className="py-8">
@@ -27,12 +37,11 @@ export function PlayerPageView({ phase, season, selected, profile, career }: Awa
             </>}
           </div>
         </div>
-        <div className="profile-bio">
-          {(profile.birthDate || profile.birthPlace) && <span>Born {formatBirthDetails(profile.birthDate, profile.birthPlace)}</span>}
-          {(profile.heightInInches || profile.weightInPounds) ? <span>{[profile.heightInInches ? formatHeight(profile.heightInInches) : null, profile.weightInPounds ? `${profile.weightInPounds} lb` : null].filter(Boolean).join(" · ")}</span> : null}
-          {profile.shootsCatches && <span>{profile.position === "G" ? "Catches" : "Shoots"} {formatHandedness(profile.shootsCatches)}</span>}
-          {profile.draftYear && <span>Draft {formatDraft(profile)}</span>}
-        </div>
+        {bio.length > 0 && <dl className="profile-bio" aria-label="Player biography">
+          {bio.map(({ label, value }) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>}
         {!selected && season && career.length > 0 ? (
           <p className="mt-3 text-sm text-[var(--muted)]">
             No {phase === "playoffs" ? "playoff" : "regular-season"} statistics for {formatSeasonLabel(Math.floor(season / 10000), season % 10000)}.
