@@ -1,6 +1,5 @@
 "use client";
 import { prepareScrollNavigation } from "@/components/shell/scroll-navigation";
-import { MetricView, detailSorts, useDetailedMetrics } from "../metric-view";
 import { useSearchParams } from "next/navigation";
 import type { ComponentProps } from "react";
 import { LeaderboardTable } from "./sections/table";
@@ -11,17 +10,15 @@ export function PagedLeaderboard(
   props: ComponentProps<typeof LeaderboardTable>,
 ) {
   const params = useSearchParams();
-  const detailed = useDetailedMetrics();
-  const requested = params.get("tableSort");
-  const requestedSort = !detailed && detailSorts.has(requested ?? "") ? null : requested;
-  const skaterSortKeys = ["player", "games", "iceTime", "pointsPer60", "individualXGoalsPer60", "corsiPercentage", "onIceXGoalsForPer60", "onIceXGoalsAgainstPer60", "xgPercentage", "hdXgPercentage", "hitsPer60"];
-  const goalieSortKeys = ["goalie", "games", "iceTime", "goalsSavedPer60", "goalieXGoalsAgainstPer60", "highDangerGoalsSaved", "mediumDangerGoalsSaved", "lowDangerGoalsSaved", "reboundsPer60"];
+  const requestedSort = params.get("tableSort");
+  const skaterSortKeys = ["player", "games", "iceTime", "pointsPer60", "individualXGoalsPer60", "corsiPercentage", "xgPercentage", "hdXgPercentage", "hitsPer60"];
+  const goalieSortKeys = ["goalie", "games", "iceTime", "goalsSavedPer60", "goalieXGoalsAgainstPer60", "reboundsPer60"];
   const sort = props.type === "skaters"
     ? requestedSort && skaterSortKeys.includes(requestedSort) ? requestedSort : "pointsPer60"
     : props.type === "goalies"
       ? requestedSort && goalieSortKeys.includes(requestedSort) ? requestedSort : "goalsSavedPer60"
       : requestedSort ?? "xgPercentage";
-  const direction = params.get("tableDirection") === "asc" ? "asc" : "desc";
+  const direction = sort === requestedSort && params.get("tableDirection") === "asc" ? "asc" : "desc";
   if (props.type === "teams") return <LeaderboardTable {...props} />;
   const sorted = sortAdvancedRows<(typeof props.rows)[number]>(
     props.rows,
@@ -53,7 +50,6 @@ export function PagedLeaderboard(
       }}
     >
       <div id="advanced-results" tabIndex={-1}>
-        <MetricView />
         <LeaderboardTable
           {...props}
           rows={sorted.slice((page - 1) * 50, page * 50) as typeof props.rows}

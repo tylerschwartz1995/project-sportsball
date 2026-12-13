@@ -1,4 +1,3 @@
-import { useDetailedMetrics } from "../../metric-view";
 import { goalieGoalsSavedPer60 } from "@/lib/advanced-table";
 import { SortableHeader } from "@/components/ui/sortable-header";
 import type {
@@ -16,7 +15,6 @@ export function SkaterLeaderboard({
   rows: AdvancedSkaterLeaderboardRow[];
   seasonId: number;
 }) {
-  const detailed = useDetailedMetrics();
   return (
     <LeaderboardFrame
       count={rows.length}
@@ -28,7 +26,7 @@ export function SkaterLeaderboard({
           <col className="workspace-col-entity" />
           <col className="workspace-col-number" />
           <col className="workspace-col-time" />
-          <col className="workspace-col-number" span={detailed ? 8 : 6} />
+          <col className="workspace-col-number" span={6} />
         </colgroup>
         <thead>
           <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
@@ -41,10 +39,6 @@ export function SkaterLeaderboard({
             <SortableHeader label="CF%" sortKey="corsiPercentage" description="Team shot-attempt share while this player is on the ice in the selected situation." />
             <SortableHeader label="HD xG%" sortKey="hdXgPercentage" nowrap description="Team share of high-danger expected goals while this player is on the ice in the selected situation." />
             <SortableHeader label="Hits/60" sortKey="hitsPer60" nowrap />
-            {detailed && <>
-              <SortableHeader label="xGF/60" sortKey="onIceXGoalsForPer60" nowrap description="Team expected goals created per 60 minutes while this player is on the ice in the selected situation." />
-              <SortableHeader label="xGA/60" sortKey="onIceXGoalsAgainstPer60" nowrap defaultDirection="asc" description="Team expected goals allowed per 60 minutes while this player is on the ice in the selected situation." />
-            </>}
           </tr>
         </thead>
         <tbody>
@@ -68,10 +62,6 @@ export function SkaterLeaderboard({
               <ValueCell value={formatPercentage(row.onIceCorsiPercentage)} />
               <ValueCell value={formatPercentage(row.onIceHighDangerExpectedGoalsPercentage ?? null)} />
               <ValueCell value={formatDecimal(row.hitsPer60 ?? null)} />
-              {detailed && <>
-                <ValueCell value={formatDecimal(row.onIceExpectedGoalsForPer60 ?? null)} />
-                <ValueCell value={formatDecimal(row.onIceExpectedGoalsAgainstPer60 ?? null)} />
-              </>}
             </tr>
           ))}
         </tbody>
@@ -87,7 +77,6 @@ export function GoalieLeaderboard({
   rows: AdvancedGoalieLeaderboardRow[];
   seasonId: number;
 }) {
-  const detailed = useDetailedMetrics();
   return (
     <LeaderboardFrame
       count={rows.length}
@@ -99,7 +88,7 @@ export function GoalieLeaderboard({
           <col className="workspace-col-entity" />
           <col className="workspace-col-number" />
           <col className="workspace-col-time" />
-          <col className="workspace-col-number" span={detailed ? 6 : 3} />
+          <col className="workspace-col-number" span={3} />
         </colgroup>
         <thead>
           <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
@@ -109,11 +98,6 @@ export function GoalieLeaderboard({
             <SortableHeader label="GSAx/60" sortKey="goalsSavedPer60" nowrap description="Expected goals against minus goals allowed, per 60 minutes in the selected situation. Higher is better." />
             <SortableHeader label="xGA/60" sortKey="goalieXGoalsAgainstPer60" nowrap description="Expected goals faced per 60 minutes in the selected situation; measures workload and chance quality." />
             <SortableHeader label="Rebounds/60" sortKey="reboundsPer60" nowrap defaultDirection="asc" description="Rebounds allowed per 60 minutes in the selected situation. This depends on workload as well as rebound control." />
-            {detailed && <>
-              <SortableHeader label="HD GSAx" sortKey="highDangerGoalsSaved" nowrap description="High-danger expected goals against minus high-danger goals allowed in the selected situation. Season total; higher is better." />
-              <SortableHeader label="MD GSAx" sortKey="mediumDangerGoalsSaved" nowrap description="Medium-danger expected goals against minus medium-danger goals allowed in the selected situation. Season total; higher is better." />
-              <SortableHeader label="LD GSAx" sortKey="lowDangerGoalsSaved" nowrap description="Low-danger expected goals against minus low-danger goals allowed in the selected situation. Season total; higher is better." />
-            </>}
           </tr>
         </thead>
         <tbody>
@@ -134,11 +118,6 @@ export function GoalieLeaderboard({
               <ValueCell value={formatSignedDecimal(goalieGoalsSavedPer60(row))} />
               <ValueCell value={formatDecimal(row.expectedGoalsAgainstPer60 ?? null)} />
               <ValueCell value={formatDecimal(row.reboundsPer60 ?? null)} />
-              {detailed && <>
-                <ValueCell value={formatSignedDecimal(row.highDangerGoalsSavedAboveExpected ?? null)} />
-                <ValueCell value={formatSignedDecimal(row.mediumDangerGoalsSavedAboveExpected ?? null)} />
-                <ValueCell value={formatSignedDecimal(row.lowDangerGoalsSavedAboveExpected ?? null)} />
-              </>}
             </tr>
           ))}
         </tbody>

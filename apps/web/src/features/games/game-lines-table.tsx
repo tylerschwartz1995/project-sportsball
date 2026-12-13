@@ -1,4 +1,3 @@
-import { MetricView, useDetailedMetrics } from "@/features/analytics/metric-view";
 import { LineHeaders, LineCells } from "@/features/analytics/line-metrics";
 import { TableScroll } from "@/components/ui/table-scroll";
 import Link from "@/components/ui/exploration-link";
@@ -17,17 +16,14 @@ export function UnitTable({
   rows: MoneyPuckGameUnit[];
   seasonId: number;
 }) {
-  const detailed = useDetailedMetrics();
   return (
-    <>
-    <MetricView />
     <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--table-background)]">
-      <SortableTable key={String(detailed)} defaultSortKey="TOI">
+      <SortableTable defaultSortKey="TOI">
         <TableScroll className="overflow-x-auto">
           <table className="workspace-table workspace-table-dense workspace-table-semantic reference-game-lines">
             <colgroup>
               <col style={{ width: "340px" }} />
-              <col className="workspace-col-percentage" span={detailed ? 9 : 6} />
+              <col className="workspace-col-percentage" span={6} />
             </colgroup>
             <caption className="sr-only">{title}</caption>
             <thead>
@@ -35,11 +31,6 @@ export function UnitTable({
                 <MetricHeader label={title} align="left" />
                 <MetricHeader label="TOI" />
                 <LineHeaders />
-                {detailed && <>
-                  <MetricHeader label="xGF" />
-                  <MetricHeader label="xGA" />
-                  <MetricHeader label="FF%" />
-                </>}
               </tr>
             </thead>
             <tbody>
@@ -65,11 +56,6 @@ export function UnitTable({
                   </td>
                   <ValueCell value={formatTimeOnIce(row.iceTimeSeconds)} />
                   <LineCells row={row} />
-                  {detailed && <>
-                    <ValueCell value={formatDecimal(row.expectedGoalsFor)} />
-                    <ValueCell value={formatDecimal(row.expectedGoalsAgainst)} />
-                    <ValueCell value={formatPercentage(row.fenwickPercentage)} />
-                  </>}
                 </tr>
               ))}
             </tbody>
@@ -77,7 +63,6 @@ export function UnitTable({
         </TableScroll>
       </SortableTable>
     </div>
-    </>
   );
 }
 
@@ -114,14 +99,6 @@ function ValueCell({
       {value}
     </td>
   );
-}
-
-function formatPercentage(value: number | null): string {
-  return value === null ? "—" : `${(value * 100).toFixed(1)}%`;
-}
-
-function formatDecimal(value: number | null, digits = 2): string {
-  return value === null ? "—" : value.toFixed(digits);
 }
 
 function formatTimeOnIce(seconds: number): string {

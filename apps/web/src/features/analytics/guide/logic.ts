@@ -55,13 +55,6 @@ export const metricGroups = [
           "The share of all shot attempts—including goals, saved shots, misses, and blocks—taken by the selected side.",
         reading: "Above 50% indicates more shot-attempt pressure than the opponent.",
       },
-      {
-        abbreviation: "FF%",
-        name: "Fenwick share",
-        definition:
-          "The share of unblocked shot attempts, so it includes goals, saves, and misses but removes blocked attempts.",
-        reading: "Above 50% indicates the selected side produced more unblocked attempts.",
-      },
     ],
   },
   {

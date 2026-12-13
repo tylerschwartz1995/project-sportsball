@@ -156,13 +156,8 @@ for (const theme of ["dark", "light"]) {
     await expect(column("Hits")).toBeVisible();
     await expect(column("CF%")).toBeVisible();
     await expect(column("FF%")).toHaveCount(0);
-    await page.getByRole("button", { name: "Detailed", exact: true }).click();
-    await expect(column("FF%")).toBeVisible();
-    await expect(page).toHaveURL(/metrics=detailed/);
-    await page.reload();
-    await expect(column("FF%")).toBeVisible();
-    await page.getByRole("button", { name: "Standard", exact: true }).click();
-    await expect(column("FF%")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Standard|Detailed)$/ })).toHaveCount(0);
+    await expect(column("xG%")).toBeVisible();
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
       const filters = page.locator('.mobile-detail-filters');
       expect(await filters.locator('label').first().evaluate(element => getComputedStyle(element).fontSize)).toBe('12px');

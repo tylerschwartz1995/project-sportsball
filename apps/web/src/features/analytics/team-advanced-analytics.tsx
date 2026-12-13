@@ -1,6 +1,5 @@
 "use client";
 import { PlayoffHitsNote, TeamMetricHeaders, TeamMetricCells } from "@/features/analytics/team-metrics";
-import { MetricView, useDetailedMetrics } from "@/features/analytics/metric-view";
 import { TableScroll } from "@/components/ui/table-scroll";
 
 import type { MoneyPuckTeamSeason } from "@/contracts/advanced";
@@ -16,33 +15,31 @@ export function TeamAdvancedAnalytics({
   data: MoneyPuckTeamSeason | null;
   seasonId: number;
 }) {
-  const detailed = useDetailedMetrics();
   if (!data) {
     return <AdvancedUnavailable seasonId={seasonId} entity="team" />;
   }
 
   return (
     <section className="workspace-width-standard mt-8" aria-label="Team advanced stats">
-      <MetricView />
       <div className="mt-5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--table-background)]">
-        <SortableTable key={String(detailed)}>
+        <SortableTable>
         <TableScroll className="overflow-x-auto">
           <table className="modern-table-readable workspace-table workspace-table-dense workspace-table-semantic min-w-[760px]">
             <colgroup>
               <col className="workspace-col-entity" />
-              <col className="workspace-col-percentage" span={detailed ? 10 : 7} />
+              <col className="workspace-col-percentage" span={7} />
             </colgroup>
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
                 <SortableHeader label="Situation" sortKey="situation" align="left" defaultDirection="asc" sticky />
-                <TeamMetricHeaders detailed={detailed} />
+                <TeamMetricHeaders />
               </tr>
             </thead>
             <tbody>
               {data.situations.filter((row) => ["all", "5on5", "5on4", "4on5"].includes(row.situation)).map((row) => (
                 <tr key={row.situation}>
                   <td className="workspace-sticky-entity text-left">{situationLabel(row.situation)}</td>
-                  <TeamMetricCells row={row} detailed={detailed} />
+                  <TeamMetricCells row={row} />
                 </tr>
               ))}
             </tbody>

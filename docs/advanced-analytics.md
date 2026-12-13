@@ -9,15 +9,14 @@ have been removed. Metric definitions remain in table help and the linked
 ## Season tables
 
 `/analytics` supplies the Advanced Stats tabs for Teams and Players, with phase,
-situation, and applicable workload controls. Select Detailed (the shareable URL uses
-`metrics=detailed`) for additional columns. Standard is the default.
+situation, and applicable workload controls. Each view has one sortable table.
 
-| Table | Standard | Detailed adds |
-| --- | --- | --- |
-| Teams by club or situation | GP on the directory, xGF/60, xGA/60, xG%, CF%, HD xG%, Hits/60, PDO | FF%, HD xGF/60, HD xGA/60 |
-| Skaters | GP, TOI, P/60, ixG/60, xG%, CF%, HD xG%, Hits/60 | xGF/60, xGA/60 |
-| Goalies | GP, TOI, GSAx/60, xGA/60, Rebounds/60 | HD, MD and LD GSAx |
-| Lines and pairings | GP for the season, TOI, GF, GA, xG%, CF%, HD xG% | xGF, xGA, plus FF% for games or S DIFF, SA, CF, CA, HD xGF and HD xGA for seasons |
+| Table | Metrics |
+| --- | --- |
+| Teams by club or situation | GP on the directory, xGF/60, xGA/60, xG%, CF%, HD xG%, Hits/60, PDO |
+| Skaters | GP, TOI, P/60, ixG/60, xG%, CF%, HD xG%, Hits/60 |
+| Goalies | GP, TOI, GSAx/60, xGA/60, Rebounds/60 |
+| Lines and pairings | GP for the season, TOI, GF, GA, xG%, CF%, HD xG% |
 
 Hits are NHL totals across all situations in basic stats, career history,
 rosters, logs and box scores. Hits/60 uses regular-season MoneyPuck hits
@@ -30,7 +29,7 @@ from the same danger category. Missing inputs and zero denominators display dash
 Player-team splits remain distinct. League player queries select at most 200
 qualifying rows by P/60 or GSAx/60; client sorting operates within that sample.
 Rates use unrounded seconds. Missing inputs or zero denominators display dashes.
-Danger-band GSAx values are totals; rebounds also reflect workload.
+Rebound rates also reflect workload.
 
 Player career tables combine basic history with regular-season advanced data:
 5-on-5 P/60, ixG/60, and on-ice xG% for skaters; all-situations GSAx/60 and
@@ -41,7 +40,7 @@ complete contributing inputs rather than silently reporting partial careers.
 ## Game data
 
 [Game pages](game-box-scores.md) use selected portions of the game analytics
-package. Box-score skaters add ixG, on-ice CF%, and xG% (Detailed adds FF%); goalies add xGA and
+package. Box-score skaters add ixG, on-ice CF%, and xG%; goalies add xGA and
 GSAx. Team Stats uses all situations. Shot Map shows two xG-weighted heatmaps,
 Game Flow has its own tab, and Lines shows compact unit results.
 
