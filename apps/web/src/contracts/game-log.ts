@@ -20,6 +20,7 @@ export type TeamGameLogEntry = {
   opponentScore: number;
   result: GameResult;
   shotsOnGoal: number | null;
+  hits?: number | null;
   opponentShotsOnGoal: number | null;
   fiveOnFiveXGoalsPercentage: number | null;
   fiveOnFiveXGoalsFor: number | null;

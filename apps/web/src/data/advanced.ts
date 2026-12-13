@@ -1,4 +1,6 @@
 import "server-only";
+import { seasonTeamRates, playoffTeamRates } from "./team-rate-sql";
+import { perSixty } from "@/lib/per-sixty";
 
 import type {
   MoneyPuckGoalieSituation,
@@ -11,6 +13,7 @@ import type { TeamIdentity } from "@/contracts/team";
 import { query } from "@/data/database";
 
 type TeamSituationRow = {
+  pdo: number | null;
   team_id: number;
   nhl_team_id: number;
   franchise_id: number | null;
@@ -20,6 +23,7 @@ type TeamSituationRow = {
   situation: string;
   games_played: number;
   ice_time_seconds: number;
+  hits: number | null;
   high_danger_x_goals_for: number | null;
   high_danger_x_goals_against: number | null;
   x_goals_percentage: number | null;
@@ -101,7 +105,8 @@ export async function getMoneyPuckTeamSeason(
         stats.goals_for,
         stats.goals_against,
         stats.shot_attempts_for,
-        stats.shot_attempts_against
+        stats.shot_attempts_against,
+        ${seasonTeamRates}
       FROM moneypuck_team_season_stats AS stats
       JOIN teams AS team
         ON team.id = stats.team_id
@@ -146,7 +151,8 @@ export async function getMoneyPuckTeamSeason(
         SUM(stats.goals_for) AS goals_for,
         SUM(stats.goals_against) AS goals_against,
         SUM(stats.shot_attempts_for) AS shot_attempts_for,
-        SUM(stats.shot_attempts_against) AS shot_attempts_against
+        SUM(stats.shot_attempts_against) AS shot_attempts_against,
+        ${playoffTeamRates}
       FROM moneypuck_team_game_stats AS stats
       JOIN games AS game
         ON game.id = stats.game_id
@@ -277,7 +283,9 @@ function mapTeamSituation(row: TeamSituationRow): MoneyPuckTeamSituation {
   return {
     situation: row.situation,
     gamesPlayed: row.games_played,
+    pdo: row.pdo ?? null,
     iceTimeSeconds: row.ice_time_seconds,
+    hitsPer60: perSixty(row.hits, row.ice_time_seconds),
     highDangerExpectedGoalsFor: row.high_danger_x_goals_for ?? null,
     highDangerExpectedGoalsAgainst: row.high_danger_x_goals_against ?? null,
     highDangerExpectedGoalsPercentage: row.high_danger_x_goals_for != null && row.high_danger_x_goals_against != null && row.high_danger_x_goals_for + row.high_danger_x_goals_against > 0

@@ -75,6 +75,6 @@ export const getCachedTeamIdentityForSeason = trackedCache(
 
 export const getCachedTeamGameLog = trackedCache(
   getTeamGameLog,
-  ["page-team-game-log-v1"],
+  ["page-team-game-log-v2"],
   { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "games"] },
 );

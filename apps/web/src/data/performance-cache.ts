@@ -20,12 +20,12 @@ export const getGameViewAvailability = sharedRead("getGameViewAvailability-v1", 
 export const getTeamSchedule = sharedRead("getTeamSchedule-v1", getTeamScheduleRead, 300, ["statistics"]);
 export const getGamesByDate = sharedRead("getGamesByDate-v1", getGamesByDateRead, 300, ["statistics"]);
 export const listGameDates = sharedRead("listGameDates-v2", listGameDatesRead, 300, ["statistics"]);
-export const getMoneyPuckTeamSeason = sharedRead("getMoneyPuckTeamSeason-v2", getMoneyPuckTeamSeasonRead, 300, ["statistics"]);
+export const getMoneyPuckTeamSeason = sharedRead("getMoneyPuckTeamSeason-v3", getMoneyPuckTeamSeasonRead, 300, ["statistics"]);
 export const getMoneyPuckGameAnalytics = sharedRead("getMoneyPuckGameAnalytics-v1", getMoneyPuckGameAnalyticsRead, 300, ["statistics"]);
 export const getGamePlayByPlay = sharedRead("getGamePlayByPlay-v1", getGamePlayByPlayRead, 300, ["statistics"]);
-export const listAdvancedSkaterLeaders = sharedRead("listAdvancedSkaterLeaders-v2", listAdvancedSkaterLeadersRead, 300, ["statistics"]);
+export const listAdvancedSkaterLeaders = sharedRead("listAdvancedSkaterLeaders-v3", listAdvancedSkaterLeadersRead, 300, ["statistics"]);
 export const listAdvancedGoalieLeaders = sharedRead("listAdvancedGoalieLeaders-v2", listAdvancedGoalieLeadersRead, 300, ["statistics"]);
-export const listAdvancedTeamLeaders = sharedRead("listAdvancedTeamLeaders-v3", listAdvancedTeamLeadersRead, 300, ["statistics"]);
+export const listAdvancedTeamLeaders = sharedRead("listAdvancedTeamLeaders-v4", listAdvancedTeamLeadersRead, 300, ["statistics"]);
 export const listMoneyPuckSeasonUnits = sharedRead("listMoneyPuckSeasonUnits-v2", listMoneyPuckSeasonUnitsRead, 300, ["statistics"]);
 
 import { getMoneyPuckPlayerSeasons as advancedPlayers } from "./advanced";

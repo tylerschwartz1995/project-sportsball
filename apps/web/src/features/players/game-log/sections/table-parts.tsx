@@ -57,7 +57,7 @@ export function LogHeaders({ goalie }: { goalie: boolean }) {
           <SortableHeader label="PTS" sortKey="points" />
           <SortableHeader label="+/-" sortKey="plusMinus" />
           <SortableHeader label="SOG" sortKey="shotsOnGoal" />
-          <SortableHeader label="HIT" sortKey="hits" />
+          <SortableHeader label="Hits" sortKey="hits" description="Hits credited to the skater in this game, across all situations." />
           <SortableHeader label="BLK" sortKey="blockedShots" />
           <SortableHeader label="TOI" sortKey="timeOnIce" />
           <SortableHeader label="Game score" sortKey="gameScore" />

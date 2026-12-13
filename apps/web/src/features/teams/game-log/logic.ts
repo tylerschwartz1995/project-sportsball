@@ -12,7 +12,7 @@ export type TeamGamesPageProps = {
   }>;
 };
 
-export const TEAM_GAME_SORTS = ["date", "type", "venue", "opponent", "result", "score", "shots", "opponentShots", "xGoalsShare", "xGoalsFor", "xGoalsAgainst"] as const;
+export const TEAM_GAME_SORTS = ["date", "type", "venue", "opponent", "result", "score", "shots", "opponentShots", "hits", "xGoalsShare", "xGoalsFor", "xGoalsAgainst"] as const;
 
 export type TeamGameSort = (typeof TEAM_GAME_SORTS)[number];
 
@@ -29,6 +29,7 @@ export function sortTeamGames(rows: TeamGameLogEntry[], sort: TeamGameSort, dire
     result: game.result,
     score: game.score - game.opponentScore,
     shots: game.shotsOnGoal,
+    hits: game.hits ?? null,
     opponentShots: game.opponentShotsOnGoal,
     xGoalsShare: game.fiveOnFiveXGoalsPercentage,
     xGoalsFor: game.fiveOnFiveXGoalsFor,

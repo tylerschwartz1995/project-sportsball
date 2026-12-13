@@ -11,6 +11,7 @@ export type AdvancedTeamLeaderboardRow = {
   situation: string;
   gamesPlayed: number;
   iceTimeSeconds: number;
+  hitsPer60?: number | null;
   highDangerExpectedGoalsFor?: number | null;
   highDangerExpectedGoalsAgainst?: number | null;
   highDangerExpectedGoalsPercentage?: number | null;
@@ -37,6 +38,7 @@ export type AdvancedSkaterLeaderboardRow = {
   individualExpectedGoals: number | null;
   individualGoals: number | null;
   individualPoints: number | null;
+  hitsPer60?: number | null;
   pointsPer60?: number | null;
   individualExpectedGoalsPer60?: number | null;
   onIceExpectedGoalsForPer60?: number | null;

@@ -41,7 +41,7 @@ export function GameAnalysisPanel({ data, view, boxScore = null, events = [] }: 
   const metrics: { label: string; read?: (row: MoneyPuckTeamGameSituation) => number | null; values?: (number | null)[]; percent?: boolean; integer?: boolean; powerPlay?: boolean; neutral?: boolean; description?: string }[] = [
     { label: "Shots", read: r => r.shotsOnGoalFor, integer: true },
     { label: "Shot Attempts", read: r => r.shotAttemptsFor, integer: true },
-    { label: "FF%", read: r => r.fenwickPercentage, percent: true },
+    { label: "CF%", read: r => r.corsiPercentage, percent: true, description: "Share of all shot attempts." },
     { label: "Expected Goals", read: r => r.expectedGoalsFor },
     { label: "High-Danger xG", read: r => r.highDangerExpectedGoalsFor },
     { label: "Goals Above Expected", read: r => r.goalsFor != null && r.expectedGoalsFor != null ? r.goalsFor - r.expectedGoalsFor : null, description: "MoneyPuck goals minus expected goals for all situations; excludes shootout goals." },
@@ -67,7 +67,7 @@ export function GameAnalysisPanel({ data, view, boxScore = null, events = [] }: 
             ? values[0] > values[1] ? 0 : 1 : -1;
           return <tr key={m.label} className={["Expected Goals", "Faceoff %", "Hits"].includes(m.label) ? "reference-comparison-quality" : undefined}>
             <td data-leading={winner === 0}>{formatted[0]}</td>
-            <th scope="row" title={m.description ?? (m.label === "FF%" ? "Share of unblocked shot attempts." : undefined)}>{m.label}</th>
+            <th scope="row" title={m.description}>{m.label}</th>
             <td data-leading={winner === 1}>{formatted[1]}</td>
           </tr>;
         })}</tbody>

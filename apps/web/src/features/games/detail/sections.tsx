@@ -79,7 +79,7 @@ export function SkaterTable({
     .map(row => [row.player.nhlPlayerId, row]));
   return (
     <DataTableShell>
-      <SortableTable secondaryColumns={[5, 7, 8, 9]} defaultSortKey="points">
+      <SortableTable defaultSortKey="points">
         <TableScroll className="workspace-table-scroll">
           <table className="workspace-table workspace-table-dense workspace-table-semantic min-w-[1200px]">
             <colgroup>
@@ -97,12 +97,12 @@ export function SkaterTable({
                 <SortableHeader label="PTS" sortKey="points" />
                 <SortableHeader label="+/-" sortKey="plusMinus" />
                 <SortableHeader label="S" sortKey="shots" />
-                <SortableHeader label="HIT" sortKey="hits" />
+                <SortableHeader label="Hits" sortKey="hits" description="Hits credited to the skater in this game, across all situations." />
                 <SortableHeader label="BLK" sortKey="blocks" />
                 <SortableHeader label="PIM" sortKey="penaltyMinutes" />
                 <SortableHeader label="TOI" sortKey="timeOnIce" />
                 <SortableHeader label="ixG" sortKey="individualExpectedGoals" description="Individual expected goals in this game, all situations." />
-                <SortableHeader label="FF%" sortKey="fenwickPercentage" description="Share of unblocked shot attempts for the player's team while on the ice, all situations." />
+                <SortableHeader label="CF%" sortKey="corsiPercentage" description="Team shot-attempt share while this player was on the ice, all situations." />
                 <SortableHeader label="xG%" sortKey="expectedGoalsPercentage" description="Share of expected goals for the player's team while on the ice, all situations." />
               </tr>
             </thead>
@@ -140,7 +140,7 @@ export function SkaterTable({
                   <NumericCell value={player.penaltyMinutes} />
                   <NumericCell value={formatTimeOnIce(player.timeOnIceSeconds)} />
                   <NumericCell value={formatAdvanced(metrics?.individualExpectedGoals)} />
-                  <NumericCell value={formatAdvanced(metrics?.onIceFenwickPercentage, true)} />
+                  <NumericCell value={formatAdvanced(metrics?.onIceCorsiPercentage, true)} />
                   <NumericCell value={formatAdvanced(metrics?.onIceExpectedGoalsPercentage, true)} />
                 </tr>
               );
