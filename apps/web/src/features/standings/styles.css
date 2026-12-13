@@ -38,3 +38,16 @@ main .standings-panel .workspace-standings-table tr[data-cut] td { border-bottom
 @media (max-width: 359px) {
   main .standings-controls .workspace-scroll-nav a { font-size: 12px; padding-inline: 3px; }
 }
+main .standings-panel .workspace-standings-table th.race-heading:first-child {
+  overflow: visible;
+  height: auto;
+  background: var(--surface-subtle);
+  border-block: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: var(--text-control);
+  font-weight: 700;
+  text-align: left;
+  padding: 8px 12px;
+}
+main .standings-panel .workspace-standings-table tbody:first-of-type th.race-heading { border-top: 0; }
+.race-heading span { display: inline-block; position: sticky; left: 12px; }

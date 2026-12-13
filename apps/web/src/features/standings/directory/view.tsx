@@ -5,7 +5,6 @@ import { SeasonPicker } from "@/features/league/season-picker";
 import type { loadStandingsPage } from "./loader";
 import {
   formatSnapshotDate,
-  sortStandings,
   positionCode,
   statusLabels,
   type StandingsView,
@@ -16,7 +15,7 @@ const labels = {
   overall: "League",
   conference: "Conference",
   division: "Division",
-  wildcard: "Wild Card",
+  wildcard: "Playoff Race",
 };
 
 export function StandingsPageView({
@@ -106,24 +105,9 @@ export function StandingsPageView({
                 )}
               </span>
             </div>
-            {view === "wildcard" && (
-              <p className="standings-note">
-                The top two ranks hold wild-card spots. The top three teams in
-                each division are excluded.
-              </p>
-            )}
             <StandingsTable
-              label={
-                view === "wildcard"
-                  ? selectedGroup.label + " wild card"
-                  : selectedGroup.label
-              }
-              standings={sortStandings(
-                selectedGroup.standings,
-                activeSort,
-                direction,
-                view,
-              )}
+              label={view === "wildcard" ? selectedGroup.label + " playoff race" : selectedGroup.label}
+              standings={selectedGroup.standings}
               defaultSortKey={activeSort}
               defaultDirection={direction}
               view={view}

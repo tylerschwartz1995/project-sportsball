@@ -224,7 +224,7 @@ test("Search keeps team context and accepts accents, codes and clearing", async 
 test("standings preserve sort, group and team context", async ({ page }) => {
   await page.goto("/standings?season=20252026");
   const link = (name: string) => page.getByRole("link", { name, exact: true });
-  await expect(link("Wild Card")).toHaveCount(0);
+  await expect(link("Playoff Race")).toHaveCount(0);
   await expect(page.locator("tbody tr")).toHaveCount(2);
   await expect(page.locator("tbody tr").first()).toContainText("W1");
   await expect(page.locator("tbody td:nth-child(2)").first()).toHaveCSS("position", "sticky");
