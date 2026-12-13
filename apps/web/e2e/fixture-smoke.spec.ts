@@ -341,6 +341,8 @@ test("Game detail keeps selections and handles gaps in coverage", async ({ page 
 
 test("Player profile preserves season, phase and originating search", async ({ page }) => {
   await page.goto("/players/8470001?season=20252026&returnTo=%2Fsearch%3Fq%3DFixture");
+  await expect(page.getByRole("heading", { name: "Career Stats" })).toBeVisible();
+  await expect(page.locator(".career-toolbar").getByRole("link")).toHaveText(["Regular Season", "Playoffs"]);
   const season = page.locator(".profile-season");
   const row = page.locator(".reference-player-career tbody tr[data-selected]");
   await expect(season).toContainText("2025–26");

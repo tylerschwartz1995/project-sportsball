@@ -95,11 +95,6 @@
   main .reference-team-name > span:last-child { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
 
   .modern-profile-identity { padding: 0 0 12px; margin-bottom: 12px; }
-  .reference-player-bio { flex-wrap: wrap; white-space: normal; overflow: visible; gap: 2px 10px; font-size: 12px; margin-top: 8px; }
-  .reference-player-bio > span + span { border: 0; padding: 0; }
-  .reference-player-profile-heading { flex-wrap: nowrap; gap: 8px; }
-  main .reference-player-profile-heading h1 { font-size: 22px; white-space: normal; }
-  .modern-player-identity .reference-player-profile-position { font-size: 14px; }
   .modern-profile-identity { min-width: 0; }
 
   .workspace-schedule-toolbar { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); gap: 10px; padding: 10px; }
@@ -302,7 +297,6 @@
   main .team-profile-page .workspace-scroll-nav.is-secondary { margin-block: 8px; }
   .modern-player-identity { margin-top: 0; }
   .modern-player-identity .team-crest { width: 44px; height: 44px; }
-  .reference-player-bio { line-height: 1.5; gap: 4px 12px; }
   [aria-label="Player season history"] { margin-top: 12px; }
   main .responsive-table-scroll .reference-player-career :is(th,td) { height: 42px; }
   main .responsive-table-scroll .reference-player-career .reference-career-total-label:first-child { white-space: normal; width: 70px; max-width: 70px; line-height: 1.35; }

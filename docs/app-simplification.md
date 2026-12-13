@@ -24,7 +24,7 @@ SO sums official team splits only when all splits report the value.
 Goalie views display games played (GP) without a separate games-started (GS) column.
 
 Player profiles show the season beside the team, with position and biography.
-Statistics appear only in the career table. The newest available season is used for a
+The phase switch sits beside Career Stats. Statistics appear only in the table. The newest available season is used for a
 direct visit or a season outside the career. If only the other phase has
 records that year, the header states the gap. Team links use the season and
 phase of each row. Unresolved historical codes remain text.
