@@ -140,7 +140,7 @@ export function TeamPageView({
                   <table className="workspace-table workspace-table-dense workspace-table-semantic min-w-[1020px]">
                     <colgroup>
                       <col className="workspace-col-entity" />
-                      <col className="workspace-col-number" span={phase === "regular" ? 11 : 9} />
+                      <col className="workspace-col-stat" span={phase === "regular" ? 11 : 9} />
                     </colgroup>
                     <thead>
                       <tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-left text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
