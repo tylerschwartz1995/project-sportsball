@@ -8,7 +8,7 @@ main .directory-search-form input[type=search] {
   border: 1px solid var(--control-border);
   border-radius: var(--control-radius);
 }
-.directory-search-form button, .search-examples a {
+.directory-search-form button {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
@@ -25,10 +25,7 @@ main .directory-search-form input[type=search] {
 }
 .directory-search h2 { font-size: var(--text-section); font-weight: 700; margin-block: 24px 10px; }
 .directory-search h2 span { margin-left: 6px; }
-.search-examples { display: flex; flex-wrap: wrap; gap: 8px; }
-.search-examples h2 { width: 100%; margin-bottom: 2px; }
-.search-examples a, .directory-search ul { background: var(--surface); border: 1px solid var(--border); }
-.search-examples a { color: var(--accent); }
+.directory-search ul { background: var(--surface); border: 1px solid var(--border); }
 .search-empty { margin-top: 24px; overflow-wrap: anywhere; }
 .directory-search ul { border-radius: var(--radius-panel); }
 .directory-search li + li { border-top: 1px solid var(--border); }
@@ -45,7 +42,7 @@ main .directory-search-form input[type=search] {
 .directory-search li a > span:last-child { margin-left: auto; white-space: nowrap; }
 @media (max-width: 480px) {
   .directory-search-form { gap: 6px; }
-  .directory-search-form button, .search-examples a { padding-inline: 10px; font-size: 14px; }
+  .directory-search-form button { padding-inline: 10px; font-size: 14px; }
   .directory-search li a { padding-inline: 8px; gap: 6px; }
   .directory-search li a[data-team-code] { display: grid; grid-template-columns: 3px auto 1fr; row-gap: 0; }
   .directory-search li a[data-team-code] > span:last-child { grid-column: 3; margin-left: 0; }
