@@ -15,7 +15,7 @@ The current feature inventory is maintained in [App scope](app-simplification.md
   table with a phase switch and career-total footer.
 - `/teams/{id}/games` and `/players/{id}/games`: retained selected-season game logs.
 
-`/search` supports all-time player lookup from directory search results. The
+`/search` finds historical and current players, clubs and team abbreviations. The
 former comparison page redirects into the current app. There
 are no player comparison builders, profile trend charts, or card/table modes.
 
