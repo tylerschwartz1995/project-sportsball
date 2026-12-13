@@ -132,27 +132,20 @@ export function GameIdentityCells({
 }
 
 export function GameTableSection({
-  eyebrow,
   title,
   detail,
   note,
   children,
 }: {
-  eyebrow: string;
   title: string;
   detail: string;
   note: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-12" id="game-log-results">
+    <section id="game-log-results">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-            {eyebrow}
-          </p>
-          <h3 className="mt-2 text-2xl font-semibold text-[var(--foreground)]">{title}</h3>
-        </div>
+        <h2>{title}</h2>
         <p className="text-sm text-[var(--muted)]">{detail}</p>
       </div>
       <div className="mt-5 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--table-background)]">

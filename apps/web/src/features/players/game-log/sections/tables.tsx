@@ -27,7 +27,6 @@ export function SkaterGameTable({
 }) {
   return (
     <GameTableSection
-      eyebrow="Skater appearances"
       title="All Games"
       detail={`${gamePage.firstItem}–${gamePage.lastItem} of ${gamePage.totalItems} games`}
       note="Game score, individual xG, and on-ice xG% are MoneyPuck all-situations metrics. Advanced player data covers regular-season games from 2008–09 onward."
@@ -103,7 +102,6 @@ export function GoalieGameTable({
 }) {
   return (
     <GameTableSection
-      eyebrow="Goalie appearances"
       title="All Games"
       detail={`${gamePage.firstItem}–${gamePage.lastItem} of ${gamePage.totalItems} games`}
       note="Expected goals against and GSAx are MoneyPuck all-situations metrics. Advanced player data covers regular-season games from 2008–09 onward."

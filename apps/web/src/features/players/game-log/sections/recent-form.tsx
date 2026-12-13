@@ -67,16 +67,9 @@ export function RecentFormSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-10">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-            Recent form
-          </p>
-          <h3 className="mt-2 text-2xl font-semibold text-[var(--foreground)]">
-            Last {gameCount} Games
-          </h3>
-        </div>
+    <section>
+      <div>
+        <h2>{gameCount === 1 ? "Last Game" : `Last ${gameCount} Games`}</h2>
       </div>
       {children}
     </section>

@@ -10,6 +10,7 @@ import {
   statusLabels,
   rankForView,
   standingsColumns,
+  standingsSections,
 } from "./logic";
 
 export function StandingsTable({
@@ -29,6 +30,7 @@ export function StandingsTable({
   seasonId: number;
   hasRace: boolean;
 }) {
+  const sections = standingsSections(standings, view, defaultSortKey, defaultDirection);
   return (
     <WorkspacePanel className="standings-panel">
       <SortableTable
@@ -53,75 +55,82 @@ export function StandingsTable({
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {standings.map((team) => {
-                const code = positionCode(team, hasRace);
-                return (
-                  <tr
-                    key={team.teamId}
-                    data-team-code={team.teamAbbreviation}
-                    data-cut={
-                      (view === "wildcard" &&
-                        team.wildcardRank === 2 &&
-                        ((defaultSortKey === "rank" &&
-                          defaultDirection === "asc") ||
-                          (defaultSortKey === "points" &&
-                            defaultDirection === "desc"))) ||
-                      undefined
-                    }
-                  >
-                    <td className="workspace-rank-cell">
-                      {rankForView(team, view) ?? "—"}
-                    </td>
-                    <td className="workspace-sticky-entity px-4 py-3">
-                      <div className="flex items-center gap-2 whitespace-nowrap">
-                        <TeamTableLink
-                          team={{
-                            id: team.teamId,
-                            nhlTeamId: team.nhlTeamId,
-                            franchiseId: null,
-                            abbreviation: team.teamAbbreviation,
-                            name: team.teamName,
-                          }}
-                          href={`/teams/${team.nhlTeamId}?season=${seasonId}`}
-                        />
-                        {code && (
-                          <span data-status={code} title={statusLabels[code]}>
-                            <span aria-hidden="true">{code}</span>
-                            <span className="sr-only">
-                              {statusLabels[code]}
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <NumericCell value={team.points} />
-                    <NumericCell value={team.gamesPlayed} />
-                    <NumericCell value={team.wins} />
-                    <NumericCell value={team.losses} />
-                    <NumericCell value={team.overtimeLosses} />
-                    <NumericCell
-                      value={
-                        team.pointPercentage == null
-                          ? "—"
-                          : `${(team.pointPercentage * 100).toFixed(1)}%`
-                      }
-                    />
-                    <NumericCell value={team.regulationWins} />
-                    <RecordCell record={team.lastTen} />
-                    <NumericCell
-                      value={
-                        team.streak
-                          ? team.streak.result + team.streak.length
-                          : "—"
-                      }
-                    />
-                    <RecordCell record={team.homeRecord} />
-                    <RecordCell record={team.awayRecord} />
+            {sections.map((section) => (
+              <tbody key={section.label} aria-label={section.label || undefined}>
+                {section.label && (
+                  <tr>
+                    <th scope="rowgroup" colSpan={standingsColumns.length} className="race-heading">
+                      <span>{section.label}</span>
+                    </th>
                   </tr>
-                );
-              })}
-            </tbody>
+                )}
+                {section.standings.map((team) => {
+                  const code = positionCode(team, hasRace);
+                  return (
+                    <tr
+                      key={team.teamId}
+                      data-team-code={team.teamAbbreviation}
+                      data-cut={
+                        (view === "wildcard" &&
+                          team.wildcardRank === 2 &&
+                          section.standings[0]?.wildcardRank === 1 &&
+                          section.standings[1]?.wildcardRank === 2) ||
+                        undefined
+                      }
+                    >
+                      <td className="workspace-rank-cell">
+                        {rankForView(team, view) ?? "—"}
+                      </td>
+                      <td className="workspace-sticky-entity px-4 py-3">
+                        <div className="flex items-center gap-2 whitespace-nowrap">
+                          <TeamTableLink
+                            team={{
+                              id: team.teamId,
+                              nhlTeamId: team.nhlTeamId,
+                              franchiseId: null,
+                              abbreviation: team.teamAbbreviation,
+                              name: team.teamName,
+                            }}
+                            href={`/teams/${team.nhlTeamId}?season=${seasonId}`}
+                          />
+                          {code && (
+                            <span data-status={code} title={statusLabels[code]}>
+                              <span aria-hidden="true">{code}</span>
+                              <span className="sr-only">
+                                {statusLabels[code]}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <NumericCell value={team.points} />
+                      <NumericCell value={team.gamesPlayed} />
+                      <NumericCell value={team.wins} />
+                      <NumericCell value={team.losses} />
+                      <NumericCell value={team.overtimeLosses} />
+                      <NumericCell
+                        value={
+                          team.pointPercentage == null
+                            ? "—"
+                            : `${(team.pointPercentage * 100).toFixed(1)}%`
+                        }
+                      />
+                      <NumericCell value={team.regulationWins} />
+                      <RecordCell record={team.lastTen} />
+                      <NumericCell
+                        value={
+                          team.streak
+                            ? team.streak.result + team.streak.length
+                            : "—"
+                        }
+                      />
+                      <RecordCell record={team.homeRecord} />
+                      <RecordCell record={team.awayRecord} />
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
           </table>
         </TableScroll>
       </SortableTable>

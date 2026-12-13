@@ -45,6 +45,15 @@ describe("color system", () => {
     }
   });
 
+  it("distinguishes input boundaries from adjacent surfaces", () => {
+    for (const selector of [":root", 'html[data-theme="dark"]']) {
+      const tokens = tokenBlock(selector);
+      for (const surface of ["--background", "--surface", "--surface-raised", "--surface-subtle"]) {
+        expect(contrastRatio(token(tokens, "--control-border"), token(tokens, surface))).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it("keeps categorical chart colors distinguishable from their surfaces", () => {
     const darkTokens = tokenBlock('html[data-theme="dark"]');
     const lightTokens = tokenBlock(":root");

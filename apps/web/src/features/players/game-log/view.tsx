@@ -1,6 +1,6 @@
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
-import Link from "@/components/ui/exploration-link";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   seasonPhaseLabel
 } from "@/contracts/season-phase";
@@ -29,23 +29,24 @@ export function PlayerGamesPageView({
       <SiteHeader active="players" />
 
       <section className="game-log-page py-10">
-        <Link
+        <IntentLink
+          navigation="restore"
           href={`/players/${log.profile.nhlPlayerId}?season=${selectedSeason.id}&phase=${phase}`}
-          className="text-sm font-medium text-[var(--accent)] transition hover:text-[var(--foreground)]"
+          className="workspace-return-link"
         >
-          ← {log.profile.name}
-        </Link>
+          ← Back to Player
+        </IntentLink>
 
-        <div className="game-log-header mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="game-log-header mt-2 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="font-mono text-sm uppercase tracking-[0.18em] text-[var(--accent)]">
+            <p className="text-sm text-[var(--muted)]">
               {formatPlayerPosition(log.profile.position, "Player")} ·{" "}
               {seasonPhaseLabel(phase)}
             </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.035em] text-[var(--foreground)] sm:text-5xl">
+            <h1 className="mt-1 text-[var(--foreground)]">
               {log.profile.name} Game Log
             </h1>
-            <p className="mt-4 text-base text-[var(--muted)]">
+            <p className="mt-1 text-sm text-[var(--muted)]">
               {selectedSeason.label} game-by-game traditional and advanced
               performance.
             </p>
@@ -63,7 +64,9 @@ export function PlayerGamesPageView({
           params={{ season: selectedSeason.id }}
         />
 
-        {isGoalie ? (
+        {!skaterGames.length && !goalieGames.length ? (
+          <p className="mt-6 text-[var(--muted)]">No appearances recorded for this season and phase.</p>
+        ) : isGoalie ? (
           <GoalieRecentForm games={goalieGames.slice(0, 10)} />
         ) : (
           <SkaterRecentForm games={skaterGames.slice(0, 10)} />

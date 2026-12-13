@@ -76,7 +76,7 @@ that owns them. Discuss changes to agreed scope with Tyler before moving on.
 | --- | --- |
 | 0–2 | Concept A, deep blue, fewer all-caps headings, light and dark themes, shared controls and tables, five persistent destinations, contextual return links. |
 | 3 · Games | Today and a secondary Latest results link, season and calendar, date strip, local times, team-coloured accents, stacked scores, records, shots, winner emphasis, scoring and team links, up to three columns on desktop. The approved Games layout omits the prototype’s leader and standings summaries on all devices. |
-| 4 · Standings | League, conference, division and supported wild-card views, qualification and clinch indicators where reliable, sortable columns, sticky team identity, preserved filters, links to teams. Assess streak and last-ten coverage before adding. |
+| 4 · Standings | League, conference, division and supported Playoff Race views, qualification and clinch indicators where reliable, sortable columns, sticky team identity, preserved filters, links to teams. Assess streak and last-ten coverage before adding. |
 | 5 · Teams | Browse teams by group, basic and advanced comparisons, team identity and colours, overview with results, upcoming games, leaders and standing, full schedule, roster with skaters and goalies, lines and advanced analysis. |
 | 5.5 · Advanced statistics | One consistent set of columns per table for team and player comparisons, team profiles, game analysis, lines and pairings. Use Hits for totals and Hits/60 for advanced comparisons where the source supports it. |
 | 6 · Player leaders | Quick leaders, detailed sortable skater and goalie tables, basic and advanced stats, preserve compatible filters and sorts, links to profiles. |
@@ -106,3 +106,9 @@ Open [the comparison](http://127.0.0.1:3193/palettes/). Captures stay local. Use
 Start with dark Standings to check the focused theme button, hovered second row, team colours and selected column. Check the date controls in Games, muted text on Players and Player profile, then lines and markers in Game Flow and Shot Map. Repeat in light mode and at phone width.
 
 The contrast script checks 27 token pairs per mode against 4.5 for text and 3 for control borders and chart graphics. It reports baseline misses separately. All three candidates passed these sampled pairs. Current control borders fell below 3 on four light surfaces and the raised dark surface. Blended colours, team marks and rink overlays still need visual review. The gallery leaves application defaults unchanged.
+
+## Phase 10 · Final review
+
+Check the five main destinations, team and player details and game logs, game tabs, guide, redirects and unavailable pages. Include direct loads as well as navigation from another page. Confirm the local start time after hydration, then change the date and check it again. Follow links out of game logs and back to the schedule or player. Check empty playoff logs and recent game headings with one appearance.
+
+Use light and dark at 390 and 1280 pixels, with additional layout checks at 320, 768 and 1024. Check contrast and link targets with axe and inspect focus, keyboard, touch and scroll behaviour in the browser. Preserve the compact table layout and avoid full-page horizontal overflow. Record results and remaining limitations in the review PR.

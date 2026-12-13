@@ -25,7 +25,7 @@
   --positive-soft: color-mix(in srgb, var(--positive) 10%, transparent);
   --negative-soft: color-mix(in srgb, var(--negative) 10%, transparent);
   --warning-soft: color-mix(in srgb, var(--warning) 10%, transparent);
-  --control-border: #a7b6cc;
+  --control-border: #75859b;
   --masthead: #092b63;
   --on-masthead: #ffffff;
   --selection: #e6efff;
@@ -95,7 +95,7 @@ html[data-theme="dark"] {
   --surface-subtle: #1c2838;
   --border: #2c394c;
   --border-strong: #475872;
-  --control-border: #60748e;
+  --control-border: #6c809a;
   --masthead: #15283f;
   --on-masthead: #f5f8ff;
   --selection: #213554;

@@ -46,7 +46,10 @@ ingestion-run status are retained in the shared audit tables.
 ## Website presentation
 
 League shows every team. Conference and Division show one group at a time.
-Wild Card lists teams outside the top three in each division by conference.
+Playoff Race retains the wildcard URL. For the selected conference, show
+the top three teams in each division, then the remaining teams in one Wild
+Card section. Rank and sort within each section. Keep the cutoff below the
+second wild card only when the two qualifiers appear first in rank order.
 Show it only when both conferences have two divisions with published first,
 second and third seeds and consecutive wild-card ranks starting at one.
 All-zero rankings cannot establish a race. The line below rank two is meaningful

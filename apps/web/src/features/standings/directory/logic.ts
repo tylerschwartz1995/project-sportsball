@@ -78,7 +78,7 @@ export function buildGroups(
   if (view === "wildcard") {
     // Zero alone is ambiguous. Older snapshots use it for the entire league.
     if (grouped.size !== 2) return [];
-    for (const [label, entries] of grouped) {
+    for (const entries of grouped.values()) {
       const seeded = entries.filter((team) => team.wildcardRank === 0);
       const divisions = new Set(entries.map((team) => team.divisionName));
       if (divisions.size !== 2 || divisions.has(null)) return [];
@@ -99,7 +99,6 @@ export function buildGroups(
         )
       )
         return [];
-      grouped.set(label, race);
     }
   }
   return [...grouped.entries()]
@@ -110,11 +109,32 @@ export function buildGroups(
     }));
 }
 
+// Split before sorting so a user-selected metric cannot change the playoff field.
+export function standingsSections(
+  teams: StandingsEntry[],
+  view: StandingsView,
+  sort: string,
+  direction: "asc" | "desc",
+) {
+  if (view !== "wildcard") {
+    return [{ label: "", standings: sortStandings(teams, sort, direction, view) }];
+  }
+  const divisions = buildGroups(teams.filter(team => team.wildcardRank === 0), "division");
+  const race = sortStandings(teams.filter(team => team.wildcardRank !== 0), sort, direction, view);
+  return [
+    ...divisions.map(({ label, standings }) => ({
+      label,
+      standings: sortStandings(standings, sort, direction, "division"),
+    })),
+    { label: "Wild Card", standings: race },
+  ];
+}
+
 export function rankForView(
   team: StandingsEntry,
   view: StandingsView,
 ): number | null {
-  if (view === "wildcard") return team.wildcardRank;
+  if (view === "wildcard") return team.wildcardRank === 0 ? team.divisionRank : team.wildcardRank;
   if (view === "conference") return team.conferenceRank;
   if (view === "division") return team.divisionRank;
   return team.leagueRank;
