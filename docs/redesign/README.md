@@ -80,7 +80,7 @@ that owns them. Discuss changes to agreed scope with Tyler before moving on.
 | 5 · Teams | Browse teams by group, basic and advanced comparisons, team identity and colours, overview with results, upcoming games, leaders and standing, full schedule, roster with skaters and goalies, lines and advanced analysis. |
 | 5.5 · Advanced statistics | One consistent set of columns per table for team and player comparisons, team profiles, game analysis, lines and pairings. Use Hits for totals and Hits/60 for advanced comparisons where the source supports it. |
 | 6 · Player leaders | Quick leaders, detailed sortable skater and goalie tables, basic and advanced stats, preserve compatible filters and sorts, links to profiles. |
-| 7 · Search | Team and player matches, suggestions, historical players, abbreviations and accent-insensitive names. |
+| 7 · Search | Team and player matches as you type, historical players, abbreviations and accent-insensitive names. |
 | 8 · Game detail | Scoring first where available, goals and assists, Team Stats next, Box Score, Game Flow, Shot Map and Lines. Compare the Phase 0.1 walkthrough, including both unit types and all qualifying lines without a three-row cap. |
 | 9 · Player profiles | Player identity, career seasons, season and playoff context, team links, traditional and supported advanced metrics. |
 | 9.5 · Colour palettes | Compare the current palette with alternative dark and light palettes using the same Games, Standings, Players and game charts on desktop and mobile. Check text contrast, team colours, focus, hover, selection, borders and chart legibility. Review side by side before adopting a palette. |
