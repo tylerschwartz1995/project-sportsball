@@ -18,9 +18,6 @@ export default async function SearchPage({ searchParams }: {
   const season = parseSeasonId(typeof params.season === "string" ? params.season : null);
   const phase = typeof params.phase === "string" ? parseSeasonPhase(params.phase) : undefined;
   const [teams, players] = await Promise.all([findTeams(term, season), findPlayers(term)]);
-  const context = new URLSearchParams();
-  if (season) context.set("season", String(season));
-  if (phase) context.set("phase", phase);
   const searching = term.length >= 2;
   const empty = !teams.length && !players.length;
 
@@ -34,18 +31,8 @@ export default async function SearchPage({ searchParams }: {
         <p className="sr-only" role="status">
           {searching && `Results for ${term}. ${teams.length} teams and ${players.length === 50 ? "at least " : ""}${players.length} players.`}
         </p>
-        {empty && (
-          <>
-            {searching && <p className="search-empty">No matches for “{term}”. Try a surname or team abbreviation.</p>}
-            <nav aria-label="Suggested searches" className="search-examples">
-              <h2>Suggested searches</h2>
-              {["MTL", "Connor McDavid", "Vancouver", "Wayne Gretzky"].map(name => {
-                const query = new URLSearchParams(context);
-                query.set("q", name);
-                return <Link key={name} href={`/search?${query}`}>{name}</Link>;
-              })}
-            </nav>
-          </>
+        {searching && empty && (
+          <p className="search-empty">No matches for “{term}”. Try a surname or team abbreviation.</p>
         )}
         {teams.length > 0 && (
           <section aria-label="Team search results">

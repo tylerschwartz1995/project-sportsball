@@ -202,9 +202,10 @@ test("Search keeps team context and accepts accents, codes and clearing", async 
   await expect(page.getByRole("link", { name: /Boston Bruins/ })).toBeVisible();
   await field.fill("%_");
   await expect(page.getByText(/No matches for/)).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Suggested searches" })).toHaveCount(0);
   await field.clear();
   await expect(page.getByText(/No matches for/)).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Suggested searches" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Suggested searches" })).toHaveCount(0);
 });
 
 test("standings preserve sort, group and team context", async ({ page }) => {
