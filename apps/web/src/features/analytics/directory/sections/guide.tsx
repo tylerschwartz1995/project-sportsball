@@ -1,8 +1,8 @@
 import Link from "@/components/ui/exploration-link";
-export function AnalyticsGuide({ seasonId }: { seasonId: number }) {
+export function AnalyticsGuide({ seasonId, teams }: { seasonId: number; teams: boolean }) {
   return (
     <aside className="reference-source" aria-label="Statistics sources and help">
-      <span>Advanced data from <a href="https://moneypuck.com/" target="_blank" rel="noreferrer">MoneyPuck ↗</a></span>
+      <span>{teams ? "5-on-5 team stats" : "Advanced data"} from <a href="https://moneypuck.com/" target="_blank" rel="noreferrer">MoneyPuck ↗</a></span>
       <Link href={`/analytics/guide?season=${seasonId}`}>Metric definitions →</Link>
     </aside>
   );

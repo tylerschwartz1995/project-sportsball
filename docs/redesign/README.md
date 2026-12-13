@@ -24,7 +24,7 @@ Each completed fixture derives goals, shots, saves, player scoring and xG from o
 
 1. Find the Montréal–Toronto result. Open it and choose Montréal. Check upcoming games and the sample roster.
 2. Open Standings, choose East, sort by wins, then change concepts. The filter and sort should survive.
-3. Open Players, sort by goals and switch to Advanced. The goals sort should remain. Open Suzuki and follow the team link.
+3. Open Players, sort by goals and switch to Advanced. Returning to Basic should restore goals. Advanced uses a separate ranking for rates. Open Suzuki and follow the team link.
 4. Search for Montreal without the accent. Compare with Teams → Montréal. Check both themes.
 
 Check phone and desktop widths. Record the easiest layout for each task and where navigation feels awkward. Browser history, production authentication, complete schedules and persistence are outside this prototype. No favourites are assumed.
@@ -44,6 +44,7 @@ Each phase starts from the updated `agent/redesign` branch and returns to it via
 7. Search
 8. Game detail
 9. Player profiles
+   - Phase 9.5 explores colour palettes before the final review. Prioritize dark mode.
 10. Accessibility, interaction and performance review
 
 The lab is for design review only. Production implementation belongs in the existing web app after the direction is selected.
@@ -82,6 +83,7 @@ that owns them. Discuss changes to agreed scope with Tyler before moving on.
 | 7 · Search | Team and player matches, suggestions, historical players, abbreviations and accent-insensitive names. |
 | 8 · Game detail | Scoring first where available, goals and assists, Team Stats next, Box Score, Game Flow, Shot Map and Lines. Compare the Phase 0.1 walkthrough, including both unit types and all qualifying lines without a three-row cap. |
 | 9 · Player profiles | Player identity, career seasons, season and playoff context, team links, traditional and supported advanced metrics. |
+| 9.5 · Colour palettes | Compare the current palette with alternative dark and light palettes using the same Games, Standings, Players and game charts on desktop and mobile. Check text contrast, team colours, focus, hover, selection, borders and chart legibility. Review side by side before adopting a palette. |
 | 10 · Final review | Cross-page usability, responsive layouts, accessibility, theme consistency, performance and regression checks before the integration PR. |
 
 Preserve existing analytics and distinguish regular-season and playoff data.

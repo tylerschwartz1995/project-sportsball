@@ -102,9 +102,15 @@ for (const theme of ["dark", "light"]) {
     await expect(page.getByRole("table")).toBeVisible();
     await page.getByRole("link", { name: "Advanced Stats", exact: true }).click();
     await expect(page).toHaveURL(/analytics.*type=teams/);
-    await expect(page.getByRole("combobox", { name: "Game Situation", exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Game Situation", exact: true })).toHaveCount(0);
+    await expect(page.getByText(/5-on-5 team stats from/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Charts", exact: true })).toHaveCount(0);
     await page.goto("/players?season=20252026");
+    await expect(page.getByRole("link", { name: "Leaders", exact: true })).toHaveAttribute("aria-current", "page");
+    const points = page.getByRole("region", { name: "Points", exact: true });
+    await expect(points.getByRole("link", { name: "Fixture Skater" })).toBeVisible();
+    await points.getByRole("link", { name: "View all points leaders" }).click();
+    await expect(page.getByRole("link", { name: "Basic Stats", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Fixture Skater", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Advanced Filters", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Table columns", exact: true })).toHaveCount(0);
@@ -121,7 +127,7 @@ for (const theme of ["dark", "light"]) {
     for (const link of await statTabs.all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
-    await page.getByRole("button", { name: "GP", exact: true }).click();
+    await page.getByRole("link", { name: "GP", exact: true }).click();
     await expect(page.getByRole("columnheader", { name: "GP", exact: true })).toHaveAttribute("aria-sort", /^(ascending|descending)$/);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -204,6 +210,32 @@ test("standings preserve sort, group and team context", async ({ page }) => {
   await expect(page.getByRole("columnheader", { name: "W", exact: true })).toHaveAttribute("aria-sort", "descending");
   await page.getByRole("combobox", { name: "Season" }).selectOption("20242025");
   await expect(page.getByText("No standings are available for this season.")).toBeVisible();
+});
+
+test("Standings and Teams use the same team and numeric cell styles", async ({ page }) => {
+  const appearance = async (path: string) => {
+    await page.goto(path);
+    const row = page.locator("table.team-comparison tbody tr").first();
+    return row.evaluate(tr => {
+      const link = tr.querySelector(".reference-team-name")!;
+      const name = getComputedStyle(link);
+      const crest = link.querySelector(".team-crest")!;
+      const stat = getComputedStyle(tr.querySelector("td:nth-child(4)")!);
+      return {
+        height: tr.getBoundingClientRect().height,
+        font: name.fontSize,
+        weight: name.fontWeight,
+        stripe: getComputedStyle(link, "::before").width,
+        crest: crest.getBoundingClientRect().width,
+        stat: stat.fontSize,
+        alignment: stat.textAlign,
+        sticky: getComputedStyle(link.closest("td")!).position,
+      };
+    });
+  };
+  const standings = await appearance("/standings?season=20252026");
+  expect(standings).toMatchObject({ stripe: "3px", sticky: "sticky", alignment: "center" });
+  expect(await appearance("/teams?season=20252026&view=basic")).toEqual(standings);
 });
 
 test("standings sort indicators, focus rings and highlights stay within their columns", async ({ page }) => {

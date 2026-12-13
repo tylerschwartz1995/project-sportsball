@@ -76,7 +76,7 @@
   main .responsive-table-scroll::before { display: none; }
   main .responsive-table-scroll .workspace-table { width: max-content; min-width: 100%; max-width: none; table-layout: auto; font-size: 13px; }
   main .responsive-table-scroll .workspace-table colgroup { display: none; }
-  main .responsive-table-scroll .workspace-table :is(th,td) { width: auto; min-width: 44px; max-width: none; height: 42px; padding: 6px 9px; white-space: nowrap; font-size: 13px; }
+  main .responsive-table-scroll .workspace-table :is(th,td) { width: auto; min-width: 44px; max-width: none; height: var(--table-row-height); padding: 6px 9px; white-space: nowrap; font-size: 13px; }
   main .responsive-table-scroll .workspace-table thead { position: static; }
   main .responsive-table-scroll .workspace-table thead th { height: 40px; }
   main .responsive-table-scroll .workspace-table thead .workspace-sortable-header { padding: 0; }

@@ -8,8 +8,7 @@ import type { SeasonPhase } from "@/contracts/season-phase";
 export function TeamStatsTable({ rows, seasonId, phase }: { rows: TeamSeasonSummary[]; seasonId: number; phase: SeasonPhase }) {
   const columns = ["GP", "GF", "GA", "DIFF", "SF", "SA", "S%", "SV%", "PP%", "PK%", "FO%", "PIM", "Hits"];
   return <div className="workspace-data-table-shell mt-6"><SortableTable defaultSortKey="team" defaultDirection="asc"><TableScroll className="overflow-x-auto">
-    <table className="workspace-table workspace-table-dense workspace-table-semantic reference-team-basic-table">
-      <colgroup><col className="workspace-col-entity" /><col className="workspace-col-stat" span={columns.length} /></colgroup>
+    <table className="workspace-table workspace-table-dense team-comparison">
       <thead><tr><SortableHeader label="Team" sortKey="team" sticky align="left" defaultDirection="asc" />{columns.map(label => <SortableHeader key={label} label={label} sortKey={label} description={label === "PIM" ? "Recorded skater and goalie penalty minutes; excludes bench penalties." : label === "FO%" ? "Share of recorded faceoffs won across the selected season and phase." : undefined} />)}</tr></thead>
       <tbody>{rows.map(({ team, stats }) => <tr key={team.nhlTeamId}>
         <td className="workspace-sticky-entity px-4 py-3"><TeamTableLink team={team} href={`/teams/${team.nhlTeamId}?season=${seasonId}&phase=${phase}`} /></td>

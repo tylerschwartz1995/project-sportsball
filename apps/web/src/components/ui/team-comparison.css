@@ -1,0 +1,68 @@
+/* Standings and both Teams views size columns by content, including sort arrows. */
+main .responsive-table-scroll .team-comparison {
+  width: 100%;
+  min-width: 100%;
+  table-layout: auto;
+}
+main .responsive-table-scroll .team-comparison :is(th,td) {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  white-space: nowrap;
+}
+main .responsive-table-scroll .team-comparison tbody td {
+  padding: 0 8px;
+}
+main .responsive-table-scroll .team-comparison tr > .workspace-sticky-entity {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  box-shadow: 1px 0 0 var(--border);
+}
+main .responsive-table-scroll .team-comparison thead .workspace-sticky-entity {
+  background: var(--surface-raised);
+  z-index: 3;
+}
+main .responsive-table-scroll .team-comparison thead th[aria-sort]:not([aria-sort=none]) {
+  background: var(--selection);
+}
+main .responsive-table-scroll .team-comparison thead .workspace-sortable-header :is(button,a) {
+  display: flex;
+  gap: 2px;
+  padding-inline: 6px;
+  min-height: var(--control-height);
+}
+main .team-comparison tbody td .reference-team-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 650;
+}
+.reference-team-name::before {
+  content: "";
+  height: 22px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--team-accent, var(--muted));
+}
+[data-theme=dark] .reference-team-name::before {
+  background: color-mix(in srgb, var(--team-accent, var(--muted)) 72%, var(--foreground));
+}
+@media (max-width: 767px) {
+  main .responsive-table-scroll .team-comparison tbody td { padding-inline: 5px; }
+  main .team-comparison tbody td .reference-team-name { gap: 4px; }
+  main .responsive-table-scroll .team-comparison thead .workspace-sortable-header :is(button,a) {
+    padding-inline: 3px;
+    min-width: 34px;
+  }
+  main .responsive-table-scroll .team-comparison thead th[aria-sort]:not([aria-sort=none]) :is(button,a) {
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 768px) {
+  main .teams-directory .responsive-table-scroll .team-comparison tr > .workspace-sticky-entity {
+    width: clamp(250px, 22vw, 280px);
+    min-width: clamp(250px, 22vw, 280px);
+  }
+}
