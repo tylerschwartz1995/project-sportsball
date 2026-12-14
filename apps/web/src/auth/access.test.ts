@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { allowedUser, authConfiguration } from "./access";
-import { proxy } from "../proxy";
+import { config, proxy } from "../proxy";
 import { POST } from "../app/api/auth/[action]/route";
 
 const origin = "https://sportsball.test";
@@ -21,6 +22,17 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("Neon private access", () => {
+  it("skips only public Next build files in the proxy matcher", () => {
+    const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+    for (const file of ["chunks/main.js", "chunks/layout.css", "media/font.woff2"]) {
+      expect(matches("/_next/static/" + file)).toBe(false);
+    }
+    for (const path of ["/", "/login", "/games", "/games/1?_rsc=test", "/games.rsc",
+      "/api/seasons", "/api/passkey/get-session", "/api/web-vitals", "/_next/data/build/games.json",
+      "/_next/image?url=%2Fgames", "/_next/static-other/index.js", "/teams/_next/static/file.js"]) {
+      expect(matches(path), path).toBe(true);
+    }
+  });
   it("requires two distinct valid addresses and safe URLs", () => {
     for (const value of ["", "one@example.com", "ONE@example.com,one@example.com", "bad,two@example.com"]) {
       vi.stubEnv("SPORTSBALL_ALLOWED_EMAILS", value); expect(() => authConfiguration()).toThrow();

@@ -353,11 +353,25 @@ function show() {
   panel("Session checks", source.value === "fixture" ? "The test provider runs on this computer. Hosted latency will differ." : "Authorized application requests, measured before loading page data.",
     sessions, group => ({ count: group.length, p50: percentile(group, "durationMs"), p95: percentile(group, "durationMs", .95) }),
     [["Checks", "count"], ["Median", "p50", ms], ["P95", "p95", ms]], "p95");
+  const gaps = sessions.filter(row => row.activity).map(row => ({ ...row, route: row.activity }));
+  const periods = { first: "First on instance", recent: "Under 10 seconds", pause: "10 seconds to 5 minutes", idle: "5 minutes or more" };
   panel("Session checks after inactivity", "Time since the previous check on this server instance, across all users. A gap alone cannot confirm that the database was asleep.",
-    sessions.filter(row => row.activity).map(row => ({ ...row, route: row.activity })),
+    gaps,
     group => ({ count: group.length, p50: percentile(group, "durationMs"), p95: percentile(group, "durationMs", .95) }),
-    [["Checks", "count"], ["Median", "p50", ms], ["P95", "p95", ms]], "p95",
-    { first: "First on instance", recent: "Under 10 seconds", pause: "10 seconds to 5 minutes", idle: "5 minutes or more" });
+    [["Checks", "count"], ["Median", "p50", ms], ["P95", "p95", ms]], "p95", periods);
+  const loans = gaps.filter(row => row.checkouts);
+  const located = loans.filter(row => row.sessionRegion);
+  const placement = located.length
+    ? format(located.filter(row => row.sessionRegion === "pdx1").length) + " of " + format(located.length) + " checks with a known region ran in Oregon. "
+    : "";
+  panel("Session database connections", placement +
+    "Wait includes opening a connection or waiting for one to become free. Held covers work while using it, including any renewal. Each session is verified again.",
+    loans, group => ({
+      count: group.length, reused: 100 * (1 - sum(group, "newConnections") / sum(group, "checkouts")),
+      wait: percentile(group, "poolWaitMs"), tail: percentile(group, "poolWaitMs", .95),
+      held: percentile(group, "heldMs"), total: percentile(group, "durationMs"),
+    }), [["Checks", "count"], ["Reused", "reused", ratio], ["Median wait", "wait", ms], ["P95 wait", "tail", ms],
+      ["Median held", "held", ms], ["Median check", "total", ms]], "tail", periods);
   panel("Page weight", "Highest observed counts per initial page. Transfer covers the compressed HTML document. Background counts automatic route requests.",
     budgets, group => ({ count: group.length, sql: max(group, "queries"), background: max(group, "requests"),
       nodes: max(group, "nodes"), bytes: max(group, "bytes") }),

@@ -166,6 +166,15 @@ AWS preparation CI before merge; #160 also passed a real Vercel preview build.
 The successful production deployment reports Oregon functions. Build machines
 can run in a different region from the deployed functions.
 
+Keep both region entries in [vercel.json](../apps/web/vercel.json) aligned
+with Neon in Oregon. [Routing Middleware has its own placement defaults](https://vercel.com/docs/functions/configuring-functions/region).
+The per-function `**` rule includes the Node proxy. The Vercel build adapter
+can emit it as `_middleware` without matching the source name `src/proxy.ts`.
+After an adapter change, check `functions/_middleware.func/.vc-config.json`
+in the build output and confirm the runtime region in the private session
+report after release. Only the already public `/_next/static/` build files
+skip proxy execution. The proxy still sets a new CSP nonce on each document.
+
 Hosted checks passed:
 
 - Anonymous statistics API: 401 with private/no-store headers.

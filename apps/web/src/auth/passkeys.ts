@@ -3,12 +3,11 @@ import { betterAuth } from "better-auth";
 import { createAuthEndpoint, APIError } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { passkey } from "@better-auth/passkey";
-import { Pool } from "pg";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authConfiguration, allowedUser } from "./access";
 import { requestAuth } from "./neon";
-import { connectionOptions } from "@/data/connection-options";
+import { SessionPool } from "./session-database";
 
 export const passkeysEnabled = () => process.env.SPORTSBALL_PASSKEYS_ENABLED === "true";
 
@@ -21,8 +20,7 @@ function createPasskeyAuth() {
   if (process.env.VERCEL === "1" && (!url.hostname.endsWith(".neon.tech") || url.username !== "sportsball_auth" || !url.password)) {
     throw new Error("Passkeys require the dedicated authentication database role");
   }
-  const pool = new Pool({ ...connectionOptions(databaseUrl, false), max: 2 });
-  pool.on("error", () => console.warn("Authentication database connection failed"));
+  const pool = new SessionPool(databaseUrl);
   return betterAuth({
     // Fetch the session and its current user in one PostgreSQL round trip.
     // Keep cookie caching disabled so revocation and verification stay live.

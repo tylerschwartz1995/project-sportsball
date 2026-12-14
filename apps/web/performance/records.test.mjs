@@ -14,6 +14,24 @@ const event = {
 };
 
 describe("offline performance history", () => {
+  it("keeps connection timings without recording a database address or arbitrary location", () => {
+    const sample = {
+      event: "session-check", route: "home", recordedAt, activity: "pause", durationMs: 90,
+      poolWaitMs: 12.3, heldMs: 70, checkouts: 2, newConnections: 1, sessionRegion: "pdx1",
+      database: "private", query: "private", token: "private",
+    };
+    const rows = readRecords(JSON.stringify([
+      sample, { ...sample, sessionRegion: "private", newConnections: 3, poolWaitMs: -1, heldMs: "private" },
+      { ...sample, checkouts: 1.5, sessionRegion: "other" },
+    ]), true);
+    expect(rows[0]).toMatchObject({ poolWaitMs: 12.3, heldMs: 70, checkouts: 2, newConnections: 1, sessionRegion: "pdx1" });
+    expect(rows[1]).toEqual({ source: "production", recordedAt, run: "2026-01-01", route: "home",
+      event: "session-check", activity: "pause", durationMs: 90 });
+    expect(rows[2]).not.toHaveProperty("checkouts");
+    expect(JSON.stringify(rows)).not.toContain("private");
+    expect(readRecords(JSON.stringify(rows))).toEqual(rows);
+  });
+
   it("keeps game actions and instance activity finite across dashboard refreshes", () => {
     const sample = { ...event, path: "/games/9876543", recordedAt, previewMs: 20, gameStep: "open" };
     const check = { event: "session-check", recordedAt, route: "home", activity: "first", durationMs: 79 };

@@ -17,6 +17,8 @@ test("Games compares matching visits and separates session gaps from page timing
       name: "NAV_CONTENT", gameStep: "open", value: 230, previewMs: 19 },
     { source: "production", event: "session-check", recordedAt: times[2], route: "home",
       activity: "idle", durationMs: 1100 },
+    { source: "production", event: "session-check", recordedAt: times[2], route: "home",
+      activity: "pause", durationMs: 75, poolWaitMs: 4, heldMs: 67, checkouts: 1, newConnections: 0, sessionRegion: "pdx1" },
   ];
   execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "performance/report.mjs", "-"], {
     input: JSON.stringify(input), env: { HOME: home, NODE_ENV: "test" },
@@ -32,6 +34,11 @@ test("Games compares matching visits and separates session gaps from page timing
   await expect(rows.filter({ hasText: "First scoreboard" })).toContainText("19 ms");
   await expect(rows.filter({ hasText: "First game details" })).toContainText("230 ms");
   await expect(page.getByRole("table", { name: "Session checks after inactivity" })).toContainText("5 minutes or more");
+  const sessions = page.getByRole("table", { name: "Session database connections" });
+  await expect(sessions).toContainText("100%");
+  await expect(sessions).toContainText("67 ms");
+  await expect(sessions).not.toContainText("5 minutes or more");
+  await expect(page.getByText(/1 of 1 checks with a known region ran in Oregon/)).toBeVisible();
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
 

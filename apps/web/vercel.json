@@ -2,5 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": [
     "pdx1"
-  ]
+  ],
+  "functions": {
+    "**": {
+      "regions": ["pdx1"]
+    }
+  }
 }

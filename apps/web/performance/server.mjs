@@ -34,8 +34,12 @@ async function listen(server) {
 
 // Only a local production build. Separate data cache, bounded pool, no host
 // secrets or environment files. The synthetic suite also exercises auth.
-export async function withServer(poolMax, record, work) {
+export async function withServer(poolMax, record, work, { passkeys = false } = {}) {
   const database = localDatabase();
+  if (passkeys) {
+    if (!fixture) throw new Error("Passkey measurements require an isolated fixture database");
+    await import("../e2e/setup-auth.mjs");
+  }
   const directory = mkdtempSync(join(tmpdir(), "sportsball-test-"));
   const provider = fixture ? createAuthFixture() : undefined;
   const refreshToken = fixture ? randomUUID() : undefined;
@@ -72,6 +76,11 @@ export async function withServer(poolMax, record, work) {
           NEON_AUTH_COOKIE_SECRET: "fixture-only-secret-at-least-32-characters",
           SPORTSBALL_AUTH_ORIGIN: origin,
           SPORTSBALL_REVALIDATION_TOKEN: refreshToken,
+        }),
+        ...(passkeys && {
+          SPORTSBALL_PASSKEYS_ENABLED: "true",
+          SPORTSBALL_AUTH_DATABASE_URL: database,
+          SPORTSBALL_AUTH_SECRET: randomUUID(),
         }),
       },
     });
