@@ -1,369 +1,228 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceDot,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  type TooltipContentProps,
-} from "recharts";
-
-import {
-  ChartFilterButton,
-  ChartFilterGroup,
-} from "@/components/charts/chart-controls";
+import { useEffect, useId, useMemo, useState, type PointerEvent } from "react";
+import { ChartFilterButton, ChartFilterGroup } from "@/components/charts/chart-controls";
 import { useUrlChoice } from "@/components/ui/use-shareable-state";
-import type {
-  GameFlow,
-  GameFlowPoint,
-} from "@/contracts/game-flow";
-import { smoothPressureTrend } from "@/lib/game-flow";
-
-type GameFlowView = "pressure" | "cumulative";
-
-type ChartPoint = GameFlowPoint & {
-  awayPressureArea: number | null;
-  homePressureArea: number | null;
-  pressureDisplayDifferential: number;
-  awayCumulativeDisplayExpectedGoals: number;
-  homeCumulativeDisplayExpectedGoals: number;
-};
+import type { GameFlow, GameFlowPoint } from "@/contracts/game-flow";
+import { flowPlot, type GameFlowView } from "./flow-plot";
 
 export function GameFlowChart({ flow }: { flow: GameFlow }) {
-  const [compact, setCompact] = useState(false);
   const [view, setView] = useUrlChoice<GameFlowView>("flowChart", ["cumulative", "pressure"], "cumulative");
-  const points = useMemo<ChartPoint[]>(
-    () => {
-      const pressureTrend = smoothPressureTrend(flow.points);
-      return flow.points.map((point, index) => {
-        const pressureDisplayDifferential = pressureTrend[index];
-        return {
-          ...point,
-          awayPressureArea:
-            pressureDisplayDifferential >= 0
-              ? pressureDisplayDifferential
-              : null,
-          homePressureArea:
-            pressureDisplayDifferential <= 0
-              ? pressureDisplayDifferential
-              : null,
-          pressureDisplayDifferential,
-          awayCumulativeDisplayExpectedGoals:
-            point.awayCumulativeExpectedGoals,
-          homeCumulativeDisplayExpectedGoals:
-            point.homeCumulativeExpectedGoals,
-        };
-      });
-    },
-    [flow.points],
-  );
+  const { points } = flow;
   const [time, setTime] = useState(flow.gameEndSeconds);
-  const point = points.findLast(sample => sample.gameTimeSeconds <= time) ?? points[0];
+  const [sample, setInspect] = useState<number | null>(null);
+  const inspect = sample !== null && points[sample] ? sample : null;
+  const tooltip = useId();
+  const showing = inspect !== null;
+  useEffect(() => {
+    if (!showing) return;
+    const dismiss = () => setInspect(null);
+    const leave = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Tab") dismiss();
+    };
+    // Touch has no hover exit. Dismiss on the next tap rather than on
+    // slider blur, which WebKit fires after the new puck was selected.
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("keydown", leave);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("keydown", leave);
+    };
+  }, [showing]);
+  const index = Math.max(0, points.findLastIndex(sample => sample.gameTimeSeconds <= time));
+  const point = points[index];
   const clock = `${periodLabel(point.period, point.period > 3 ? "OT" : "REG")} · ${formatClock(point.periodTimeSeconds)}`;
   const awayXg = view === "pressure" ? point.awayPressureExpectedGoals : point.awayCumulativeExpectedGoals;
   const homeXg = view === "pressure" ? point.homePressureExpectedGoals : point.homeCumulativeExpectedGoals;
   const values = `${flow.awayTeam.abbreviation} ${awayXg.toFixed(2)} · ${flow.homeTeam.abbreviation} ${homeXg.toFixed(2)} xG`;
-  const pressureAxisMaximum = relativeAxisMaximum(
-    Math.max(...points.map((point) => Math.abs(point.pressureDisplayDifferential))),
-    0.5,
-  );
-  const cumulativeAxisMaximum = relativeAxisMaximum(
-    Math.max(
-      ...points.flatMap((point) => [
-        point.awayCumulativeExpectedGoals,
-        point.homeCumulativeExpectedGoals,
-      ]),
-    ),
-    1,
-  );
-  const yAxisMaximum = view === "pressure"
-    ? pressureAxisMaximum
-    : cumulativeAxisMaximum;
-  const yAxisTicks = view === "pressure"
-    ? [-yAxisMaximum, -yAxisMaximum / 2, 0, yAxisMaximum / 2, yAxisMaximum]
-    : [0, yAxisMaximum / 4, yAxisMaximum / 2, yAxisMaximum * 0.75, yAxisMaximum];
-  const periodBoundaries = flow.periods
-    .slice(1)
-    .map((period) => (period.period - 1) * 1_200)
-    .filter((time) => time < flow.gameEndSeconds);
   return (
     <section className="mt-6" aria-label="Game Flow">
       <div className="workspace-game-flow reference-game-flow-panel">
-      <div className="workspace-game-flow-controls">
-        <ChartFilterGroup label="View" hideLabel>
-          <ChartFilterButton
-            active={view === "cumulative"}
-            label="Cumulative Chances"
-            onClick={() => setView("cumulative")}
-          />
-          <ChartFilterButton
-            active={view === "pressure"}
-            label="5-minute pressure"
-            onClick={() => setView("pressure")}
-          />
-        </ChartFilterGroup>
-        <p>
-          {view === "pressure"
-            ? "Five-minute xG advantage. Pressure resets each period."
-            : "Expected goals from the start of the game."}
-        </p>
-      </div>
+        <div className="workspace-game-flow-controls">
+          <ChartFilterGroup label="View" hideLabel>
+            <ChartFilterButton
+              active={view === "cumulative"}
+              label="Cumulative Chances"
+              onClick={() => setView("cumulative")}
+            />
+            <ChartFilterButton
+              active={view === "pressure"}
+              label="5-minute pressure"
+              onClick={() => setView("pressure")}
+            />
+          </ChartFilterGroup>
+          <p>
+            {view === "pressure"
+              ? "Five-minute xG advantage. Pressure resets each period."
+              : "Expected goals from the start of the game."}
+          </p>
+        </div>
 
-      <div
-        className="workspace-game-flow-chart"
-        role="img"
-        aria-label={chartAriaLabel(flow, view)}
-      >
-        {view === "pressure" ? (
-          <div className="workspace-game-flow-pressure-axis" aria-hidden="true">
-            <span data-chart-side="above">
-              <strong>{flow.awayTeam.abbreviation}</strong>
-              <b>↑</b>
-            </span>
-            <small>Even</small>
-            <span data-chart-side="below">
-              <strong>{flow.homeTeam.abbreviation}</strong>
-              <b>↓</b>
-            </span>
+        <div className="workspace-game-flow-chart">
+          {view === "pressure" ? (
+            <div className="workspace-game-flow-pressure-axis" aria-hidden="true">
+              <span data-chart-side="above">
+                <strong>{flow.awayTeam.abbreviation}</strong>
+                <b>↑</b>
+              </span>
+              <small>Even</small>
+              <span data-chart-side="below">
+                <strong>{flow.homeTeam.abbreviation}</strong>
+                <b>↓</b>
+              </span>
+            </div>
+          ) : null}
+          <FlowPlot flow={flow} view={view} index={index} inspect={inspect} onInspect={setInspect} />
+          {inspect !== null && (
+            <div id={tooltip} role="tooltip" className="flow-tip" data-align={points[inspect].gameTimeSeconds < flow.gameEndSeconds / 2 ? "right" : "left"}>
+              <GameFlowTooltip flow={flow} view={view} point={points[inspect]} />
+            </div>
+          )}
+        </div>
+
+        {view === "cumulative" ? (
+          <div className="workspace-game-flow-key" aria-label="Chart legend">
+            <span><i data-series="primary" />{flow.awayTeam.name}</span>
+            <span><i data-series="secondary" />{flow.homeTeam.name}</span>
           </div>
         ) : null}
-        <ResponsiveContainer width="100%" height="100%" onResize={width => setCompact(width < 500)}>
-          <ComposedChart
-            data={points}
-            margin={{
-              top: 12,
-              right: view === "pressure" ? (compact ? 48 : 78) : 20,
-              bottom: 8,
-              left: 4,
-            }}
-            accessibilityLayer
-          >
-            <CartesianGrid
-              stroke="var(--chart-grid)"
-              vertical={false}
-            />
-            <XAxis
-              dataKey="gameTimeSeconds"
-              type="number"
-              domain={[0, flow.gameEndSeconds]}
-              padding={{ left: 12, right: 0 }}
-              ticks={periodTicks(flow.gameEndSeconds)}
-              tickFormatter={(time) => periodTickLabel(Number(time))}
-              stroke="var(--chart-axis)"
-              tick={{ fill: "var(--chart-label)", fontSize: "0.875rem" }}
-              tickLine={false}
-              axisLine={{ stroke: "var(--chart-axis)" }}
-              allowDataOverflow
-            />
-            <YAxis
-              domain={view === "pressure" ? [-yAxisMaximum, yAxisMaximum] : [0, yAxisMaximum]}
-              ticks={yAxisTicks}
-              tickFormatter={(value: number) =>
-                formatAxisTick(view === "pressure" ? Math.abs(value) : value)
+
+        <div className="flow-time">
+          <div><strong>{clock}</strong><span>{values}</span></div>
+          <input type="range" min={0} max={flow.gameEndSeconds} value={time}
+            aria-label="Game time" aria-valuetext={`${clock}, ${values}`}
+            aria-describedby={showing ? tooltip : undefined}
+            onChange={event => { setTime(event.currentTarget.valueAsNumber); setInspect(null); }}
+            onKeyDown={event => {
+              const next = event.key === "ArrowRight" || event.key === "ArrowUp";
+              if (!next && event.key !== "ArrowLeft" && event.key !== "ArrowDown") return;
+              event.preventDefault();
+              const nextIndex = index + (next ? 1 : -1);
+              if (points[nextIndex]) {
+                setTime(points[nextIndex].gameTimeSeconds);
+                setInspect(nextIndex);
               }
-              stroke="var(--chart-axis)"
-              tick={{ fill: "var(--chart-label)", fontSize: "0.875rem" }}
-              tickLine={false}
-              axisLine={false}
-              allowDataOverflow
-              width={compact ? 36 : 68}
-              label={compact ? undefined : {
-                value: "Expected goals",
-                angle: -90,
-                position: "insideLeft",
-                fill: "var(--chart-label)",
-                fontSize: "0.875rem",
-              }}
-            />
-
-            {periodBoundaries.map((time) => (
-              <ReferenceLine
-                key={time}
-                x={time}
-                stroke="var(--chart-reference)"
-                strokeWidth={1}
-              />
-            ))}
-
-            {view === "pressure" ? (
-              <>
-                <ReferenceLine
-                  y={0}
-                  stroke="var(--chart-reference)"
-                  strokeWidth={1.5}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="awayPressureArea"
-                  name={`${flow.awayTeam.abbreviation} pressure`}
-                  baseValue={0}
-                  fill="var(--chart-primary)"
-                  fillOpacity={0.23}
-                  stroke="var(--chart-primary)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  connectNulls={false}
-                  isAnimationActive={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="homePressureArea"
-                  name={`${flow.homeTeam.abbreviation} pressure`}
-                  baseValue={0}
-                  fill="var(--chart-secondary)"
-                  fillOpacity={0.23}
-                  stroke="var(--chart-secondary)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  connectNulls={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="pressureDisplayDifferential"
-                  name="Pressure edge"
-                  stroke="var(--foreground)"
-                  strokeWidth={2.3}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-              </>
-            ) : (
-              <>
-                <Line
-                  type="monotone"
-                  dataKey="awayCumulativeDisplayExpectedGoals"
-                  name={flow.awayTeam.abbreviation}
-                  stroke="var(--chart-primary)"
-                  strokeWidth={2.7}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="homeCumulativeDisplayExpectedGoals"
-                  name={flow.homeTeam.abbreviation}
-                  stroke="var(--chart-secondary)"
-                  strokeWidth={2.7}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 2 }}
-                  isAnimationActive={false}
-                />
-              </>
-            )}
-
-            {flow.goals.map((goal) => {
-              const point = pointAt(points, goal.gameTimeSeconds);
-              const lineY =
-                view === "pressure"
-                  ? point?.pressureDisplayDifferential ?? 0
-                  : goal.team.nhlTeamId === flow.awayTeam.nhlTeamId
-                    ? point?.awayCumulativeDisplayExpectedGoals ?? 0
-                    : point?.homeCumulativeDisplayExpectedGoals ?? 0;
-              const railY = view === "pressure"
-                ? -yAxisMaximum * 0.88
-                : yAxisMaximum * 0.06;
-              const goalSeries = goal.team.nhlTeamId === flow.awayTeam.nhlTeamId
-                ? "primary"
-                : "secondary";
-              const goalColor = goalSeries === "primary"
-                ? "var(--chart-primary)"
-                : "var(--chart-secondary)";
-              return (
-                <Fragment key={goal.sourceShotId}>
-                  <ReferenceLine
-                    segment={[
-                      { x: goal.gameTimeSeconds, y: railY },
-                      { x: goal.gameTimeSeconds, y: lineY },
-                    ]}
-                    stroke={goalColor}
-                    strokeDasharray="2 3"
-                    strokeOpacity={0.68}
-                    strokeWidth={1.25}
-                    ifOverflow="hidden"
-                  />
-                  <ReferenceDot
-                    x={goal.gameTimeSeconds}
-                    y={railY}
-                    r={12}
-                    shape={<PuckGoalMarker series={goalSeries} />}
-                    ifOverflow="hidden"
-                  />
-                </Fragment>
-              );
-            })}
-            <ReferenceLine x={point.gameTimeSeconds} stroke="var(--accent)" strokeDasharray="4 3" />
-            <Tooltip
-              content={<GameFlowTooltip flow={flow} view={view} />}
-              cursor={{
-                stroke: "var(--chart-reference)",
-                strokeWidth: 1,
-              }}
-              isAnimationActive={false}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-
-      {view === "cumulative" ? (
-        <div className="workspace-game-flow-key" aria-label="Chart legend">
-          <span><i data-series="primary" />{flow.awayTeam.name}</span>
-          <span><i data-series="secondary" />{flow.homeTeam.name}</span>
+            }}
+          />
+          {flow.endedInShootout && <p>Expected goals exclude the shootout.</p>}
         </div>
-      ) : null}
-
-      <div className="flow-time">
-        <div><strong>{clock}</strong><span>{values}</span></div>
-        <input type="range" min={0} max={flow.gameEndSeconds} value={time}
-          aria-label="Game time" aria-valuetext={`${clock}, ${values}`}
-          onChange={event => setTime(event.currentTarget.valueAsNumber)}
-          onKeyDown={event => {
-            const next = event.key === "ArrowRight" || event.key === "ArrowUp";
-            if (!next && event.key !== "ArrowLeft" && event.key !== "ArrowDown") return;
-            event.preventDefault();
-            const adjacent = points[points.indexOf(point) + (next ? 1 : -1)];
-            if (adjacent) setTime(adjacent.gameTimeSeconds);
-          }}
-        />
-        {flow.endedInShootout && <p>Expected goals exclude the shootout.</p>}
-      </div>
       </div>
     </section>
   );
 }
 
-function PuckGoalMarker({
-  cx = 0,
-  cy = 0,
-  series,
-}: {
-  cx?: number;
-  cy?: number;
-  series: "primary" | "secondary";
+function FlowPlot({ flow, view, index, inspect, onInspect }: {
+  flow: GameFlow;
+  view: GameFlowView;
+  index: number;
+  inspect: number | null;
+  onInspect: (index: number | null) => void;
 }) {
+  const { ticks, series, x } = useMemo(() => flowPlot(flow, view), [flow, view]);
+  const gradient = useId();
+  const pressure = view === "pressure";
+  const pct = (value: number) => value / 10 + "%";
+  const at = (time: number) => time * 100 / flow.gameEndSeconds + "%";
+
+  function select(event: PointerEvent<SVGSVGElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const px = event.clientX - bounds.left;
+    const py = event.clientY - bounds.top;
+    // A puck can span several samples on a narrow screen. Its entire hit
+    // area should select the goal, even when the pointer is off-centre.
+    const pucks = Math.abs(py - bounds.height * 0.94) <= 13;
+    const time = px / bounds.width * flow.gameEndSeconds;
+    let nearest = 0;
+    for (let i = 1; i < x.length; i++) {
+      if (Math.abs(flow.points[i].gameTimeSeconds - time) <
+        Math.abs(flow.points[nearest].gameTimeSeconds - time)) nearest = i;
+    }
+    if (pucks) {
+      let distance = 13;
+      for (const goal of flow.goals) {
+        const gap = Math.abs(goal.gameTimeSeconds - time) * bounds.width / flow.gameEndSeconds;
+        if (gap >= distance) continue;
+        const sample = flow.points.findIndex(point => point.gameTimeSeconds === goal.gameTimeSeconds);
+        if (sample >= 0) {
+          nearest = sample;
+          distance = gap;
+        }
+      }
+    }
+    onInspect(nearest);
+  }
   return (
-    <g
-      className="workspace-game-flow-goal-marker"
-      data-goal-series={series}
-      transform={`translate(${cx} ${cy})`}
-    >
+    <div className="flow-plot" data-pressure={pressure || undefined} role="img" aria-label={chartAriaLabel(flow, view)}>
+      <span className="flow-y-title">Expected goals</span>
+      <svg width="100%" height="100%" overflow="visible" aria-hidden="true"
+        onPointerDown={select} onPointerMove={select}
+        onPointerLeave={event => { if (event.pointerType !== "touch") onInspect(null); }}
+        onPointerCancel={() => onInspect(null)}>
+        {ticks.map((tick, i) => {
+          const y = i * 25 + "%";
+          const middle = pressure && i === 2;
+          return (
+            <g key={i}>
+              <line x1="-12" x2="100%" y1={y} y2={y} strokeWidth={middle ? 1.5 : 1}
+                stroke={middle ? "var(--chart-reference)" : i === 4 ? "var(--chart-axis)" : "var(--chart-grid)"} />
+              <text x="-20" y={y} textAnchor="end" dominantBaseline="central">{formatAxisTick(tick)}</text>
+            </g>
+          );
+        })}
+        {periodTicks(flow.gameEndSeconds).map(time => (
+          <g key={time}>
+            {time > 0 && <line x1={at(time)} x2={at(time)} y2="100%" stroke="var(--chart-reference)" />}
+            <text x={at(time)} y="100%" dy="18" textAnchor="middle">{periodTickLabel(time)}</text>
+          </g>
+        ))}
+        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">
+          {pressure && (
+            <>
+              <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="1000">
+                <stop offset="50%" stopColor="var(--chart-primary)" />
+                <stop offset="50%" stopColor="var(--chart-secondary)" />
+              </linearGradient>
+              <path d={series[0].path + "L1000,500H0Z"} fill={`url(#${gradient})`} fillOpacity={0.23} />
+            </>
+          )}
+          {series.map(line => (
+            <path key={line.color} data-game-flow-series="" d={line.path} fill="none" stroke={line.color}
+              strokeWidth={pressure ? 2.3 : 2.7} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
+        {flow.goals.map(goal => {
+          const away = goal.team.nhlTeamId === flow.awayTeam.nhlTeamId;
+          const i = flow.points.findIndex(sample => sample.gameTimeSeconds === goal.gameTimeSeconds);
+          if (i < 0) return null;
+          return (
+            <g key={goal.sourceShotId}>
+              <line x1={pct(x[i])} x2={pct(x[i])} y1="94%" y2={pct(series[pressure || away ? 0 : 1].y[i])}
+                stroke={away ? "var(--chart-primary)" : "var(--chart-secondary)"}
+                strokeDasharray="2 3" strokeOpacity={0.68} strokeWidth={1.25} />
+              <svg x={pct(x[i])} y="94%" width="1" height="1" overflow="visible">
+                <PuckGoalMarker series={away ? "primary" : "secondary"} />
+              </svg>
+            </g>
+          );
+        })}
+        <line x1={pct(x[index])} x2={pct(x[index])} y2="100%" stroke="var(--accent)" strokeDasharray="4 3" />
+        {inspect !== null && (
+          <g pointerEvents="none">
+            <line x1={pct(x[inspect])} x2={pct(x[inspect])} y2="100%" stroke="var(--chart-reference)" />
+            {series.map(line => (
+              <circle key={line.color} cx={pct(x[inspect])} cy={pct(line.y[inspect])} r="4"
+                stroke="var(--surface)" strokeWidth={2} fill={line.color} />
+            ))}
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+function PuckGoalMarker({ series }: { series: "primary" | "secondary" }) {
+  return (
+    <g className="workspace-game-flow-goal-marker" data-goal-series={series}>
       <circle r="12" />
       <ellipse cy="3" rx="6.25" ry="4" />
       <path d="M -6.25 0 L -6.25 3.5 Q 0 7.5 6.25 3.5 L 6.25 0" />
@@ -373,20 +232,11 @@ function PuckGoalMarker({
   );
 }
 
-function GameFlowTooltip({
-  active,
-  payload = [],
-  flow,
-  view,
-}: Partial<TooltipContentProps<number, string>> & {
+function GameFlowTooltip({ point, flow, view }: {
+  point: GameFlowPoint;
   flow: GameFlow;
   view: GameFlowView;
 }) {
-  const point = payload.find((entry) => entry.payload)?.payload as
-    | ChartPoint
-    | undefined;
-  if (!active || !point) return null;
-
   const goal = flow.goals.find(
     (candidate) => candidate.gameTimeSeconds === point.gameTimeSeconds,
   );
@@ -444,22 +294,12 @@ function GameFlowTooltip({
   );
 }
 
-function pointAt(points: ChartPoint[], time: number): ChartPoint | undefined {
-  return points.find((point) => point.gameTimeSeconds === time);
-}
-
 function periodTicks(gameEndSeconds: number): number[] {
   const ticks = [0];
   for (let time = 1_200; time < gameEndSeconds; time += 1_200) {
     ticks.push(time);
   }
   return ticks;
-}
-
-function relativeAxisMaximum(value: number, minimum: number): number {
-  const target = Math.max(value * 1.12, minimum);
-  const step = target <= 1 ? 0.25 : target <= 3 ? 0.5 : target <= 8 ? 1 : 2;
-  return Math.ceil(target / step) * step;
 }
 
 function formatAxisTick(value: number): string {

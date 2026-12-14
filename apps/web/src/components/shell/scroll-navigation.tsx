@@ -353,6 +353,8 @@ export function ScrollNavigation() {
         ![
           "ArrowDown",
           "ArrowUp",
+          "ArrowLeft",
+          "ArrowRight",
           "PageDown",
           "PageUp",
           "Home",

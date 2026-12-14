@@ -1,7 +1,7 @@
 import { MatchupOverview } from "./matchup-overview";
 import { GameAnalysisPanel } from "../game-analysis-panels";
 import { Suspense } from "react";
-import { GameFlowChart } from "@/features/charts/lazy-charts";
+import { GameFlowChart } from "../game-flow-chart";
 import { buildGameFlow } from "@/lib/game-flow";
 import { GamesReady } from "../recent-page";
 import { GamePanels, GamePanelReady } from "./game-panels";

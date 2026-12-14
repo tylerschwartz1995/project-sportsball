@@ -147,3 +147,37 @@ test("a recent game opens while revalidating and early controls target the game"
   await expect(page).toHaveURL(slate);
   await expect(game).toBeVisible();
 });
+
+test("Game Flow draws the series, overtime and exact samples without a second chart load", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 760 });
+  const response = await page.goto("/games/2025030111?view=game-flow");
+  expect(await response!.text()).toMatch(/<path[^>]*data-game-flow-series/);
+  const plot = page.getByRole("img", { name: /Cumulative chance quality/ });
+  await expect(plot).toBeVisible();
+  await expect(plot.locator("path[data-game-flow-series]")).toHaveCount(2);
+  await expect(plot.locator("text").filter({ hasText: /^OT$/ })).toBeVisible();
+  await expect(plot.locator("[data-goal-series]")).toHaveCount(3);
+  const slider = page.getByRole("slider", { name: "Game time" });
+  await expect(slider).toHaveAttribute("aria-valuetext", "Overtime · 2:00, BOS 0.80 · UTA 0.40 xG");
+  await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);
+  const tip = page.getByRole("tooltip");
+  const first = plot.locator("[data-goal-series]").first();
+  if (isMobile) await first.tap();
+  else await first.hover();
+  await expect(tip).toContainText("Goal · BOS");
+  await expect(tip).toContainText("First period · 5:00");
+  const info = await tip.boundingBox();
+  expect(info!.x).toBeGreaterThanOrEqual(0);
+  expect(info!.x + info!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await page.getByRole("button", { name: "5-minute pressure" }).click();
+  await expect(page).toHaveURL(/flowChart=pressure/);
+  await expect(page.locator("path[data-game-flow-series]")).toHaveCount(1);
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Overtime · 1:45, BOS 0.00 · UTA 0.00 xG");
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Overtime · 2:00, BOS 0.60 · UTA 0.00 xG");
+  await expect(tip).toContainText("Goal · BOS");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});

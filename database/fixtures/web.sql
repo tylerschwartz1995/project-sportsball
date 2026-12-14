@@ -71,6 +71,43 @@ SELECT 1, uta.id, bos.id, '5on5', false, false, '2024-10-10', 3000, 0, NULL
 FROM fixture_team_ids uta CROSS JOIN fixture_team_ids bos
 WHERE uta.nhl_id = 59 AND bos.nhl_id = 6;
 
+-- An overtime playoff game with all six tabs. Keep the regular-season
+-- examples above sparse to exercise the missing-coverage states as well.
+INSERT INTO moneypuck_team_game_stats
+  (game_id, team_id, opponent_team_id, situation, is_home, playoff_game, game_date,
+   ice_time_seconds, x_goals_for, x_goals_against)
+SELECT 3, team.id, opponent.id, 'all', team.nhl_id = 59, true, '2026-04-20', 3720,
+  CASE WHEN team.nhl_id = 59 THEN 0.4 ELSE 0.8 END,
+  CASE WHEN team.nhl_id = 59 THEN 0.8 ELSE 0.4 END
+FROM fixture_team_ids team JOIN fixture_team_ids opponent ON opponent.id <> team.id;
+
+INSERT INTO moneypuck_shots (
+  game_id, shooting_team_id, defending_team_id, source_shot_id, source_event_index,
+  event_type, period, time_in_period_seconds, is_home_team, is_playoff_game, is_goal,
+  was_on_goal, shot_type, x_coord, y_coord, x_coord_adjusted, y_coord_adjusted, x_goal,
+  generated_rebound, was_rebound, was_rush, was_off_wing, was_empty_net)
+SELECT 3, team.id, opponent.id, n, n, CASE WHEN goal THEN 'GOAL' ELSE 'SHOT' END,
+  period, elapsed, team.nhl_id = 59, true, goal, true, 'WRIST', x, y, x, y, xg,
+  false, false, false, false, false
+FROM (VALUES
+  (1, 6, 1, 300, true, 72, 4, 0.2),
+  (2, 59, 2, 1500, false, 68, -12, 0.1),
+  (3, 59, 3, 2700, true, 80, -7, 0.3),
+  (4, 6, 4, 3720, true, 84, 5, 0.6)
+) shots(n, club, period, elapsed, goal, x, y, xg)
+JOIN fixture_team_ids team ON team.nhl_id = shots.club
+JOIN fixture_team_ids opponent ON opponent.id <> team.id;
+
+INSERT INTO game_events (
+  game_id, source_event_id, sort_order, period_number, period_type, time_in_period,
+  time_in_period_seconds, time_remaining, type_code, type_desc_key, event_owner_team_id, away_score, home_score)
+SELECT 3, n, n, n, CASE WHEN n = 4 THEN 'OT' ELSE 'REG' END,
+  CASE WHEN n = 4 THEN '02:00' ELSE '05:00' END, CASE WHEN n = 4 THEN 120 ELSE 300 END,
+  CASE WHEN n = 4 THEN '18:00' ELSE '15:00' END, CASE WHEN n = 2 THEN 506 ELSE 505 END,
+  CASE WHEN n = 2 THEN 'shot-on-goal' ELSE 'goal' END, team.id, away, home
+FROM (VALUES (1, 6, 1, 0), (2, 59, 1, 0), (3, 59, 1, 1), (4, 6, 2, 1)) events(n, club, away, home)
+JOIN fixture_team_ids team ON team.nhl_id = events.club;
+
 -- Keep identity sequences valid for development against this disposable dataset.
 SELECT setval(pg_get_serial_sequence('games', 'id'), (SELECT MAX(id) FROM games));
 SELECT setval(pg_get_serial_sequence('players', 'id'), (SELECT MAX(id) FROM players));
