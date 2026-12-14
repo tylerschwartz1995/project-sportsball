@@ -27,7 +27,8 @@ assert.ok(trace.files.some(path => path.endsWith("/navigation-assets.generated.j
   "Missing asset hints in the production server package");
 
 try {
-  await withServer(2, record, async origin => {
+  let controls;
+  await withServer(2, event => controls ? controls.push(event) : record(event), async (origin, token) => {
     const browser = await chromium.launch();
     try {
       for (const device of ["desktop", "mobile"]) {
@@ -37,11 +38,40 @@ try {
     } finally {
       await browser.close();
     }
+    if (fixture) {
+      // Keep these synthetic control requests out of the timed sample.
+      controls = [];
+      await verifyRefresh(origin, token, controls);
+    }
   });
   checkBudgets();
 } finally {
   mkdirSync("test-results", { recursive: true });
   writeFileSync("test-results/performance.jsonl", records.map(r => JSON.stringify(r)).join("\n") + "\n");
+}
+
+async function verifyRefresh(origin, token, events) {
+  const refresh = secret => fetch(origin + "/api/ingestion/revalidate", {
+    method: "POST", headers: { authorization: "Bearer " + secret }, redirect: "error",
+  });
+  async function read() {
+    const start = events.length;
+    const response = await fetch(origin + "/teams?season=20242025&view=basic", {
+      headers: { cookie: "__Secure-neon-auth.session_token=fixture" }, redirect: "error",
+    });
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /Utah Hockey Club/);
+    const entry = events.slice(start).find(r => r.event === "page-read" && r.route === "teams/directory");
+    assert.ok(entry, "Missing archive read");
+    return entry;
+  }
+  assert.ok((await read()).cacheFills > 0);
+  assert.equal((await refresh("invalid")).status, 401);
+  assert.equal((await read()).queries, 0, "Rejected invalidation changed the cache");
+  assert.equal((await refresh(token)).status, 200);
+  assert.ok((await read()).queries > 0, "Ingestion did not expire the archive");
+  assert.equal((await read()).queries, 0, "Refreshed archive was not reused");
+  console.log("Authorized refresh invalidated the archive. The following read reused it.");
 }
 
 function checkBudgets() {

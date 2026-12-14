@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { cpSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { createServer } from "node:net";
@@ -37,6 +38,7 @@ export async function withServer(poolMax, record, work) {
   const database = localDatabase();
   const directory = mkdtempSync(join(tmpdir(), "sportsball-test-"));
   const provider = fixture ? createAuthFixture() : undefined;
+  const refreshToken = fixture ? randomUUID() : undefined;
   let server;
   try {
     symlinkSync(resolve("node_modules"), join(directory, "node_modules"), "dir");
@@ -69,6 +71,7 @@ export async function withServer(poolMax, record, work) {
           NEON_AUTH_BASE_URL: `http://localhost:${authPort}`,
           NEON_AUTH_COOKIE_SECRET: "fixture-only-secret-at-least-32-characters",
           SPORTSBALL_AUTH_ORIGIN: origin,
+          SPORTSBALL_REVALIDATION_TOKEN: refreshToken,
         }),
       },
     });
@@ -89,7 +92,7 @@ export async function withServer(poolMax, record, work) {
       if (await fetch(origin + "/login").then(r => r.ok, () => false)) break;
       await delay(100);
     }
-    return await work(origin);
+    return await work(origin, refreshToken);
   } finally {
     if (server && server.exitCode === null && server.signalCode === null) {
       const stopped = once(server, "exit");
