@@ -43,6 +43,8 @@ export function reportVital(
     renderMs?: number;
     responseMs?: number;
     sessionMs?: number;
+    previewMs?: number;
+    gameStep?: string;
     debounceMs?: number;
   },
   pathname: string,

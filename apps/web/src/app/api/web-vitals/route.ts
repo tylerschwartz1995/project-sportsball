@@ -9,6 +9,8 @@ type WebVitalPayload = {
   responseMs?: number;
   renderMs?: number;
   sessionMs?: number;
+  previewMs?: number;
+  gameStep?: string;
   debounceMs?: number;
   name: string;
   value: number;
@@ -73,6 +75,8 @@ function logMetric(payload: WebVitalPayload) {
       responseMs: payload.responseMs,
       renderMs: payload.renderMs,
       sessionMs: payload.sessionMs,
+      previewMs: payload.previewMs,
+      gameStep: payload.gameStep,
       debounceMs: payload.debounceMs,
       name: payload.name,
       value: payload.value,
@@ -93,13 +97,18 @@ function isWebVitalPayload(value: unknown): value is WebVitalPayload {
   const metric = value as Record<string, unknown>;
   return (
     (metric.device === undefined || metric.device === "mobile" || metric.device === "desktop") &&
-    [metric.responseMs, metric.renderMs, metric.sessionMs, metric.debounceMs].every(value =>
+    [metric.responseMs, metric.renderMs, metric.sessionMs, metric.debounceMs, metric.previewMs].every(value =>
       value === undefined || (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 60_000)) &&
     typeof metric.name === "string" &&
     METRIC_NAMES.has(metric.name) &&
     typeof metric.value === "number" &&
     Number.isFinite(metric.value) &&
     metric.value >= 0 &&
+    (metric.previewMs === undefined || (typeof metric.previewMs === "number" && metric.previewMs <= metric.value)) &&
+    (metric.gameStep === undefined || (
+      (metric.name === "PAGE_CONTENT" || metric.name === "NAV_CONTENT") &&
+      typeof metric.path === "string" && (metric.path === "/" || metric.path.startsWith("/games"))
+    )) &&
     (metric.rating === undefined ||
       (typeof metric.rating === "string" && RATINGS.has(metric.rating))) &&
     (metric.navigationType === undefined ||

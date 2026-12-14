@@ -52,9 +52,26 @@ describe("POST /api/web-vitals", () => {
     });
   });
 
+  it("keeps the early scoreboard separate from the completed game", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const response = await POST(new Request("http://localhost/api/web-vitals", {
+      method: "POST", body: JSON.stringify({
+        path: "/games/1234567", name: "NAV_CONTENT", gameStep: "open", previewMs: 18, value: 302,
+      }),
+    }));
+    expect(response.status).toBe(204);
+    expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+      path: "/games/[id]", gameStep: "open", previewMs: 18, value: 302,
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("1234567");
+  });
+
   it("rejects unknown, malformed, or query-bearing metrics", async () => {
     for (const body of [
       "not json",
+      JSON.stringify({ name: "NAV_CONTENT", path: "/games", value: 1, gameStep: "secret" }),
+      JSON.stringify({ name: "NAV_CONTENT", path: "/games/123", value: 1, previewMs: 50 }),
+      JSON.stringify({ name: "NAV_CONTENT", path: "/teams", value: 1, gameStep: "open" }),
       JSON.stringify({ name: "NAV_CONTENT", value: 1, path: "/secret" }),
       JSON.stringify({ name: "SEARCH_CONTENT", value: 1, path: "/search", routeView: "private" }),
       JSON.stringify({ name: "NAV_CONTENT", value: 100, path: "/", sessionMs: -1 }),

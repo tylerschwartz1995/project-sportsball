@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { performanceRoute } from "./lib/performance-route-context";
+import { performanceRoute, sessionActivity } from "./lib/performance-route-context";
 import { authConfiguration, privateAccessRequired } from "./auth/access";
 import { passkeysEnabled, publicPasskeyPaths } from "./auth/passkeys";
 import { checkSession, privateResponse } from "./auth/server";
@@ -29,6 +29,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+let lastCheck: number | undefined;
+
 async function authorize(request: NextRequest, next: () => NextResponse) {
   if (!privateAccessRequired()) return next();
   const path = request.nextUrl.pathname;
@@ -42,6 +44,9 @@ async function authorize(request: NextRequest, next: () => NextResponse) {
     return privateResponse(next());
   }
   const response = next();
+  const now = Date.now();
+  const activity = sessionActivity(lastCheck, now);
+  lastCheck = now;
   const started = performance.now();
   const result = await checkSession(request, response);
   const route = performanceRoute(path);
@@ -49,7 +54,7 @@ async function authorize(request: NextRequest, next: () => NextResponse) {
     const durationMs = Math.round((performance.now() - started) * 10) / 10;
     response.headers.append("Server-Timing", `session;dur=${durationMs}`);
     console.info(JSON.stringify({
-      event: "session-check", route, durationMs, recordedAt: new Date().toISOString(),
+      event: "session-check", route, durationMs, activity, recordedAt: new Date().toISOString(),
     }));
   }
   if (result === "allowed") {

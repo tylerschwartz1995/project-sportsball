@@ -14,6 +14,23 @@ const event = {
 };
 
 describe("offline performance history", () => {
+  it("keeps game actions and instance activity finite across dashboard refreshes", () => {
+    const sample = { ...event, path: "/games/9876543", recordedAt, previewMs: 20, gameStep: "open" };
+    const check = { event: "session-check", recordedAt, route: "home", activity: "first", durationMs: 79 };
+    const rows = readRecords(JSON.stringify([
+      sample, check, { ...sample, gameStep: "private" }, { ...check, activity: "private" },
+    ]), true);
+    expect(rows[0]).toMatchObject({ route: "games/detail", value: 43.6, gameStep: "open", previewMs: 20 });
+    expect(rows[1]).toMatchObject({ activity: "first", durationMs: 79 });
+    expect(JSON.stringify(rows)).not.toMatch(/private|9876543/);
+    expect(readRecords(JSON.stringify(rows))).toEqual(rows);
+    const benchmark = { ...sample, run: recordedAt, name: "GAME_CONTENT", route: "games/repeat-box-score" };
+    expect(readRecords(JSON.stringify(benchmark), true)).toEqual([]);
+    expect(readRecords(JSON.stringify({ ...benchmark, source: "archive" }))).toMatchObject([
+      { route: "games/repeat-box-score", name: "GAME_CONTENT" },
+    ]);
+  });
+
   it("reduces connector and CLI log formats to the same anonymous observations", () => {
     const raw = JSON.stringify(event);
     const envelope = JSON.stringify({ timestamp: Date.parse(recordedAt), message: raw, requestId: "private" });

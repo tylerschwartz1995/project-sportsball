@@ -5,10 +5,11 @@ import {
   startTransition, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ReactNode,
 } from "react";
 import { ScrollNavigation } from "@/components/shell/scroll-navigation";
+import { useGamePreview } from "@/components/shell/navigation-metrics";
 import { SearchPanel } from "./search/search-panel";
 import { matchesDirectory, PendingTab, TabIntent, type TabLocation, type TeamDirectory } from "@/components/shell/tab-intent";
 
-type Preview = TabLocation & { page?: ReactNode };
+type Preview = TabLocation & { page?: ReactNode; recent?: boolean };
 
 // Replacing an anchor between pointerdown and pointerup cancels the native
 // click. Keep that same element only while the matching directory is pressed.
@@ -70,6 +71,7 @@ export function TabNavigation({ children }: { children: ReactNode }) {
   const games = useRef(new Map<string, { search: string; page: ReactNode; until: number }>());
   const [requested, preview] = useOptimistic<Preview | null>(null);
   const pending = useVisibleTab(requested, path);
+  useGamePreview(pending);
   const intent = useMemo(() => ({
     remember(directory: TeamDirectory | undefined) {
       recent.current = directory && { ...directory, until: performance.now() + 30_000 };
@@ -86,7 +88,7 @@ export function TabNavigation({ children }: { children: ReactNode }) {
       const search = searchParams.toString();
       const saved = games.current.get(pathname);
       if (saved && saved.search === search && performance.now() < saved.until) {
-        preview({ pathname, search, page: saved.page });
+        preview({ pathname, search, page: saved.page, recent: true });
       } else if (initialPage) {
         preview({ pathname, search, page: initialPage });
       } else if (pathname === "/search" && !searchParams.has("q")) {

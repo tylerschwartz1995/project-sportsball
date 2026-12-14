@@ -69,6 +69,28 @@ test("repeat game panels keep filters and browser history without reloading", as
 
 const slate = "/games?season=20252026&date=2025-10-10";
 
+test("rapid game taps time the final panel even when earlier reads finish later", async ({ page }) => {
+  await page.goto("/games/2025030111");
+  await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);
+  const gate = Promise.withResolvers<void>();
+  const views = page.getByRole("navigation", { name: "Game views" });
+  await page.route("**/games/2025030111?*", async route => {
+    await gate.promise;
+    await route.continue();
+  });
+  try {
+    for (const name of ["Team Stats", "Box Score", "Lines"]) {
+      await views.getByRole("link", { name, exact: true }).click();
+    }
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.locator(".game-detail .unit-count")).toBeVisible();
+  await expect(page).toHaveURL(/view=lines/);
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByName("sportsball-navigation-content")
+    .map(entry => (entry as PerformanceMeasure).detail.gameStep))).toEqual(["lines"]);
+});
+
 test("hovering a game warms the shared scripts without requesting private data", async ({ page, isMobile }) => {
   test.skip(isMobile, "Touch navigation has no hover");
   await page.goto(slate);

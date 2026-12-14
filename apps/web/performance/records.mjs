@@ -4,13 +4,22 @@ import { performanceRoute, validRouteContext } from "../src/lib/performance-rout
 // request IDs, URLs, names and free text. Never save the original object.
 export const routes = {
   home: "Home",
+  "games/launch": "Open app",
+  "games/day": "Change day",
+  "games/day-back": "Return to previous day",
+  "games/week": "Change week",
+  "games/slate": "Schedule before opening game",
+  "games/scoreboard": "First scoreboard",
+  "games/open": "First game details",
+  "games/return": "Back to schedule",
+  "games/reopen": "Reopen game",
   "games/directory": "Games",
   "games/scheduled": "Upcoming games",
   "games/detail": "Game detail",
   "games/preview": "Game preview",
   "games/scoring": "Scoring",
   "games/team-stats": "Game team stats",
-  "games/game-flow": "Game flow",
+  "games/game-flow": "Game Flow",
   "games/shot-map": "Shot map",
   "games/box-score": "Box score",
   "games/lines": "Game lines",
@@ -32,10 +41,13 @@ export const routes = {
   "search/results": "Search results",
   unknown: "Other reads",
 };
+for (const panel of ["scoring", "team-stats", "game-flow", "shot-map", "box-score", "lines"]) {
+  routes["games/repeat-" + panel] = "Return to " + routes["games/" + panel];
+}
 
 const names = new Set(["PAGE_CONTENT", "NAV_CONTENT", "TAB_CONTENT", "SEARCH_CONTENT", "TTFB", "FCP", "LCP", "INP", "FID", "CLS"]);
 const fields = {
-  "web-vital": ["value", "debounceMs", "responseMs", "renderMs", "sessionMs"],
+  "web-vital": ["value", "debounceMs", "responseMs", "renderMs", "sessionMs", "previewMs"],
   "session-check": ["durationMs"],
   "page-read": ["durationMs", "queries", "cacheHits", "cacheFills", "sharedReads", "maxPoolWaitMs", "maxExecutionMs", "maxQueued"],
   "page-budget": ["nodes", "bytes", "requests", "queries", "maxQueries"],
@@ -70,12 +82,16 @@ function clean(raw, production, time) {
   if ((!route || !Object.hasOwn(routes, route)) && !raw.event.includes("database")) return;
   const result = { source, recordedAt, run, route: route ?? "unknown", event: raw.event };
   if (raw.device === "desktop" || raw.device === "mobile") result.device = raw.device;
+  if (raw.event === "session-check" && ["first", "recent", "pause", "idle"].includes(raw.activity)) {
+    result.activity = raw.activity;
+  }
   if (raw.event === "web-vital") {
-    const localSort = raw.name === "SORT_CONTENT" && (source === "archive" || source === "fixture");
-    if (!localSort && !names.has(raw.name)) return;
+    const local = (source === "archive" || source === "fixture") &&
+      (raw.name === "SORT_CONTENT" || (raw.name === "GAME_CONTENT" && result.route.startsWith("games/")));
+    if (!local && !names.has(raw.name)) return;
     result.name = raw.name;
     if (validRouteContext(raw)) {
-      for (const field of ["routeView", "routeSubView", "routePhase"]) {
+      for (const field of ["routeView", "routeSubView", "routePhase", "gameStep"]) {
         if (raw[field]) result[field] = raw[field];
       }
     }

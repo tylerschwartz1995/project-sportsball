@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { preloadDestination } from "@/components/shell/navigation-metrics";
+import { markLocalNavigation, preloadDestination } from "@/components/shell/navigation-metrics";
 import {
   prepareScrollNavigation,
   type ScrollIntent,
@@ -70,6 +70,7 @@ export function IntentLink({
             (local === true || local(new URL(event.currentTarget.href)))) {
           event.preventDefault();
           if (event.currentTarget.href !== location.href) {
+            markLocalNavigation(new URL(event.currentTarget.href));
             history.pushState(null, "", event.currentTarget.href);
           }
         }

@@ -119,12 +119,14 @@ on page exit. A refused beacon falls back to a keepalive fetch.
 
 The endpoint limits the actual stream to 2 KiB even without trustworthy length
 headers. Paths are reduced to route templates. Only fixed view, subview, phase,
-device and timing labels are accepted. Searches, entity IDs and session data
+game action, device and timing labels are accepted. Searches, entity IDs and session data
 are excluded from these events. Browser timings are also readable locally in
 the Performance timeline independent of sampling.
 
 The server emits `page-read` for successful production loaders and
-`session-check` for authorized page checks. Session duration is also available
+`session-check` for authorized page checks. A coarse activity label groups
+the interval since the previous check on this instance, across all users.
+Session duration is also available
 in the response's `Server-Timing` header. Loader timings include counts of SQL
 calls, hits, fills, shared in-flight reads and peak wait, execution and queue
 depth. Parallel work overlaps. Game panels can finish separately.
