@@ -23,9 +23,12 @@ export function GamePageView(data: PageData) {
   const home = game.homeTeam.score;
   const decided = completed && away !== null && home !== null;
   const { matchup } = data;
-  const division = (side: "home" | "away") => matchup && (
-    <Suspense fallback={null}><Division matchup={matchup} side={side} /></Suspense>
-  );
+  const panel = matchup ? <Preview game={game} matchup={matchup} /> : <GameContent {...data} />;
+  function division(side: "home" | "away") {
+    if (!matchup) return null;
+    const label = <Division matchup={matchup} side={side} />;
+    return data.streamPanel ? <Suspense fallback={null}>{label}</Suspense> : label;
+  }
   return (
     <main className="game-detail mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active="games" />
@@ -68,9 +71,11 @@ export function GamePageView(data: PageData) {
           />
         ) : null}
 
-        <Suspense fallback={<p role="status" className="workspace-empty-state">Loading game details…</p>}>
-          {matchup ? <Preview game={game} matchup={matchup} /> : <GameContent {...data} />}
-        </Suspense>
+        {data.streamPanel ? (
+          <Suspense fallback={<p role="status" className="workspace-empty-state">Loading game details…</p>}>
+            {panel}
+          </Suspense>
+        ) : panel}
       </section>
     </main>
   );

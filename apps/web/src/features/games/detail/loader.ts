@@ -64,15 +64,14 @@ async function loadGamePageData({
     view === "box-score" && hasBoxScore ? getGameBoxScore(game) : null,
     view === "team-stats" ? getGameTeamTotals(nhlGameId) : [],
   ])) : null;
-  if (content) {
-    // A separately committed fallback can hold even a fast panel for ~300 ms.
-    // Give immediately available panels a frame to join the header response.
-    // Previews never wait, and slower queries still stream independently.
-    await readyWithin(content, 16);
-  }
+  // Even a fulfilled async panel can arrive in a later chunk. Give fast
+  // reads one paint, and stream the header separately after at most 40 ms.
+  const panel: Promise<unknown> | null = matchup ?? content;
+  const streamPanel = panel !== null && (await readyWithin(panel, 40)) === undefined;
   return {
     game,
     matchup,
+    streamPanel,
     completed,
     tabs,
     view,
