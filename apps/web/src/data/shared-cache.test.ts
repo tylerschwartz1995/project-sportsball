@@ -7,10 +7,10 @@ vi.mock("next/cache", () => ({ unstable_cache: (loader: (...args: unknown[]) => 
     return entries.get(key);
   };
 } }));
-import { sharedRead } from "./shared-cache";
+import { archivedSeason, gameSeasonId, seasonRead, sharedRead } from "./shared-cache";
 import { withReadContext } from "./read-context";
 
-afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 it("separates parameterized reads and identifies fills and hits in the calling route", async () => {
   vi.stubEnv("SPORTSBALL_READ_TELEMETRY", "1");
@@ -55,4 +55,22 @@ it("releases a failed pending request", async () => {
   const later = read();
   expect(later).not.toBe(first);
   await expect(later).rejects.toThrow("read failed");
+});
+
+it("only extends completed seasons, including games, at the October UTC boundary", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-09-30T23:59:59Z"));
+  expect(gameSeasonId(2025030123)).toBe(20252026);
+  expect(archivedSeason(20252026)).toBe(false);
+  expect(archivedSeason(20242025)).toBe(true);
+  expect(archivedSeason(20262027)).toBe(false);
+  expect(archivedSeason(20232025)).toBe(false);
+  const loader = vi.fn(async (id: number) => id);
+  const read = seasonRead("game", loader, gameSeasonId);
+  await read(2025030123);
+  await read(2025030123);
+  vi.advanceTimersByTime(1_000);
+  await read(2025030123);
+  await read(2025030123);
+  expect(loader).toHaveBeenCalledTimes(2);
 });

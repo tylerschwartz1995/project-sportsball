@@ -48,7 +48,7 @@ export async function query<Row extends QueryResultRow>(
   try {
     const pool = getPool();
     const connection = pool.connect();
-    queued = pool.waitingCount ?? 0;
+    queued = Math.max(0, (pool.waitingCount ?? 0) - (pool.idleCount ?? 0));
     client = await connection;
     poolWaitMs = performance.now() - startedAt;
     const result = await client.query<Row>(text, [...values]);

@@ -27,15 +27,15 @@ await import("@/data/page-cache");
 
 describe("page cache policy", () => {
   it("uses long-lived reference data and short-lived active data", () => {
-    expect(unstableCacheMock).toHaveBeenCalledTimes(11);
+    const source = process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS === "1" ? "fixture" : "app";
     expect(unstableCacheMock).toHaveBeenCalledWith(
       expect.any(Function),
-      ["page-seasons-v1", "envelope-v3"],
+      ["page-seasons-v1", "envelope-v3", source],
       { revalidate: 3_600, tags: ["ingestion", "seasons"] },
     );
     expect(unstableCacheMock).toHaveBeenCalledWith(
       expect.any(Function),
-      ["page-schedule-seasons-v1", "envelope-v3"],
+      ["page-schedule-seasons-v1", "envelope-v3", source],
       { revalidate: 3_600, tags: ["ingestion", "seasons"] },
     );
     for (const key of [
@@ -51,9 +51,16 @@ describe("page cache policy", () => {
     ]) {
       expect(unstableCacheMock).toHaveBeenCalledWith(
         expect.any(Function),
-        [key, "envelope-v3"],
-        expect.objectContaining({ revalidate: 300 }),
+        [key, "envelope-v3", source],
+        expect.objectContaining({ revalidate: 300, tags: expect.arrayContaining(["ingestion"]) }),
       );
+      if (!key.includes("season-ids")) {
+        expect(unstableCacheMock).toHaveBeenCalledWith(
+          expect.any(Function),
+          [key + "-archive", "envelope-v3", source],
+          expect.objectContaining({ revalidate: 86_400, tags: expect.arrayContaining(["ingestion"]) }),
+        );
+      }
     }
   });
 });

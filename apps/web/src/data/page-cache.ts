@@ -1,6 +1,6 @@
 import "server-only";
 
-import { trackedCache } from "@/data/shared-cache";
+import { seasonRead, trackedCache } from "@/data/shared-cache";
 
 import { listScheduleSeasons, listSeasons } from "@/data/seasons";
 
@@ -32,22 +32,16 @@ export const listCachedScheduleSeasons = trackedCache(
   { revalidate: REFERENCE_DATA_SECONDS, tags: ["seasons"] },
 );
 
-export const getCachedStandings = trackedCache(
-  getStandings,
-  ["page-standings-v3"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["standings"] },
+export const getCachedStandings = seasonRead(
+  "page-standings-v3", getStandings, (season) => season, ["standings"],
 );
 
-export const listCachedTeamRecords = trackedCache(
-  listTeamRecords,
-  ["page-team-records-v1"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams"] },
+export const listCachedTeamRecords = seasonRead(
+  "page-team-records-v1", listTeamRecords, (season) => season, ["teams"],
 );
 
-export const listCachedTeamsBySeason = trackedCache(
-  listTeamsBySeason,
-  ["page-teams-by-season-v3"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams"] },
+export const listCachedTeamsBySeason = seasonRead(
+  "page-teams-by-season-v3", listTeamsBySeason, (season) => season, ["teams"],
 );
 
 export const listCachedTeamSeasonIds = trackedCache(
@@ -62,26 +56,18 @@ export const listCachedTeamScheduleSeasonIds = trackedCache(
   { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "games", "seasons"] },
 );
 
-export const getCachedTeamSeasonProfile = trackedCache(
-  getTeamSeasonProfile,
-  ["page-team-season-profile-v3"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "games"] },
+export const getCachedTeamSeasonProfile = seasonRead(
+  "page-team-season-profile-v3", getTeamSeasonProfile, (_, season) => season, ["teams", "games"],
 );
 
-export const getCachedTeamSeasonDetail = trackedCache(
-  getTeamSeasonDetail,
-  ["page-team-season-detail-v4"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "players", "games"] },
+export const getCachedTeamSeasonDetail = seasonRead(
+  "page-team-season-detail-v4", getTeamSeasonDetail, (_, season) => season, ["teams", "players", "games"],
 );
 
-export const getCachedTeamIdentityForSeason = trackedCache(
-  getTeamIdentityForSeason,
-  ["page-team-identity-v1"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "seasons"] },
+export const getCachedTeamIdentityForSeason = seasonRead(
+  "page-team-identity-v1", getTeamIdentityForSeason, (_, season) => season, ["teams", "seasons"],
 );
 
-export const getCachedTeamGameLog = trackedCache(
-  getTeamGameLog,
-  ["page-team-game-log-v2"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "games"] },
+export const getCachedTeamGameLog = seasonRead(
+  "page-team-game-log-v2", getTeamGameLog, (_, season) => season, ["teams", "games"],
 );
