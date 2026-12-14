@@ -4,7 +4,6 @@ import { summarizeMeetings } from "./meetings";
 
 const game: Meeting = {
   game: 1,
-  season: 20252026,
   date: "2025-10-15",
   reversed: false,
   aCode: "MTL",
@@ -62,4 +61,16 @@ it("suppresses incomplete metrics without losing covered values", () => {
     bRecord: "—",
     aGoals: 6,
   });
+});
+
+it("counts only consecutive wins from the most recent meeting across venues", () => {
+  const loss = { ...game, aGoals: 1, bGoals: 3 };
+  expect(
+    summarizeMeetings([loss, { ...loss, reversed: true }, game, loss], false),
+  ).toMatchObject({ latestWinner: "b", streak: 2 });
+  expect(summarizeMeetings([game, loss], false)).toMatchObject({
+    latestWinner: "a",
+    streak: 1,
+  });
+  expect(summarizeMeetings(Array(10).fill(game), false).streak).toBe(10);
 });

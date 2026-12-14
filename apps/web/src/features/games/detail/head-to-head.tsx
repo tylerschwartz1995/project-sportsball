@@ -1,14 +1,9 @@
-"use client";
-
 import Link from "@/components/ui/exploration-link";
-import { useUrlChoice } from "@/components/ui/use-shareable-state";
 import type { GameSummary } from "@/contracts/game";
 import type { Meeting } from "@/data/matchup";
 import { Comparison } from "./comparison";
-import { GameChoices } from "./game-choices";
 import { summarizeMeetings } from "./meetings";
 
-const ranges = ["season", "5", "10", "all"] as const;
 const date = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -18,21 +13,15 @@ const date = new Intl.DateTimeFormat("en-US", {
 
 export function HeadToHead({
   game,
-  meetings,
+  meetings: rows,
 }: {
   game: GameSummary;
   meetings: Meeting[];
 }) {
-  const [range, setRange] = useUrlChoice("meetings", ranges, "season");
   const playoffs = game.gameType === 3;
-  const rows =
-    range === "season"
-      ? meetings.filter((r) => r.season === game.seasonId)
-      : range === "all"
-        ? meetings
-        : meetings.slice(0, Number(range));
   const stats = summarizeMeetings(rows, playoffs);
-  const { aWins, bWins } = stats;
+  const { aWins, bWins, streak, latestWinner } = stats;
+  const winner = latestWinner === "a" ? game.awayTeam : game.homeTeam;
   const leader = aWins > bWins ? game.awayTeam : game.homeTeam;
   const phase = playoffs
     ? "playoff"
@@ -41,38 +30,19 @@ export function HeadToHead({
       : "regular-season";
   return (
     <div className="meetings">
-      <h2>Head-to-Head</h2>
-      <div className="game-choices">
-        <GameChoices
-          label={
-            playoffs
-              ? "Playoff Meetings"
-              : game.gameType === 1
-                ? "Preseason Meetings"
-                : "Regular Season Meetings"
-          }
-          value={range}
-          onChange={setRange}
-          options={[
-            ["season", "This Season"],
-            ["5", "Last 5"],
-            ["10", "Last 10"],
-            ["all", "All Available"],
-          ]}
-        />
-      </div>
+      <h2>
+        Head-to-Head
+        {rows.length > 0 &&
+          ` · Last ${rows.length} ${phase} ${rows.length === 1 ? "game" : "games"}`}
+      </h2>
       {!rows.length ? (
-        <p role="status">
-          No completed {phase} meetings{" "}
-          {range === "season" ? "this season" : "on file"}.
-        </p>
+        <p>No completed {phase} meetings on file.</p>
       ) : (
         <div className="meeting-results">
           <div>
-            <h3 aria-live="polite">
+            <h3>
               {aWins === bWins ? "Tied" : leader.abbreviation + " leads"}{" "}
-              {Math.max(aWins, bWins)}–{Math.min(aWins, bWins)} · {rows.length}{" "}
-              {rows.length === 1 ? "game" : "games"}
+              {Math.max(aWins, bWins)}–{Math.min(aWins, bWins)}
             </h3>
             <Comparison
               game={game}
@@ -86,8 +56,13 @@ export function HeadToHead({
             />
           </div>
           <section className="data-table-shell">
-            <h3>Previous Meetings</h3>
-            <ol key={range}>
+            <h3>
+              {winner.abbreviation}{" "}
+              {streak === 1
+                ? "won the last meeting"
+                : `won the last ${streak} meetings`}
+            </h3>
+            <ol aria-label="Previous meetings, newest first">
               {rows.map((r) => {
                 const [away, home] = r.reversed
                   ? [r.bCode, r.aCode]
@@ -104,12 +79,20 @@ export function HeadToHead({
                       <time dateTime={r.date}>
                         {date.format(new Date(r.date))}
                       </time>
-                      <strong>{away}</strong>
+                      {left > right ? (
+                        <strong>{away}</strong>
+                      ) : (
+                        <span>{away}</span>
+                      )}
 
                       <strong>
                         {left}–{right}
                       </strong>
-                      <strong>{home}</strong>
+                      {right > left ? (
+                        <strong>{home}</strong>
+                      ) : (
+                        <span>{home}</span>
+                      )}
                       <span>
                         {r.period === "OT" || r.period === "SO" ? r.period : ""}
                       </span>

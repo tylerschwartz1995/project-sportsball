@@ -29,8 +29,9 @@ number of completed games. Rest counts intervening schedule days since the
 previous fixture in this phase, including scheduled games for future dates.
 A back-to-back shows zero. Missing history shows a dash.
 
-Head-to-Head defaults to the current season. Use `meetings=5`, `meetings=10`
-or `meetings=all` to include earlier seasons for the same team IDs and phase.
+Head-to-Head shows up to ten previous meetings across seasons for the same
+team IDs and phase. The streak counts consecutive wins from the latest result
+within those meetings. A bold team abbreviation marks each winner.
 Only scored finals before the preview start count. The list shows away then
 home with historical abbreviations, newest first. The comparison keeps the
 preview team order. Regular-season records separate overtime and shootout

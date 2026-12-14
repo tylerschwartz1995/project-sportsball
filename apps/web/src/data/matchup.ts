@@ -19,7 +19,6 @@ type Result = {
 export type Meeting = {
   game: number;
   date: string;
-  season: number;
   period: string | null;
   reversed: boolean;
   aCode: string;
@@ -97,7 +96,7 @@ export async function getMatchup(game: GameSummary) {
     // Keep a and b in preview order even when the earlier venue was reversed.
     query<Meeting>(
       `
-      SELECT g.nhl_id::int AS game, g.game_date::text AS date, g.season_id::int AS season,
+      SELECT g.nhl_id::int AS game, g.game_date::text AS date,
         g.last_period_type AS period, a.is_home AS reversed,
         COALESCE(sa.abbreviation, ta.abbreviation) AS "aCode",
         COALESCE(sb.abbreviation, tb.abbreviation) AS "bCode",
@@ -115,6 +114,7 @@ export async function getMatchup(game: GameSummary) {
       WHERE g.game_type = $3 AND g.start_time_utc < $4 AND g.state IN ('FINAL','OFF')
         AND a.score IS NOT NULL AND b.score IS NOT NULL
       ORDER BY g.start_time_utc DESC, g.nhl_id DESC
+      LIMIT 10
     `,
       [game.awayTeam.id, game.homeTeam.id, game.gameType, game.startTimeUtc],
     ),
