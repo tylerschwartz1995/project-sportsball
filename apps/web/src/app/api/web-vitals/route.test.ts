@@ -5,6 +5,21 @@ import { POST } from "@/app/api/web-vitals/route";
 describe("POST /api/web-vitals", () => {
   beforeEach(() => vi.restoreAllMocks());
 
+  it("validates a complete batch before logging individual measurements", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const good = { name: "PAGE_CONTENT", value: 42, path: "/standings", device: "mobile" };
+    const send = (body: unknown) => POST(new Request("http://localhost/api/web-vitals", {
+      method: "POST", body: JSON.stringify(body),
+    }));
+    for (const data of [[], [good, { ...good, path: "/?secret" }], Array(5).fill(good)]) {
+      expect((await send(data)).status).toBe(400);
+    }
+    expect(log).not.toHaveBeenCalled();
+    expect((await send([good, { ...good, name: "SEARCH_CONTENT", debounceMs: 150 }])).status).toBe(204);
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(log.mock.calls[1][0])).toMatchObject({ name: "SEARCH_CONTENT", debounceMs: 150 });
+  });
+
   it("logs a validated metric without query parameters", async () => {
     const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const response = await POST(

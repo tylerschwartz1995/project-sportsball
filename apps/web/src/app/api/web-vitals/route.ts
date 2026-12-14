@@ -53,10 +53,19 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Invalid JSON." }, { status: 400 });
   }
-  if (!isWebVitalPayload(payload)) {
+  const metrics = Array.isArray(payload) ? payload : [payload];
+  if (!metrics.length || metrics.length > 4 || !metrics.every(isWebVitalPayload)) {
     return Response.json({ error: "Invalid metric." }, { status: 400 });
   }
 
+  for (const metric of metrics) logMetric(metric);
+  return new Response(null, {
+    status: 204,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+function logMetric(payload: WebVitalPayload) {
   console.info(
     JSON.stringify({
       event: "web-vital",
@@ -77,10 +86,6 @@ export async function POST(request: Request) {
       recordedAt: new Date().toISOString(),
     }),
   );
-  return new Response(null, {
-    status: 204,
-    headers: { "Cache-Control": "no-store" },
-  });
 }
 
 function isWebVitalPayload(value: unknown): value is WebVitalPayload {
