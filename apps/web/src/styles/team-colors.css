@@ -31,3 +31,22 @@
 [data-team-code="VGK"] { --team-accent: #a38b52; }
 [data-team-code="WPG"] { --team-accent: #163250; }
 [data-team-code="WSH"] { --team-accent: #c8102e; }
+
+/* Matchup alternates. Use a darker silver for white jerseys on light surfaces. */
+:is([data-team-code="DET"], [data-team-code="TOR"], [data-team-code="TBL"], [data-team-code="WPG"]) {
+  --team-alternate: #818b9a;
+}
+:is([data-team-code="CGY"], [data-team-code="FLA"], [data-team-code="OTT"], [data-team-code="BUF"], [data-team-code="STL"], [data-team-code="MIN"]) {
+  --team-alternate: #d39916;
+}
+:is([data-team-code="COL"], [data-team-code="MTL"], [data-team-code="WSH"], [data-team-code="NSH"], [data-team-code="EDM"]) {
+  --team-alternate: #18375d;
+}
+:is([data-team-code="CBJ"], [data-team-code="NYR"], [data-team-code="SEA"]) {
+  --team-alternate: #ce253d;
+}
+:is([data-team-code="NYI"], [data-team-code="SJS"]) {
+  --team-alternate: #ef731e;
+}
+[data-team-code="VAN"] { --team-alternate: #07955c; }
+[data-team-code="DAL"] { --team-alternate: #959ba2; }

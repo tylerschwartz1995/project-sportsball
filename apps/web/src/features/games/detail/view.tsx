@@ -13,7 +13,7 @@ import {
 import { LocalGameTime } from "@/features/games/local-game-time";
 import { GamePlayByPlayView } from "@/features/games/play-by-play";
 import type { loadGamePage } from './loader';
-import { finalLabel, formatDate } from './logic';
+import { finalLabel, formatDate, matchupColorsClash } from './logic';
 import { BoxScoreSelector } from "./box-score-selector";
 import { ScoreTeam } from './sections';
 type PageData = Awaited<ReturnType<typeof loadGamePage>>;
@@ -27,7 +27,7 @@ export function GamePageView(data: PageData) {
     <main className="game-detail mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active="games" />
 
-      <section className="py-10">
+      <section className="py-10" data-alternate-away={matchupColorsClash(game.awayTeam.abbreviation, game.homeTeam.abbreviation) || undefined}>
         <ReturnLink
           fallback={`/games?season=${game.seasonId}&phase=${game.gameType === 3 ? "playoffs" : "regular"}&date=${game.gameDate}`}
         />

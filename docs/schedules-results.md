@@ -32,9 +32,12 @@ A back-to-back shows zero. Missing history shows a dash.
 Head-to-Head shows up to ten previous meetings across seasons for the same
 team IDs and phase. The streak counts consecutive wins from the latest result
 within those meetings. Only scored finals before the preview start count.
-The comparison keeps the
-preview team order. Regular-season records separate overtime and shootout
-losses. Playoff records use wins and losses. Shots per game and pooled 5v5
+The comparison keeps the preview team order. When both primary accents
+belong to the same colour group, the visiting team uses an alternate across
+the game header and both preview comparisons. White alternates use silver
+and black alternates use the theme foreground for visibility.
+Regular-season records separate overtime and shootout losses.
+Playoff records use wins and losses. Shots per game and pooled 5v5
 xG% require complete coverage for the selected games. Game-level power-play
 opportunities are unavailable, so the comparison omits PP%.
 

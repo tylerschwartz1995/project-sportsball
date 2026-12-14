@@ -65,3 +65,17 @@ export function normalizeGameView(
 export function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
+
+// Group visually similar primary accents from styles/team-colors.css.
+// Only the visiting team switches to its alternate in a shared group.
+const accentGroups = [
+  ["CAR", "CGY", "CHI", "COL", "DET", "FLA", "MTL", "NJD", "OTT", "WSH"],
+  ["BUF", "CBJ", "NYI", "NYR", "STL", "TBL", "TOR", "VAN", "WPG"],
+  ["BOS", "NSH", "PIT", "VGK"],
+  ["ANA", "EDM", "PHI"],
+  ["DAL", "MIN", "SEA", "SJS"],
+];
+
+export function matchupColorsClash(away: string, home: string) {
+  return accentGroups.some(group => group.includes(away) && group.includes(home));
+}

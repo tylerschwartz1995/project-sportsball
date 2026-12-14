@@ -30,7 +30,11 @@ export function Comparison({
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" data-team-code={game.awayTeam.abbreviation}>
+            <th
+              scope="col"
+              data-away
+              data-team-code={game.awayTeam.abbreviation}
+            >
               {game.awayTeam.abbreviation}
             </th>
             <th scope="col">
@@ -62,6 +66,7 @@ export function Comparison({
                     <td colSpan={3}>
                       <div>
                         <span
+                          data-away
                           data-team-code={game.awayTeam.abbreviation}
                           style={{ width: `${(100 * a) / (a + b)}%` }}
                         />

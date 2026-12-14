@@ -12,6 +12,10 @@
   border-radius: 4px;
   background: var(--matchup-accent);
 }
+/* Teams with a black secondary use the theme foreground for contrast. */
+[data-alternate-away] [data-away] {
+  --team-accent: var(--team-alternate, var(--foreground));
+}
 .game-side, .pregame [data-team-code] {
   --matchup-accent: var(--team-accent, var(--muted));
 }
