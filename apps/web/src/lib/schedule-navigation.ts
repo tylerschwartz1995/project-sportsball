@@ -86,12 +86,13 @@ export function scheduleMonthKey(date: string): string {
   return date.slice(0, 7);
 }
 
+// A week uses the same formats for every visible date and accessible label.
+const monthYear = new Intl.DateTimeFormat("en-CA", { month: "long", year: "numeric", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat("en-CA", { weekday: "short", timeZone: "UTC" });
+const monthDay = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+
 export function formatScheduleMonth(date: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(parseUtcDate(date));
+  return monthYear.format(parseUtcDate(date));
 }
 
 export function shiftScheduleDate(date: string, days: number): string {
@@ -109,18 +110,11 @@ export function clampScheduleDate(
 }
 
 export function formatScheduleDay(date: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    weekday: "short",
-    timeZone: "UTC",
-  }).format(parseUtcDate(date));
+  return weekday.format(parseUtcDate(date));
 }
 
 export function formatScheduleMonthDay(date: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(parseUtcDate(date));
+  return monthDay.format(parseUtcDate(date));
 }
 
 function parseUtcDate(date: string): Date {
