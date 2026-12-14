@@ -537,6 +537,33 @@ test("Teams from matching Standings has usable links before the fresh route arri
   await expect(page.locator(".navigation-progress")).toBeEmpty();
 });
 
+test("Teams keeps the row under the pointer when the fresh directory arrives", async ({ page }) => {
+  const { release, team } = await delayTeamsFromStandings(page);
+  let point;
+  try {
+    // Give the short fixture room to scroll, including on desktop.
+    await page.evaluate(() => { document.body.style.minHeight = "2200px"; });
+    await page.locator('.site-navigation a[href^="/teams"]').click();
+    await expect(team).toBeVisible();
+    point = await team.evaluate(link => {
+      const top = link.getBoundingClientRect().top;
+      window.scrollBy({ top: Math.min(130, top / 2), behavior: "instant" });
+      const rect = link.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, scroll: scrollY };
+    });
+    expect(point.scroll).toBeGreaterThan(0);
+  } finally {
+    release();
+  }
+  await expect.poll(() => page.evaluate(() =>
+    performance.getEntriesByName("sportsball-navigation-content").length,
+  )).toBe(1);
+  expect(await page.evaluate(() => scrollY)).toBe(point.scroll);
+  await page.mouse.click(point.x, point.y);
+  await expect(page).toHaveURL(/\/teams\/59\?/);
+  await expect(page.locator(".team-match")).toBeVisible();
+});
+
 for (const action of ["open", "cancel"]) {
   test("Teams refresh mid-press lets the user " + action + " a selection", async ({ page, isMobile, browserName }) => {
     const { release, team, visits } = await delayTeamsFromStandings(page);
