@@ -113,3 +113,33 @@
 .game-detail .reference-team-comparison tbody .game-share { border-top: 0; }
 .game-detail .reference-team-comparison tbody tr:has(+ .game-share) > * { padding-bottom: 4px; height: auto; }
 .game-detail .reference-team-comparison td:last-child[data-leading=true] { color: var(--chart-series-7); }
+
+.pregame { font-variant-numeric: tabular-nums; }
+.pregame h2 { font-size: 18px; font-weight: 650; margin: 24px 0 12px; }
+.pregame p { color: var(--muted); font-size: var(--text-meta); padding: 10px 4px 0; }
+.pregame section p { padding: 16px; }
+.pregame h3, .pregame li a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  min-height: 46px;
+  font-size: 14px;
+}
+.pregame h3 { background: var(--surface-raised); font-weight: 650; }
+.pregame li a { border-top: 1px solid var(--border); }
+.pregame li a:hover { background: var(--surface-subtle); }
+.pregame li a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pregame time { width: 52px; }
+.pregame time, .pregame li span { color: var(--muted); }
+.pregame h3 span, .pregame b { margin-left: auto; white-space: nowrap; }
+.pregame b[data-win=true] { color: var(--positive); }
+@media (max-width: 370px) {
+  .pregame li a, .pregame h3 { font-size: 13px; padding-inline: 8px; gap: 5px; }
+}
+
+@media (min-width: 1200px) {
+  .pregame { display: grid; grid-template-columns: 4fr 5fr; gap: 24px; }
+  .pregame li a { min-height: 68px; padding-inline: 10px; }
+  .pregame h3 { min-height: 64px; padding-inline: 10px; }
+}

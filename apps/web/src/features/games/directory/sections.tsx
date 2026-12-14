@@ -9,6 +9,7 @@ export function GameCard({ game }: { game: GameSummary }) {
   const finished = game.state === "FINAL" || game.state === "OFF";
   const completed = finished && hasFinalScore(game);
   const live = game.state === "LIVE" || game.state === "CRIT";
+  const scheduled = game.state === "FUT" || game.state === "PRE";
   const status = completed
     ? finalLabel(game.lastPeriodType)
     : finished
@@ -54,7 +55,7 @@ export function GameCard({ game }: { game: GameSummary }) {
                 <span className="sr-only">
                   {side === "away" ? "Away" : "Home"}{" "}
                 </span>
-                {completed || live ? (
+                {completed || live || scheduled ? (
                   team.name
                 ) : (
                   <Link href={href}>{team.name}</Link>
@@ -76,12 +77,12 @@ export function GameCard({ game }: { game: GameSummary }) {
       </div>
       <div className="slate-status">
         {game.gameType === 3 && <small>Playoffs</small>}
-        {completed || live ? (
+        {completed || live || scheduled ? (
           <Link
             href={`/games/${game.nhlGameId}?phase=${phase}`}
-            aria-label={`${status}: ${matchup}, ${game.awayTeam.score ?? "–"} to ${game.homeTeam.score ?? "–"}. Open game`}
+            aria-label={scheduled ? `Preview ${matchup}` : `${status}: ${matchup}, ${game.awayTeam.score ?? "–"} to ${game.homeTeam.score ?? "–"}. Open game`}
           >
-            {status} <span aria-hidden="true">›</span>
+            {scheduled ? "Preview" : status} <span aria-hidden="true">›</span>
           </Link>
         ) : (
           <span>{status}</span>

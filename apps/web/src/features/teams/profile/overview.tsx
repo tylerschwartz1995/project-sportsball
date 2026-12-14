@@ -28,7 +28,7 @@ function Match({ game, id }: { game: GameSummary; id: number }) {
     timeZone: "UTC",
   }).format(new Date(game.gameDate + "T00:00:00Z"));
   const href =
-    completed || status === "Live"
+    completed || status === "Live" || game.state === "FUT" || game.state === "PRE"
       ? `/games/${game.nhlGameId}?phase=${phase}`
       : `/games?season=${game.seasonId}&date=${game.gameDate}`;
   return (

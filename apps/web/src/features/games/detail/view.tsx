@@ -1,3 +1,4 @@
+import { MatchupOverview } from "./matchup-overview";
 import { GameAnalysisPanel } from "../game-analysis-panels";
 import { Suspense } from "react";
 import { GameFlowChart } from "@/features/charts/lazy-charts";
@@ -21,7 +22,7 @@ export function GamePageView(data: PageData) {
   const away = game.awayTeam.score;
   const home = game.homeTeam.score;
   const decided = completed && away !== null && home !== null;
-  const scheduled = game.state === "FUT" || game.state === "PRE";
+  const { matchup } = data;
   return (
     <main className="game-detail mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active="games" />
@@ -34,7 +35,7 @@ export function GamePageView(data: PageData) {
         <div className="workspace-game-hero reference-game-result">
           <div className="workspace-game-hero-meta">
             <span>
-              {formatDate(game.gameDate)} · {game.gameType === 3 ? "Playoffs" : "Regular season"}
+              {formatDate(game.gameDate)} · {game.gameType === 3 ? "Playoffs" : game.gameType === 1 ? "Preseason" : "Regular season"}
             </span>
             <h1 className="sr-only">
               {game.awayTeam.name} at {game.homeTeam.name}
@@ -42,18 +43,17 @@ export function GamePageView(data: PageData) {
             <strong>
               {completed
                 ? finalLabel(game.lastPeriodType)
-                : formatGameState(game.state)}
+                : matchup ? <LocalGameTime value={game.startTimeUtc} /> : formatGameState(game.state)}
             </strong>
           </div>
 
-          <ScoreTeam team={game.awayTeam} seasonId={game.seasonId} winner={decided && away > home} />
-          <ScoreTeam team={game.homeTeam} seasonId={game.seasonId} home winner={decided && home > away} />
-          {scheduled && <div className="workspace-game-hero-footer"><LocalGameTime value={game.startTimeUtc} /></div>}
+          <ScoreTeam team={game.awayTeam} preview={matchup?.away} gameType={game.gameType} seasonId={game.seasonId} winner={decided && away > home} />
+          <ScoreTeam team={game.homeTeam} preview={matchup?.home} gameType={game.gameType} seasonId={game.seasonId} home winner={decided && home > away} />
         </div>
 
-        {tabs.length === 0 ? (
+        {matchup ? <MatchupOverview game={game} matchup={matchup} /> : tabs.length === 0 ? (
           <p className="workspace-empty-state">
-            {scheduled ? "Results will appear after play begins." : "Game details are unavailable."}
+            Game details are unavailable.
           </p>
         ) : null}
         {tabs.length > 0 ? (

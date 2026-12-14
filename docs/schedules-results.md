@@ -11,11 +11,23 @@ Each result shows:
 - away and home scores and shots on goal for completed games;
 - each club's season-phase record at that point in the schedule: after the
   result for completed games and through the latest earlier result for
-  scheduled games in the read contract. The UI omits pregame record, score,
+  scheduled games in the read contract. The date list omits pregame record, score,
   and shot placeholders;
 - whether the game ended in regulation, overtime, or a shootout;
 - the start time in the visitor's browser timezone, with the timezone made
   explicit. UTC remains the stored system value.
+
+Scheduled games (FUT and PRE) open a matchup preview on the same URL as the
+eventual game report. The header shows team records and available division
+positions. Venue is unavailable in the stored schedule. The comparison and
+last five results use only earlier completed games with both scores in this
+season and phase. Goals per game use final scores, including shootout decisions.
+Points and points percentage apply only to the regular season. Five-on-five xG%
+uses summed MoneyPuck xG for and against and requires complete coverage.
+Special teams percentages and pregame division snapshots must match the
+number of completed games. Rest counts intervening schedule days since the
+previous fixture in this phase, including scheduled games for future dates.
+A back-to-back shows zero. Missing history shows a dash.
 
 Completed results link to `/games/{nhlGameId}`, which shows the traditional
 box score, NHL scoring summary and Game Flow, plus MoneyPuck

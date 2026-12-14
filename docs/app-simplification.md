@@ -47,7 +47,10 @@ zone. Latest results is a secondary text link to the newest
 earlier date with a final game and both scores available. It disappears once
 today has a final result. A day can contain both completed and scheduled games.
 Open a completed or live matchup from its scorecard and a team from its crest.
-Scheduled games show the start time and link to each team.
+Scheduled games show the local start time. Open Preview from the card or
+the date or time on a team schedule. Crests still open the team profile.
+The preview compares the teams and links to their last five results in the
+selected season and phase. The game URL stays the same once play begins.
 
 Games focuses on schedules, scores and results. Open Players for individual
 leaders and Standings for league positions. Neither summary appears on Games.

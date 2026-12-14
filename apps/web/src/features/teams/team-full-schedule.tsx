@@ -138,7 +138,7 @@ function ScheduleGameRows({
   const completed = isCompletedGame(game);
   const result = completed ? gameResult(game, teamNhlId) : gameStateLabel(game.state);
 
-  const gameHref = completed || result === "Live" ? `/games/${game.nhlGameId}` : `/games?season=${seasonId}&date=${game.gameDate}`;
+  const gameHref = completed || result === "Live" || game.state === "FUT" || game.state === "PRE" ? `/games/${game.nhlGameId}` : `/games?season=${seasonId}&date=${game.gameDate}`;
   return (
     <>
       {showUpcomingBoundary ? (
