@@ -68,7 +68,7 @@ export function TeamLogo({
     <span className={`team-crest team-crest-${size} ${className}`}>
       {imageFailed ? <span
         aria-hidden={decorative}
-        className={`font-mono font-semibold text-[var(--crest-foreground)] ${size === "profile" ? "text-sm" : "text-[0.45rem]"}`}
+        className={`absolute inset-0 grid place-items-center font-mono font-semibold text-[var(--crest-foreground)] ${size === "profile" ? "text-[0.625rem] sm:text-sm" : "text-[0.45rem]"}`}
       >
         {resolvedAbbreviation}
       </span> : null}

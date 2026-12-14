@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Pagination } from "@/components/ui/pagination";
+import { startNavigation } from "@/components/shell/navigation-metrics";
 import { prepareScrollNavigation } from "@/components/shell/scroll-navigation";
 import { resolveUrlChoice } from "@/lib/shareable-state";
 import { teamLinePage, type TeamLine } from "@/lib/team-lines";
@@ -27,6 +28,7 @@ export function TeamLinesSelector({ forwards, defense, seasonId }: {
     for (const [key, value] of Object.entries(changes)) url.searchParams.set(key, value);
     url.searchParams.delete("linePage");
     url.hash = "";
+    startNavigation(url, "filter");
     prepareScrollNavigation(url.href, "preserve");
     history.pushState(null, "", url);
   }

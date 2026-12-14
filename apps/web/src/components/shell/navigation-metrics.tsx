@@ -53,7 +53,7 @@ export function startNavigation(url: URL, type: Navigation["type"], started = pe
   if (url.origin !== location.origin) return;
   const href = key(url);
   finishNavigation();
-  if (href === lastReady) return;
+  if (href === lastReady || !performancePath(url.pathname)) return;
   pending = { href, started, type, submitted: performance.now() };
   preloadDestination(url.pathname);
   delay = setTimeout(() => setProgress?.(true), 120);
