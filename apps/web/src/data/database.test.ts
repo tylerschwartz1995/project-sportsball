@@ -14,6 +14,7 @@ vi.mock("pg", () => ({
   },
 }));
 
+import { withReadContext } from "./read-context";
 import { closeDatabasePool, query } from "@/data/database";
 
 describe("database query telemetry", () => {
@@ -36,6 +37,26 @@ describe("database query telemetry", () => {
     expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: "database-pool-error" }));
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private");
     await expect(query("SELECT 1")).resolves.toEqual([{ id: 1 }]);
+  });
+
+  it("isolates overlapping request summaries and separates pool wait from execution", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    poolQueryMock.mockResolvedValue({ rows: [], rowCount: 0 });
+    vi.stubEnv("SPORTSBALL_READ_TELEMETRY", "1");
+    try {
+      await Promise.all([
+        withReadContext("games/detail", () => Promise.all([query("SELECT 1"), query("SELECT 2")])),
+        withReadContext("players/profile", () => query("SELECT 3")),
+      ]);
+      const logs = info.mock.calls.map(([line]) => JSON.parse(line));
+      expect(logs).toEqual(expect.arrayContaining([
+        expect.objectContaining({ route: "games/detail", queries: 2, maxPoolWaitMs: expect.any(Number), maxExecutionMs: expect.any(Number) }),
+        expect.objectContaining({ route: "players/profile", queries: 1, maxQueued: 0 }),
+      ]));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("logs slow-query metadata without SQL values", async () => {

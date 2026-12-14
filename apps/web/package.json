@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "performance:benchmark": "node performance/benchmark.mjs",
     "test:browser:smoke": "playwright test --config playwright.smoke.config.ts",
     "test:database:fixture": "SPORTSBALL_RUN_WEB_FIXTURE_TESTS=1 vitest run src/data/database.fixture.test.ts",
     "test:browser:passkeys": "playwright test --config playwright.passkeys.config.ts"

@@ -1,5 +1,6 @@
 "use client";
 
+import { startNavigation } from "@/components/shell/navigation-metrics";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { prepareScrollNavigation } from "@/components/shell/scroll-navigation";
@@ -24,6 +25,7 @@ export function useGetFormNavigation() {
     }
     target.search = search.toString();
 
+    startNavigation(target, "filter");
     prepareScrollNavigation(`${target.pathname}${target.search}${target.hash}`, "preserve", form);
     startTransition(() => {
       router.push(`${target.pathname}${target.search}${target.hash}`, {

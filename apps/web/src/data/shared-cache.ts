@@ -31,9 +31,12 @@ export function sharedRead<Args extends unknown[], Value>(
     const startedAt = Date.now();
     const id = randomUUID();
     const result = await invocations.run(id, () => cached(...args));
+    const status = result.generatedBy === id ? "fill" : "hit";
+    const stats = readContext();
+    if (stats) stats[status === "fill" ? "cacheFills" : "cacheHits"]++;
     if (process.env.SPORTSBALL_READ_TELEMETRY === "1") {
       console.info(JSON.stringify({ event: "data-cache-read", name,
-        status: result.generatedBy === id ? "fill" : "hit",
+        status,
         durationMs: Date.now() - startedAt, route: readContext()?.route,
       }));
     }
@@ -42,7 +45,11 @@ export function sharedRead<Args extends unknown[], Value>(
   return (...args) => {
     const key = JSON.stringify(args);
     const existing = pending.get(key);
-    if (existing) return existing;
+    if (existing) {
+      const stats = readContext();
+      if (stats) stats.sharedReads++;
+      return existing;
+    }
     const request = read(...args).finally(() => { pending.delete(key); });
     pending.set(key, request);
     return request;

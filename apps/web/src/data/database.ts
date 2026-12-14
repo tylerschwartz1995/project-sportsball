@@ -42,15 +42,19 @@ export async function query<Row extends QueryResultRow>(
   const startedAt = performance.now();
   let client;
   let poolWaitMs = 0;
+  let queued = 0;
   try {
-    client = await getPool().connect();
+    const pool = getPool();
+    const connection = pool.connect();
+    queued = pool.waitingCount ?? 0;
+    client = await connection;
     poolWaitMs = performance.now() - startedAt;
     const result = await client.query<Row>(text, [...values]);
-    reportQueryDuration(text, performance.now() - startedAt, result.rowCount, false, poolWaitMs);
+    reportQueryDuration(text, performance.now() - startedAt, result.rowCount, false, poolWaitMs, queued);
     return result.rows;
   } catch (error) {
     reportQueryDuration(text, performance.now() - startedAt, null, true,
-      client ? poolWaitMs : performance.now() - startedAt);
+      client ? poolWaitMs : performance.now() - startedAt, queued);
     throw error;
   } finally {
     client?.release();
@@ -68,7 +72,15 @@ function reportQueryDuration(
   rowCount: number | null,
   failed = false,
   poolWaitMs = 0,
+  queued = 0,
 ): void {
+  const stats = readContext();
+  if (stats) {
+    stats.queries++;
+    stats.maxPoolWaitMs = Math.max(stats.maxPoolWaitMs, Math.round(poolWaitMs * 10) / 10);
+    stats.maxExecutionMs = Math.max(stats.maxExecutionMs, Math.round((durationMs - poolWaitMs) * 10) / 10);
+    stats.maxQueued = Math.max(stats.maxQueued, queued);
+  }
   const threshold = slowQueryThreshold();
   if (!failed && durationMs < threshold && process.env.SPORTSBALL_READ_TELEMETRY !== "1") return;
 
@@ -79,7 +91,9 @@ function reportQueryDuration(
       rowCount,
       poolWaitMs: Math.round(poolWaitMs * 10) / 10,
       executionMs: Math.round((durationMs - poolWaitMs) * 10) / 10,
-      route: readContext()?.route,
+      route: stats?.route,
+      queued,
+      recordedAt: new Date().toISOString(),
       operation: text.trimStart().match(/^[A-Za-z]+/)?.[0]?.toUpperCase() ?? "QUERY",
       fingerprint: createHash("sha256")
         .update(text.replace(/\s+/g, " ").trim())

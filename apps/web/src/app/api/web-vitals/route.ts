@@ -1,11 +1,15 @@
-import { isPerformanceRouteContextValue } from "@/lib/performance-route-context";
+import { validRouteContext, performancePath, performanceRoute } from "@/lib/performance-route-context";
 
-const METRIC_NAMES = new Set(["TTFB", "FCP", "LCP", "FID", "CLS", "INP", "NAV_CONTENT"]);
+const METRIC_NAMES = new Set(["TTFB", "FCP", "LCP", "FID", "CLS", "INP", "NAV_CONTENT", "PAGE_CONTENT", "SEARCH_CONTENT"]);
 const RATINGS = new Set(["good", "needs-improvement", "poor"]);
 const MAX_BODY_BYTES = 2_048;
 
 type WebVitalPayload = {
-  id: string;
+  device?: string;
+  responseMs?: number;
+  renderMs?: number;
+  sessionMs?: number;
+  debounceMs?: number;
   name: string;
   value: number;
   rating?: string;
@@ -56,12 +60,17 @@ export async function POST(request: Request) {
   console.info(
     JSON.stringify({
       event: "web-vital",
-      id: payload.id,
+      device: payload.device,
+      responseMs: payload.responseMs,
+      renderMs: payload.renderMs,
+      sessionMs: payload.sessionMs,
+      debounceMs: payload.debounceMs,
       name: payload.name,
       value: payload.value,
       rating: payload.rating,
       navigationType: payload.navigationType,
-      path: payload.path,
+      path: performancePath(payload.path),
+      route: performanceRoute(payload.path),
       routeView: payload.routeView,
       routeSubView: payload.routeSubView,
       routePhase: payload.routePhase,
@@ -78,9 +87,9 @@ function isWebVitalPayload(value: unknown): value is WebVitalPayload {
   if (!value || typeof value !== "object") return false;
   const metric = value as Record<string, unknown>;
   return (
-    typeof metric.id === "string" &&
-    metric.id.length > 0 &&
-    metric.id.length <= 100 &&
+    (metric.device === undefined || metric.device === "mobile" || metric.device === "desktop") &&
+    [metric.responseMs, metric.renderMs, metric.sessionMs, metric.debounceMs].every(value =>
+      value === undefined || (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 60_000)) &&
     typeof metric.name === "string" &&
     METRIC_NAMES.has(metric.name) &&
     typeof metric.value === "number" &&
@@ -90,14 +99,9 @@ function isWebVitalPayload(value: unknown): value is WebVitalPayload {
       (typeof metric.rating === "string" && RATINGS.has(metric.rating))) &&
     (metric.navigationType === undefined ||
       (typeof metric.navigationType === "string" &&
-        metric.navigationType.length <= 40)) &&
+        ["navigate", "reload", "back-forward", "back-forward-cache", "prerender", "restore", "soft", "history", "filter", "search"].includes(metric.navigationType))) &&
     typeof metric.path === "string" &&
-    metric.path.startsWith("/") &&
-    metric.path.length <= 500 &&
-    !metric.path.includes("?") &&
-    !metric.path.includes("#") &&
-    isPerformanceRouteContextValue(metric.routeView) &&
-    isPerformanceRouteContextValue(metric.routeSubView) &&
-    isPerformanceRouteContextValue(metric.routePhase)
+    Boolean(performancePath(metric.path)) &&
+    validRouteContext(metric)
   );
 }

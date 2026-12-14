@@ -22,8 +22,13 @@ it("separates parameterized reads and identifies fills and hits in the calling r
   expect(await read(2)).toEqual({ id: 2 });
   expect(loader).toHaveBeenCalledTimes(2);
   const logs = info.mock.calls.map(([line]) => JSON.parse(line));
-  expect(logs[0]).toMatchObject({ status: "fill", route: "players/profile" });
-  expect(logs[1]).toMatchObject({ status: "hit", route: "players/comparison" });
+  expect(logs.filter(log => log.event === "page-read")).toMatchObject([
+    { route: "players/profile", cacheHits: 0, cacheFills: 1 },
+    { route: "players/comparison", cacheHits: 1, cacheFills: 0 },
+  ]);
+  const entries = logs.filter(log => log.event === "data-cache-read");
+  expect(entries[0]).toMatchObject({ status: "fill", route: "players/profile" });
+  expect(entries[1]).toMatchObject({ status: "hit", route: "players/comparison" });
 });
 
 

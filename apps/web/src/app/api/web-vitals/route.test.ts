@@ -26,10 +26,12 @@ describe("POST /api/web-vitals", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(log).toHaveBeenCalledOnce();
+    expect(JSON.stringify(log.mock.calls)).not.toContain("8478402");
     expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
       event: "web-vital",
       name: "LCP",
-      path: "/players/8478402",
+      path: "/players/[id]",
+      route: "players/profile",
       routeView: "trends",
       routePhase: "regular",
     });
@@ -38,6 +40,10 @@ describe("POST /api/web-vitals", () => {
   it("rejects unknown, malformed, or query-bearing metrics", async () => {
     for (const body of [
       "not json",
+      JSON.stringify({ name: "NAV_CONTENT", value: 1, path: "/secret" }),
+      JSON.stringify({ name: "SEARCH_CONTENT", value: 1, path: "/search", routeView: "private" }),
+      JSON.stringify({ name: "NAV_CONTENT", value: 100, path: "/", sessionMs: -1 }),
+      JSON.stringify({ name: "PAGE_CONTENT", value: 100, path: "/", responseMs: "private" }),
       JSON.stringify({ name: "CUSTOM", value: 1, id: "x", path: "/" }),
       JSON.stringify({ name: "CLS", value: 0.1, id: "x", path: "/?secret=x" }),
       JSON.stringify({

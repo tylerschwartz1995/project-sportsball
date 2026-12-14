@@ -2,11 +2,26 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { performanceRouteContext } from "@/lib/performance-route-context";
+import { reportVital } from "./report-vital";
 
-let pending: { href: string; started: number } | undefined;
-const rate = Number(process.env.NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE ?? "0.1");
-const sampled = Math.random() < (Number.isFinite(rate) ? Math.min(1, Math.max(0, rate)) : 0.1);
+type Navigation = {
+  href: string;
+  started: number;
+  submitted: number;
+  type: "soft" | "history" | "filter" | "search";
+};
+
+let pending: Navigation | undefined;
+let documentReady = false;
+function key(url: URL) {
+  const params = url.searchParams.toString();
+  return url.pathname + (params ? `?${params}` : "");
+}
+
+export function startNavigation(url: URL, type: Navigation["type"], started = performance.now()) {
+  if (url.origin !== location.origin) return;
+  pending = { href: key(url), started, type, submitted: performance.now() };
+}
 
 export function NavigationMetrics() {
   useEffect(() => {
@@ -15,41 +30,71 @@ export function NavigationMetrics() {
       const link = (event.target as Element).closest?.("a");
       if (!link || link.target || link.hasAttribute("download")) return;
       const url = new URL(link.href, location.href);
-      if (url.origin === location.origin && url.pathname + url.search !== location.pathname + location.search) {
-        pending = { href: url.pathname + (url.searchParams.size ? `?${url.searchParams.toString()}` : ""), started: performance.now() };
-      }
+      if (key(url) !== key(new URL(location.href))) startNavigation(url, "soft");
     };
-    const pop = () => { pending = { href: location.pathname + (location.search ? `?${new URLSearchParams(location.search).toString()}` : ""), started: performance.now() }; };
+    const pop = () => startNavigation(new URL(location.href), "history");
     document.addEventListener("click", click, true);
     window.addEventListener("popstate", pop);
-    return () => { document.removeEventListener("click", click, true); window.removeEventListener("popstate", pop); };
+    return () => {
+      document.removeEventListener("click", click, true);
+      window.removeEventListener("popstate", pop);
+    };
   }, []);
   return null;
 }
 
-/** Mount inside resolved route content, rather than its loading shell. */
+// Only use a matching response that completed during this navigation. A client
+// sort, router-cache hit or still-streaming page may have no such resource.
+function responseTiming(navigation: Navigation | undefined, end: number) {
+  const resource = navigation
+    ? (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+      .reverse().find(entry => {
+        if (entry.startTime < navigation.submitted || entry.responseEnd > end || !entry.name.includes("_rsc=")) return false;
+        const url = new URL(entry.name);
+        url.searchParams.delete("_rsc");
+        return url.origin === location.origin && key(url) === navigation.href;
+      })
+    : performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  if (!resource?.responseEnd || resource.responseEnd > end) return {};
+  return {
+    responseMs: resource.responseEnd - (navigation?.submitted ?? 0),
+    renderMs: end - resource.responseEnd,
+    sessionMs: resource.serverTiming?.find(t => t.name === "session")?.duration,
+  };
+}
+
+/** Mount inside resolved route content, never its loading shell. */
 export function NavigationComplete() {
   const path = usePathname();
   const search = useSearchParams().toString();
+  const href = path + (search ? `?${search}` : "");
   useEffect(() => {
     const navigation = pending;
-    if (!navigation || navigation.href !== path + (search ? `?${search}` : "")) return;
+    if (navigation ? navigation.href !== href : documentReady) return;
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
-        if (pending !== navigation) return;
+        if (pending !== navigation || (!navigation && documentReady) || key(new URL(location.href)) !== href) return;
+        documentReady = true;
         pending = undefined;
-        const duration = performance.now() - navigation.started;
-        performance.measure("sportsball-navigation-content", { start: navigation.started, end: performance.now() });
-        if (!sampled || duration > 30_000) return;
-        const body = JSON.stringify({ id: crypto.randomUUID(), name: "NAV_CONTENT", value: duration,
-          navigationType: "soft", path, ...performanceRouteContext(new URLSearchParams(search)) });
-        if (!navigator.sendBeacon?.("/api/web-vitals", body)) {
-          void fetch("/api/web-vitals", { method: "POST", body, keepalive: true }).catch(() => undefined);
-        }
+        const end = performance.now();
+        const start = navigation?.started ?? 0;
+        const duration = end - start;
+        const label = navigation ? "sportsball-navigation-content" : "sportsball-document-content";
+        performance.measure(label, { start, end });
+        if (duration > 60_000 || document.visibilityState !== "visible") return;
+        reportVital({
+          name: navigation?.type === "search" ? "SEARCH_CONTENT" : navigation ? "NAV_CONTENT" : "PAGE_CONTENT",
+          value: duration, navigationType: navigation?.type ?? "navigate",
+          ...responseTiming(navigation, end),
+          debounceMs: navigation?.type === "search" ? navigation.submitted - start : undefined,
+        }, path, search);
       });
     });
-    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
-  }, [path, search]);
-  return <span hidden data-scroll-content-ready={path + (search ? `?${search}` : "")} />;
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [href, path, search]);
+  return <span hidden data-scroll-content-ready={href} />;
 }

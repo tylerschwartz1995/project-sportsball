@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { performanceRoute } from "./lib/performance-route-context";
 import { authConfiguration, privateAccessRequired } from "./auth/access";
 import { passkeysEnabled, publicPasskeyPaths } from "./auth/passkeys";
 import { checkSession, privateResponse } from "./auth/server";
@@ -41,7 +42,16 @@ async function authorize(request: NextRequest, next: () => NextResponse) {
     return privateResponse(next());
   }
   const response = next();
+  const started = performance.now();
   const result = await checkSession(request, response);
+  const route = performanceRoute(path);
+  if (route && result === "allowed") {
+    const durationMs = Math.round((performance.now() - started) * 10) / 10;
+    response.headers.append("Server-Timing", `session;dur=${durationMs}`);
+    console.info(JSON.stringify({
+      event: "session-check", route, durationMs, recordedAt: new Date().toISOString(),
+    }));
+  }
   if (result === "allowed") {
     if (path === "/login") {
       const redirect = NextResponse.redirect(new URL("/", request.url));

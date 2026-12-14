@@ -26,6 +26,7 @@ describe("best-effort web vitals delivery", () => {
     expect(sendBeacon).toHaveBeenCalledOnce();
     expect(fetch).toHaveBeenCalledOnce();
     expect(fetch.mock.calls[0][1].body).not.toContain("private");
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ path: "/teams/[id]" });
   });
 
   it("handles a rejected fallback request", async () => {
