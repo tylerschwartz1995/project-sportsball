@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { fixture, withServer } from "./server.mjs";
 import { gamesJourney } from "./games.mjs";
+import { verifySessionReuse } from "./sessions.mjs";
 
 const date = fixture ? "2025-10-10" : "2025-10-07";
 const game = fixture ? "2025020001" : "2025020003";
@@ -46,6 +47,7 @@ try {
     }
   });
   checkBudgets();
+  if (fixture) await verifySessionReuse();
 } finally {
   mkdirSync("test-results", { recursive: true });
   writeFileSync("test-results/performance.jsonl", records.map(r => JSON.stringify(r)).join("\n") + "\n");

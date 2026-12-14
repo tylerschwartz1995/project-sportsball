@@ -48,7 +48,7 @@ for (const panel of ["scoring", "team-stats", "game-flow", "shot-map", "box-scor
 const names = new Set(["PAGE_CONTENT", "NAV_CONTENT", "TAB_CONTENT", "SEARCH_CONTENT", "TTFB", "FCP", "LCP", "INP", "FID", "CLS"]);
 const fields = {
   "web-vital": ["value", "debounceMs", "responseMs", "renderMs", "sessionMs", "previewMs"],
-  "session-check": ["durationMs"],
+  "session-check": ["durationMs", "poolWaitMs", "heldMs"],
   "page-read": ["durationMs", "queries", "cacheHits", "cacheFills", "sharedReads", "maxPoolWaitMs", "maxExecutionMs", "maxQueued"],
   "page-budget": ["nodes", "bytes", "requests", "queries", "maxQueries"],
   "database-query": ["durationMs", "poolWaitMs", "executionMs", "queued", "rowCount"],
@@ -82,8 +82,14 @@ function clean(raw, production, time) {
   if ((!route || !Object.hasOwn(routes, route)) && !raw.event.includes("database")) return;
   const result = { source, recordedAt, run, route: route ?? "unknown", event: raw.event };
   if (raw.device === "desktop" || raw.device === "mobile") result.device = raw.device;
-  if (raw.event === "session-check" && ["first", "recent", "pause", "idle"].includes(raw.activity)) {
-    result.activity = raw.activity;
+  if (raw.event === "session-check") {
+    if (["first", "recent", "pause", "idle"].includes(raw.activity)) result.activity = raw.activity;
+    if (["pdx1", "other"].includes(raw.sessionRegion)) result.sessionRegion = raw.sessionRegion;
+    if (Number.isSafeInteger(raw.checkouts) && raw.checkouts > 0 &&
+        Number.isSafeInteger(raw.newConnections) && raw.newConnections >= 0 && raw.newConnections <= raw.checkouts) {
+      result.checkouts = raw.checkouts;
+      result.newConnections = raw.newConnections;
+    }
   }
   if (raw.event === "web-vital") {
     const local = (source === "archive" || source === "fixture") &&

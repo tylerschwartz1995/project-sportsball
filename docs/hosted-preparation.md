@@ -166,6 +166,11 @@ AWS preparation CI before merge; #160 also passed a real Vercel preview build.
 The successful production deployment reports Oregon functions. Build machines
 can run in a different region from the deployed functions.
 
+[Routing Middleware has its own placement defaults](https://vercel.com/docs/functions/configuring-functions/region).
+Check the private session report for the share of checks that ran in Oregon.
+Only the already public `/_next/static/` build files skip proxy execution.
+The proxy still sets a new CSP nonce on each document.
+
 Hosted checks passed:
 
 - Anonymous statistics API: 401 with private/no-store headers.

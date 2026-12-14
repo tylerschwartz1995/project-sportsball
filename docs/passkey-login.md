@@ -28,6 +28,13 @@ on each request. Renewal can require a separate write. To revert this query
 optimization, remove `experimental: { joins: true }` from `src/auth/passkeys.ts`.
 Existing sessions and the schema stay unchanged.
 
+The dedicated authentication pool has a maximum of two connections per
+instance. It can reuse an idle connection for up to 60 seconds while the
+process runs. Reusing the connection still requires a fresh database lookup.
+There are no keep-warm requests, minimum connections or changes to Neon's
+five-minute suspension setting. A new instance or a sleeping database can
+still make the next visit slower. See the [session checks](web-performance.md#signed-in-check-used-by-ci).
+
 ## Production activation — October 21, 2026
 
 Tyler approved production activation after PR #174 merged. Production uses

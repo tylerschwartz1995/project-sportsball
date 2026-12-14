@@ -6,7 +6,10 @@ export function webPoolMax(fallback = 2) {
   return Number.isInteger(value) && value >= 1 && value <= 4 ? value : fallback;
 }
 
-export function connectionOptions(value: string, hosted = process.env.VERCEL === "1"): PoolConfig {
+// pg 8.22 supports direct TLS, ahead of the bundled @types/pg definitions.
+type ConnectionOptions = PoolConfig & { sslnegotiation?: "direct" };
+
+export function connectionOptions(value: string, hosted = process.env.VERCEL === "1"): ConnectionOptions {
   const url = new URL(value);
   const neon = url.hostname.endsWith(".neon.tech");
   if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error("Expected PostgreSQL URL");
@@ -23,6 +26,9 @@ export function connectionOptions(value: string, hosted = process.env.VERCEL ===
   return {
     connectionString: url.toString(),
     ...(neon ? { ssl: { rejectUnauthorized: true }, statement_timeout: undefined } : {}),
+    // The Neon pooler accepts PostgreSQL ALPN. Start verified TLS on connect
+    // and save the separate SSLRequest round trip on every new connection.
+    ...(neon && url.hostname.split(".")[0].endsWith("-pooler") && { sslnegotiation: "direct" }),
     max: neon ? 2 : 10,
     connectionTimeoutMillis: neon ? 15_000 : 5_000,
     idleTimeoutMillis: neon ? 10_000 : 30_000,

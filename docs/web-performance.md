@@ -109,6 +109,25 @@ SPORTSBALL_WEB_DATABASE_URL=postgresql://sportsball:sportsball@localhost:5432/sp
 npm run performance:report --prefix apps/web
 ```
 
+The fixture benchmark also signs into a separate local server using the real
+Better Auth session store and the test email provider. It requires one live
+checkout on each Games request and connection reuse on the second request.
+This control runs separately from the browser timing samples. Run the
+following from the repository root to include a 35-second reading pause.
+
+```bash
+(
+  cd apps/web &&
+  SPORTSBALL_RUN_WEB_FIXTURE_TESTS=1 \
+  SPORTSBALL_WEB_DATABASE_URL=postgresql://sportsball:sportsball@localhost:5432/sportsball_web_test \
+    node performance/sessions.mjs
+)
+```
+
+This writes test sessions only to the disposable fixture. Run it separately
+from the passkey browser tests, which revoke and expire fixture sessions.
+It prints actual local timings. It does not simulate a Neon wake-up.
+
 ### Populated local archive
 
 Use the normal local archive with the 2025–26 games and analytics loaded.
@@ -211,6 +230,16 @@ can flag slower starts. They cannot distinguish a new process, a database
 wake-up and connection setup by themselves. Select **All devices** to see
 server observations without a browser label.
 
+**Session database connections** uses the same groups. **Reused** is the
+share of checkouts that used an existing connection. **Wait** includes
+opening a new connection or queuing for the pool. **Held** measures the time
+from checkout to release, including driver work and any renewal. A check
+can have multiple checkouts. The table uses per-check totals and leaves
+older checks without this breakdown out. The placement count uses only
+checks with a reported runtime region. A long wait on a new connection can
+include database startup. Compare with the provider's compute history
+before attributing the full wait to a wake-up.
+
 The local benchmark also records `TAB_CONTENT` for Teams from Standings and
 Search from a player profile. It starts at the click and checks for an enabled
 team link or search field in the viewport, allowing a frame for paint. Compare
@@ -295,6 +324,39 @@ The suite also checks the following.
 - Production builds must include the selected route's static asset map and
   trace it into the server package. Recheck the manifest parser when upgrading
   Next.js. The app can still navigate without those optional hints.
+
+## December 2026 returns to Games
+
+These are median times to usable content in local production builds against
+the same fixtures as #211. A loopback relay delayed each PostgreSQL reply to
+the session store by 60 ms on both builds. Browser measurements used
+Chromium on desktop and the throttled mobile profile. The test used the
+real Better Auth session lookup, with email verification supplied locally.
+
+| Action | Trials per device and build | Desktop before → after | Mobile before → after |
+| --- | ---: | ---: | ---: |
+| Launch on a fresh process | 8 | 507 → 505 ms | 1,156 → 1,144 ms |
+| Reopen Games after 35 seconds | 4 | 320 → 128 ms | 939 → 800 ms |
+| Change day after 35 seconds | 3 | 287 → 101 ms | 308 → 168 ms |
+
+All 14 short returns reused the session connection and still performed a
+database read. The previous build reconnected each time. Both clients had
+released their idle connections at 65 seconds in a separate check, and
+each opened a fresh one after five minutes. No session traffic occurred
+during the wait. This test exercises connection setup and reuse. It cannot
+measure a hosted compute wake-up.
+
+Separately, both database roles use the same Neon pooler. On that endpoint,
+the read-only website role made eight fresh connections per mode from the
+development machine. Alternating the modes with the database already awake,
+median connection setup fell from 624 to 524 ms using direct TLS. Median
+time through `SELECT 1` fell from 743 to 615 ms. Both modes verified the
+certificate and hostname. This measures one network path to the database.
+The saving on a hosted request depends on the distance to the pooler.
+
+The local archive and signed-in fixture benchmarks kept the same query
+counts and zero automatic route requests. Recheck production after release,
+especially the first visit after five minutes and normal active navigation.
 
 ## December 2026 Games comparison
 

@@ -3,6 +3,7 @@ import { performanceRoute, sessionActivity } from "./lib/performance-route-conte
 import { authConfiguration, privateAccessRequired } from "./auth/access";
 import { passkeysEnabled, publicPasskeyPaths } from "./auth/passkeys";
 import { checkSession, privateResponse } from "./auth/server";
+import { measureSession } from "./auth/session-database";
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -48,13 +49,15 @@ async function authorize(request: NextRequest, next: () => NextResponse) {
   const activity = sessionActivity(lastCheck, now);
   lastCheck = now;
   const started = performance.now();
-  const result = await checkSession(request, response);
+  const { result, timing } = await measureSession(() => checkSession(request, response));
   const route = performanceRoute(path);
   if (route && result === "allowed") {
     const durationMs = Math.round((performance.now() - started) * 10) / 10;
     response.headers.append("Server-Timing", `session;dur=${durationMs}`);
     console.info(JSON.stringify({
-      event: "session-check", route, durationMs, activity, recordedAt: new Date().toISOString(),
+      event: "session-check", route, durationMs, activity, ...timing,
+      ...(process.env.VERCEL_REGION && { sessionRegion: process.env.VERCEL_REGION === "pdx1" ? "pdx1" : "other" }),
+      recordedAt: new Date().toISOString(),
     }));
   }
   if (result === "allowed") {
@@ -73,4 +76,6 @@ async function authorize(request: NextRequest, next: () => NextResponse) {
   return privateResponse(denied);
 }
 
-export const config = { matcher: "/:path*" };
+// Only skip the public build assets already exempt above. Keep the nonce and
+// access checks on documents, RSC, data requests, images and every API.
+export const config = { matcher: "/((?!_next/static/).*)" };
