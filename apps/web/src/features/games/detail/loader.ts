@@ -1,3 +1,4 @@
+import { readyWithin } from "@/lib/ready-within";
 import { withReadContext } from "@/data/read-context";
 import { parseNhlId } from "@/contracts/entity";
 import {
@@ -67,12 +68,7 @@ async function loadGamePageData({
     // A separately committed fallback can hold even a fast panel for ~300 ms.
     // Give immediately available panels a frame to join the header response.
     // Previews never wait, and slower queries still stream independently.
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      await Promise.race([content, new Promise(resolve => { timer = setTimeout(resolve, 16); })]);
-    } finally {
-      clearTimeout(timer);
-    }
+    await readyWithin(content, 16);
   }
   return {
     game,

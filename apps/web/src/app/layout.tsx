@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Suspense } from "react";
 import { headers } from "next/headers";
-import { RouteLoading } from "@/components/ui/route-loading";
 import { NavigationMetrics } from "@/components/shell/navigation-metrics";
 import { ScrollNavigation } from "@/components/shell/scroll-navigation";
 import { WebVitals } from "@/components/shell/web-vitals";
@@ -72,11 +70,7 @@ export default async function RootLayout({
           {themeBootstrap}
         </Script>
         <div id="main-content" tabIndex={-1}>
-          {/* A single persistent boundary streams the initial shell and keeps the
-              existing page interactive during fast client transitions. */}
-          <Suspense fallback={<RouteLoading />}>
-            {children}
-          </Suspense>
+          {children}
         </div>
         {privateAccessRequired() && (
           <div className="px-4 py-4 text-right text-sm text-[var(--muted)] sm:px-8">
