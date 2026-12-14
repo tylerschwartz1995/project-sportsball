@@ -15,6 +15,10 @@ test("anonymous visitors cannot read APIs, cached responses or RSC", async ({ pl
 
 test("both approved users can read statistics", async () => {
   for (const token of ["fixture", "partner"]) {
+    const page = await fetch("http://localhost:3100/games", { headers: { cookie: `__Secure-neon-auth.session_token=${token}` } });
+    expect(page.headers.get("server-timing")).toMatch(/session;dur=\d+/);
+    expect(page.headers.get("cache-control")).toContain("no-store");
+    await page.arrayBuffer();
     const response = await fetch("http://localhost:3100/api/seasons", { headers: { cookie: `__Secure-neon-auth.session_token=${token}` } });
     expect(response.ok).toBeTruthy();
   }

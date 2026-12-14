@@ -1,24 +1,10 @@
-// Run the production build on loopback with its own empty data cache.
-// Record real clicks through resolved content, including rendering and hydration.
-import { chromium } from "@playwright/test";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { mkdtempSync, cpSync, symlinkSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { createInterface } from "node:readline";
-import { setTimeout as delay } from "node:timers/promises";
+// Each journey starts in a new browser context. Only the first starts with an
+// empty server cache. Timings come from the app's two-frame content markers.
 import assert from "node:assert/strict";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
+import { fixture, withServer } from "./server.mjs";
 
-const fixture = process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS === "1";
-const database = new URL(process.env.SPORTSBALL_WEB_DATABASE_URL ?? "postgresql://localhost");
-if (!["localhost", "127.0.0.1"].includes(database.hostname) ||
-    (fixture ? !database.pathname.endsWith("_test") :
-      process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1" || database.pathname !== "/sportsball")) {
-  throw new Error("Choose a local fixture or archive database as described in the web README.");
-}
-const port = 3186;
-const origin = `http://127.0.0.1:${port}`;
 const date = fixture ? "2025-10-10" : "2025-10-07";
 const game = fixture ? "2025020001" : "2025020003";
 const team = fixture ? "59" : "10";
@@ -27,81 +13,87 @@ const records = [];
 const failures = [];
 const run = new Date().toISOString();
 const source = fixture ? "fixture" : "archive";
+let currentDevice;
 function record(event) {
-  records.push({ ...event, source, run, recordedAt: new Date().toISOString() });
+  records.push({ device: currentDevice, ...event, source, run, recordedAt: new Date().toISOString() });
 }
 
-const directory = mkdtempSync(join(tmpdir(), "sportsball-test-"));
-let browser;
-let server;
+const assets = JSON.parse(readFileSync("navigation-assets.generated.json", "utf8"));
+for (const path of ["/games/[id]", "/players", "/teams", "/standings", "/search"]) {
+  assert.ok(assets[path]?.length, `Missing production asset hints for ${path}`);
+}
+const trace = JSON.parse(readFileSync(".next/server/app/games/page.js.nft.json", "utf8"));
+assert.ok(trace.files.some(path => path.endsWith("/navigation-assets.generated.json")),
+  "Missing asset hints in the production server package");
+
 try {
-  symlinkSync(resolve("node_modules"), join(directory, "node_modules"), "dir");
-  for (const path of ["public", "next.config.ts", "navigation-assets.generated.json", "package.json", ".next"]) {
-    cpSync(path, join(directory, path), {
-      recursive: true,
-      verbatimSymlinks: true,
-      filter: file => !/^\.next\/(dev|cache|trace|diagnostics|build)(\/|$)/.test(file),
-    });
-  }
-  server = spawn(process.execPath, [resolve("node_modules/next/dist/bin/next"), "start",
-    "--hostname", "127.0.0.1", "--port", String(port)], {
-    cwd: directory,
-    env: {
-      PATH: process.env.PATH,
-      NODE_ENV: "production",
-      NEXT_TELEMETRY_DISABLED: "1",
-      SPORTSBALL_WEB_DATABASE_URL: database.href,
-      SPORTSBALL_READ_TELEMETRY: "1",
-      SPORTSBALL_WEB_POOL_MAX: "2",
-    },
-  });
-  for (const input of [server.stdout, server.stderr]) {
-    createInterface({ input }).on("line", line => {
-      if (line.startsWith("{")) {
-        const entry = JSON.parse(line);
-        if (["database-query", "slow-database-query", "database-query-error", "data-cache-read", "page-read"].includes(entry.event)) record(entry);
-      } else if (input === server.stderr) console.error(line);
-    });
-  }
-  for (let i = 0; i < 100; i++) {
-    if (server.exitCode !== null || i === 99) throw new Error("Could not start isolated server on port 3186");
-    if (await fetch(origin + "/login").then(r => r.ok, () => false)) break;
-    await delay(100);
-  }
-  browser = await chromium.launch();
-  for (const device of ["desktop", "mobile"]) {
-    for (let i = 0; i < rounds; i++) await journey(device);
-  }
-  for (const device of ["desktop", "mobile"]) {
-    const timings = records.filter(r => r.device === device && r.name === "NAV_CONTENT");
-    for (const route of new Set(timings.map(r => r.route))) {
-      const values = timings.filter(r => r.route === route).map(r => r.value).sort((a,b) => a-b);
-      const median = values[Math.floor(values.length/2)];
-      console.log(`${device} ${route} · ${median} ms median (${values.join(", ")})`);
-      if (median > (device === "mobile" ? 1500 : 900)) failures.push(`Slow ${device} navigation to ${route}`);
+  await withServer(2, record, async origin => {
+    const browser = await chromium.launch();
+    try {
+      for (const device of ["desktop", "mobile"]) {
+        currentDevice = device;
+        for (let i = 0; i < rounds; i++) await journey(browser, origin, device, i);
+      }
+    } finally {
+      await browser.close();
     }
-  }
-  if (records.some(r => r.event === "database-query-error")) failures.push("Database read failed");
-  assert.deepEqual(failures, []);
+  });
+  checkBudgets();
 } finally {
-  await browser?.close();
-  if (server && server.exitCode === null && server.signalCode === null) {
-    const stopped = once(server, "exit");
-    server.kill();
-    await stopped;
-  }
-  rmSync(directory, { recursive: true, force: true });
   mkdirSync("test-results", { recursive: true });
   writeFileSync("test-results/performance.jsonl", records.map(r => JSON.stringify(r)).join("\n") + "\n");
 }
 
-async function journey(device) {
+function checkBudgets() {
+  for (const device of ["desktop", "mobile"]) {
+    const times = records.filter(r => r.device === device && r.event === "web-vital");
+    for (const [name, desktop, mobile] of [
+      ["NAV_CONTENT", 250, 900],
+      ["SEARCH_CONTENT", 600, 1100],
+      ["PAGE_CONTENT", 2200, 6000],
+    ]) {
+      const group = times.filter(r => r.name === name);
+      assert.ok(group.length, `Missing ${name} measurements`);
+      for (const route of new Set(group.map(r => r.route))) {
+        const values = group.filter(r => r.route === route).map(r => Math.round(r.value)).sort((a,b) => a-b);
+        assert.equal(values.length, rounds);
+        const median = values[Math.floor(values.length/2)];
+        console.log(`${device} ${route} ${name} · ${median} ms median (${values.join(", ")})`);
+        if (median > (device === "mobile" ? mobile : desktop)) {
+          failures.push(`Slow ${device} ${name} for ${route}`);
+        }
+      }
+    }
+  }
+  for (const row of records) {
+    if (row.event.endsWith("-error")) failures.push("Database read failed");
+    if (row.event === "page-budget") {
+      if (row.requests !== 0) failures.push(`Background requests on ${row.route}`);
+      if (row.nodes > 2300 || row.bytes > 85_000 || !row.bytes) failures.push(`Page size on ${row.route}`);
+      if (row.queries > row.maxQueries) failures.push(`Unexpected SQL on ${row.route}`);
+    }
+    if (row.name === "SEARCH_CONTENT" && !(row.debounceMs >= 100 && row.debounceMs < 290)) {
+      failures.push("Unexpected search delay");
+    }
+  }
+  assert.ok(records.some(r => r.event === "database-query"), "No SQL measurements");
+  assert.ok(records.some(r => r.event === "page-read" && r.cacheHits > 0), "No cache hits");
+  if (fixture) assert.ok(records.some(r => r.event === "session-check"), "Missing auth timings");
+  assert.deepEqual(failures, []);
+}
+
+async function journey(browser, origin, device, round) {
   const mobile = device === "mobile";
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 },
     isMobile: mobile, hasTouch: mobile,
   });
-  page.setDefaultTimeout(10_000);
+  const cold = !mobile && round === 0;
+  if (fixture) await page.context().addCookies([{
+    name: "__Secure-neon-auth.session_token", value: "fixture", domain: "localhost", path: "/",
+    secure: true, httpOnly: true, sameSite: "Lax",
+  }]);
+  page.setDefaultTimeout(12_000);
   page.on("pageerror", error => failures.push(error.message));
   await page.route("**/*", route => route.request().url().startsWith(origin + "/")
     ? route.continue() : route.abort());
@@ -114,51 +106,65 @@ async function journey(device) {
     await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
 
-  async function open(route, path, selector) {
+  const navMark = "sportsball-navigation-content";
+  const count = () => page.evaluate(label => performance.getEntriesByName(label).length, navMark);
+  const queriesSince = start => records.slice(start).filter(row => row.fingerprint).length;
+  async function measure(route, name, previous = 0) {
+    const label = name === "PAGE_CONTENT" ? "sportsball-document-content" : navMark;
+    await page.waitForFunction(({ label, previous }) =>
+      performance.getEntriesByName(label).length > previous, { label, previous });
+    const detail = await page.evaluate(label => performance.getEntriesByName(label).at(-1).detail, label);
+    assert.equal(detail.name, name);
+    record({ event: "web-vital", route, device, ...detail });
+  }
+
+  async function open(route, path, selector, coldLimit) {
     const start = records.length;
     const response = await page.goto(origin + path, { waitUntil: "networkidle" });
     assert.equal(response.status(), 200);
     await page.locator(selector).first().waitFor();
-    const info = await page.evaluate(() => {
-      const resources = performance.getEntriesByType("resource");
-      return {
-        requests: resources.filter(r => r.name.includes("_rsc=")).length,
-        nodes: document.querySelectorAll("*").length,
-        bytes: performance.getEntriesByType("navigation")[0].encodedBodySize,
-      };
-    });
-    const queries = records.slice(start).filter(r => r.fingerprint).length;
-    record({ event: "page-budget", route, device, queries, ...info });
+    await measure(route, "PAGE_CONTENT");
+    const info = await page.evaluate(() => ({
+      requests: performance.getEntriesByType("resource").filter(r => r.name.includes("_rsc=")).length,
+      nodes: document.querySelectorAll("*").length,
+      bytes: performance.getEntriesByType("navigation")[0].encodedBodySize,
+    }));
+    const queries = queriesSince(start);
+    record({ event: "page-budget", route, device, queries, maxQueries: cold ? coldLimit : 0, ...info });
     console.log(`${device} ${route} · ${queries} SQL · ${info.requests} background · ${info.nodes} nodes · ${info.bytes} bytes`);
   }
 
-  async function follow(route, selector, expected) {
+  async function follow(route, selector, expected, limit) {
+    const start = records.length;
     const target = page.locator(selector).first();
-    const count = await page.evaluate(() => performance.getEntriesByName("sportsball-navigation-content").length);
+    const previous = await count();
     if (mobile) await target.tap();
     else await target.click();
-    await page.waitForFunction(previous =>
-      performance.getEntriesByName("sportsball-navigation-content").length > previous, count);
+    await measure(route, "NAV_CONTENT", previous);
     await page.locator(expected).first().waitFor();
-    const value = await page.evaluate(() =>
-      Math.round(performance.getEntriesByName("sportsball-navigation-content").at(-1).duration));
-    record({ event: "web-vital", name: "NAV_CONTENT", route, device, value });
+    if (queriesSince(start) > (cold ? limit : 0)) failures.push(`Unexpected SQL loading ${route}`);
   }
 
-  await open("games/directory", `/games?season=20252026&date=${date}`, ".slate-game");
-  await follow("games/detail", `a[href^='/games/${game}']`, ".game-detail h1");
-  await follow("standings/directory", ".site-navigation a[href^='/standings']", ".standings-page");
-  await follow("teams/directory", ".site-navigation a[href^='/teams']", ".team-groups");
-  await follow("teams/profile", `.team-groups a[href^='/teams/${team}?']`, ".team-match");
-  await follow("players/directory", ".site-navigation a[href^='/players']", "a[href^='/players/']");
-  await follow("players/profile", "a[href^='/players/']", ".modern-player-identity");
-  await follow("search", ".site-navigation a[href^='/search']", "input[type=search]");
-  await page.evaluate(() => document.addEventListener("input", () => performance.mark("typing"), { once: true }));
+  await open("games/directory", `/games?season=20252026&date=${date}`, ".slate-game", 3);
+  await follow("games/detail", `a[href^='/games/${game}']`, ".game-detail h1", 6);
+  await follow("standings/directory", ".site-navigation a[href^='/standings']", ".standings-page", 2);
+  await follow("teams/directory", ".site-navigation a[href^='/teams']", ".team-groups", 1);
+  await follow("teams/profile", `.team-groups a[href^='/teams/${team}?']`, ".team-match", 6);
+  await follow("players/directory", ".site-navigation a[href^='/players']", ".player-leaders a[href^='/players/']", 1);
+  await follow("players/profile", ".player-leaders a[href^='/players/']", ".modern-player-identity", 5);
+  await follow("search", ".site-navigation a[href^='/search']", "input[type=search]", 0);
+  const previous = await count();
   await page.getByRole("searchbox").fill(fixture ? "Skater" : "McDavid");
+  await measure("search", "SEARCH_CONTENT", previous);
   await page.locator('[aria-label="Player search results"] a').first().waitFor();
-  const search = await page.evaluate(() => Math.round(performance.now() - performance.getEntriesByName("typing")[0].startTime));
-  record({ event: "web-vital", route: "search", name: "SEARCH_CONTENT", device, value: search });
-  await open("teams/lines", `/teams/${team}?season=20252026&view=lines`, ".mobile-detail-filters");
-  await open("analytics/directory", "/analytics?season=20252026&type=skaters", ".workspace-analytics-filters");
+  await open("teams/lines", `/teams/${team}?season=20252026&view=lines`, ".mobile-detail-filters", 3);
+  if (!fixture) assert.equal(await page.locator("#team-lines tbody tr").count(), 50);
+  await open("analytics/directory", "/analytics?season=20252026&type=skaters", ".workspace-analytics-filters", 1);
+  const beforeFilter = records.length;
+  const beforeChange = await count();
+  await page.locator('select[name="minimum"]').selectOption("100");
+  await measure("analytics/filters", "NAV_CONTENT", beforeChange);
+  if (queriesSince(beforeFilter)) failures.push("Workload filter repeated the ranking query");
+  if (fixture) await open("games/preview", "/games/2026020001", ".game-detail h1", 4);
   await page.close();
 }
