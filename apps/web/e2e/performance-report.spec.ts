@@ -53,3 +53,47 @@ test("the local performance report works offline with separate sources and no ap
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
   expect(failures).toEqual([]);
 });
+
+test("refresh opens the current release separately from past days and timed browser checks", async ({ page }, testInfo) => {
+  const home = testInfo.outputPath("home");
+  const earlier = "2026-11-01T01:00:00Z", current = "2026-11-01T02:00:00Z";
+  const step = { source: "check", event: "browser-check", route: "games/detail",
+    value: 400, trial: 1, device: "desktop" };
+  const read = { source: "production", event: "page-read", route: "games/detail", durationMs: 80 };
+  const data = [[
+    { ...step, recordedAt: earlier, run: earlier },
+    { ...step, recordedAt: current, run: current, value: 200 },
+    { ...step, recordedAt: current, run: current, value: 300, device: "mobile" },
+    { ...step, recordedAt: current, run: current, trial: 2, value: 900 },
+    { ...step, recordedAt: current, run: current, trial: 2, event: "incomplete-check" },
+    { ...read, recordedAt: earlier, durationMs: 500 },
+  ], [{ ...read, recordedAt: current }]];
+  execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--input-type=module", "-e", `
+    import { readFileSync } from "node:fs";
+    import { readRecords } from "./performance/records.mjs";
+    import { updateReport } from "./performance/report.mjs";
+    const [past, latest] = JSON.parse(readFileSync(0, "utf8"));
+    updateReport([readRecords(JSON.stringify(past))]);
+    updateReport([readRecords(JSON.stringify(latest))], {checkedAt: latest[0].recordedAt, limited: true});
+  `], { input: JSON.stringify(data), env: { HOME: home, NODE_ENV: "test" } });
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(join(home, ".sportsball", "performance", "index.html")).href);
+  await expect(page.getByLabel("Source")).toHaveValue("production");
+  await expect(page.getByLabel("Run or day")).toHaveValue("recent");
+  await expect(page.locator("#notice")).toContainText("500-request limit");
+  await expect(page.locator("#summary")).toContainText("80 ms");
+  await expect(page.locator("#latencies")).not.toContainText("500 ms");
+  await page.getByLabel("Run or day").selectOption("2026-11-01");
+  await expect(page.locator("#summary")).toContainText("290 ms");
+  await page.getByLabel("Source").selectOption("check");
+  await expect(page.locator("#summary")).toContainText("200 ms");
+  await expect(page.locator("#summary")).toContainText("400 ms");
+  await expect(page.locator("#summary")).toContainText("-50%");
+  await expect(page.locator("#summary")).toContainText("Interrupted1");
+  await expect(page.locator("#latencies tbody tr").first()).toContainText("-50%");
+  await page.getByLabel("Device").selectOption("");
+  await expect(page.locator("#summary")).toContainText("250 ms");
+  await expect(page.locator("#summary")).toContainText("2 samples");
+  await expect(page.locator("#latencies")).not.toContainText("900 ms");
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+});

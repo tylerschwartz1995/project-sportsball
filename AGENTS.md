@@ -175,6 +175,23 @@ report documented source warnings separately from actual errors.
 CI is required before merge. The GitHub checks named `Python pipeline` and
 `Web application` must pass unless Tyler explicitly accepts a known exception.
 
+### Performance when building features
+
+- For new user journeys or changes to navigation, rendering, search, queries,
+  caching or session checks, use [Web performance](docs/web-performance.md).
+  Review the private report at `~/.sportsball/performance/index.html` or its
+  adjacent measurement history when present.
+  It is local to this computer. Never commit it or serve it through the app.
+- Compare the changed journey and nearby existing pages before and after on the
+  same data, device and cache conditions. Use production builds. Extend the
+  signed-in benchmark or browser checks for an important new journey. Explain
+  meaningful regressions and the timings a user would notice in the PR.
+- After an approved release, use recent production logs and a comparable
+  signed-in visit when available. Separate page loading, session validation,
+  query execution and connection waits. The report is a snapshot. Check its
+  dates and sample sizes before drawing conclusions. If the report or hosted
+  access is unavailable, use local benchmarks and state the limitation.
+
 ## When to stop and ask
 
 Ask Tyler only when the answer cannot be discovered safely and a reasonable

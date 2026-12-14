@@ -74,9 +74,11 @@ SPORTSBALL_WEB_DATABASE_URL=postgresql://sportsball:sportsball@localhost:5432/sp
 npm run performance:report --prefix apps/web
 ```
 
-Open `~/.sportsball/performance/index.html` locally. The report has no hosted
-route. [Web performance](../../docs/web-performance.md) covers the populated
-archive benchmark, pool comparison, importing production logs and CI budgets.
+Open `~/.sportsball/performance/index.html` locally. On a Mac, double-click
+**Sportsball Performance** to import recent production timings and open the
+report. It has no hosted route. [Web performance](../../docs/web-performance.md)
+covers launcher installation, checking new features, the archive benchmark,
+pool comparison and CI budgets.
 
 ## Passkey login
 
