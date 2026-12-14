@@ -18,7 +18,7 @@ export function IntentLink({
   navigation,
   local = false,
   ...props
-}: ComponentProps<typeof Link> & { navigation?: ScrollIntent; local?: boolean }) {
+}: ComponentProps<typeof Link> & { navigation?: ScrollIntent; local?: boolean | ((target: URL) => boolean) }) {
   const [intent, setIntent] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancel = () => clearTimeout(timer.current);
@@ -58,7 +58,8 @@ export function IntentLink({
         // Use only when the current page already has the complete data. Keep
         // real links for keyboard, copy, new-tab and no-JavaScript navigation.
         if (local && event.currentTarget.origin === location.origin &&
-            event.currentTarget.pathname === location.pathname) {
+            event.currentTarget.pathname === location.pathname &&
+            (local === true || local(new URL(event.currentTarget.href)))) {
           event.preventDefault();
           if (event.currentTarget.href !== location.href) {
             history.pushState(null, "", event.currentTarget.href);

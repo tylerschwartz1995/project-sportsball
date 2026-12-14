@@ -24,7 +24,7 @@ export const getGameTeamTotals = seasonRead("game-totals-v1", readTeamTotals, ga
 export const getMatchup = seasonRead("game-matchup-v1", getMatchupRead, game => game.seasonId, ["games"]);
 export const getTeamSchedule = seasonRead("getTeamSchedule-v1", getTeamScheduleRead, (_, season) => season);
 export const getGamesByDate = seasonRead("getGamesByDate-v1", getGamesByDateRead, season => season);
-export const getGameSlate = seasonRead("game-slate-v1", readSlate, season => season ?? 0, ["games", "seasons", "statistics"]);
+export const getGameSlate = seasonRead("game-week-v1", readSlate, season => season ?? 0, ["games", "seasons", "statistics"]);
 export const getMoneyPuckTeamSeason = seasonRead("getMoneyPuckTeamSeason-v3", getMoneyPuckTeamSeasonRead, (_, season) => season);
 export const getMoneyPuckGameAnalytics = seasonRead("getMoneyPuckGameAnalytics-v2", getMoneyPuckGameAnalyticsRead, seasonOfGame);
 export const getGamePlayByPlay = seasonRead("getGamePlayByPlay-v2", getGamePlayByPlayRead, gameSeasonId);

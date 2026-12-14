@@ -1,3 +1,7 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
 import Link from "@/components/ui/exploration-link";
@@ -5,6 +9,7 @@ import {
   formatScheduleMonthDay,
   latestResultsDate,
   nearbyGameDates,
+  scheduleWeek,
 } from "@/lib/schedule-navigation";
 import { GamePicker } from "@/features/games/game-picker";
 import { SeasonPicker } from "@/features/league/season-picker";
@@ -12,12 +17,37 @@ import type { loadGamesPage } from "./loader";
 import { GameCard } from "./sections";
 export function GamesPageView({
   selectedSeason,
-  selectedDate,
+  selectedDate: initialDate,
   today,
   gameDates,
   seasons,
-  visibleGames,
+  weekGames,
 }: Awaited<ReturnType<typeof loadGamesPage>>) {
+  const search = useSearchParams();
+  const week = initialDate ? scheduleWeek(initialDate) : [];
+  function loaded(day: string) {
+    // The calendar is sorted newest first. Boundary weeks can include
+    // disabled days outside the season, which are distinct from off-days.
+    return week.includes(day) && day >= gameDates[gameDates.length - 1].date && day <= gameDates[0].date;
+  }
+  const requested = search.get("date") ?? today;
+  const selectedDate = loaded(requested) ? requested : initialDate;
+  const visibleGames = weekGames.filter(game => game.gameDate === selectedDate);
+  const until = useRef(0);
+  useLayoutEffect(() => {
+    until.current = performance.now() + 30_000;
+    const clear = () => { until.current = 0; };
+    document.addEventListener("visibilitychange", clear);
+    return () => document.removeEventListener("visibilitychange", clear);
+  }, [weekGames]);
+  // Check freshness at the time of the click, including a restored home
+  // screen. A miss goes through the same ordinary link as a different week.
+  function local(target: URL) {
+    const day = target.searchParams.get("date") ?? today;
+    return performance.now() < until.current &&
+      target.searchParams.get("season") === String(selectedSeason?.id) &&
+      loaded(day);
+  }
   const nearby =
     selectedDate && !visibleGames.length
       ? nearbyGameDates(gameDates, selectedDate)
@@ -37,6 +67,7 @@ export function GamesPageView({
             <div>
               {latest && latest < today && (
                 <Link
+                  local={local}
                   className="slate-latest"
                   href={`/games?season=${selectedSeason.id}&date=${latest}`}
                   aria-current={selectedDate === latest ? "date" : undefined}
@@ -46,6 +77,7 @@ export function GamesPageView({
               )}
               {inSeason && (
                 <Link
+                  local={local}
                   href={`/games?season=${selectedSeason.id}`}
                   aria-current={selectedDate === today ? "date" : undefined}
                 >
@@ -66,6 +98,7 @@ export function GamesPageView({
               selectedDate={selectedDate}
               today={today}
               gameCount={visibleGames.length}
+              local={local}
             />
 
             {visibleGames.length > 0 ? (
@@ -80,6 +113,7 @@ export function GamesPageView({
                 <nav aria-label="Nearest game days">
                   {nearby?.previous && (
                     <Link
+                      local={local}
                       href={`/games?season=${selectedSeason.id}&date=${nearby.previous}`}
                     >
                       ← {formatScheduleMonthDay(nearby.previous)}
@@ -87,6 +121,7 @@ export function GamesPageView({
                   )}
                   {nearby?.next && (
                     <Link
+                      local={local}
                       href={`/games?season=${selectedSeason.id}&date=${nearby.next}`}
                     >
                       {formatScheduleMonthDay(nearby.next)} →

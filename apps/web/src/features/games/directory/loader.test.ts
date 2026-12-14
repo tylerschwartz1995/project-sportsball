@@ -26,13 +26,13 @@ describe("opening Games", () => {
     vi.clearAllMocks();
   });
 
-  it("rolls over at 7 a.m. Pacific with the same cached calendar", async () => {
+  it("rolls over at 7 a.m. Pacific and uses a single key per week", async () => {
     const searchParams = Promise.resolve({});
     expect(await loadGamesPage({ searchParams })).toMatchObject({
       today: "2026-12-13",
       selectedDate: "2026-12-13",
     });
-    expect(getGameSlate).toHaveBeenLastCalledWith(null, "2026-12-13");
+    expect(getGameSlate).toHaveBeenLastCalledWith(null, "2026-12-07");
 
     vi.setSystemTime(new Date("2026-12-14T15:00:00Z"));
     expect(await loadGamesPage({ searchParams })).toMatchObject({
@@ -48,7 +48,7 @@ describe("opening Games", () => {
       today: "2026-12-13",
       selectedDate: "2026-12-15",
     });
-    expect(getGameSlate).toHaveBeenCalledWith(20262027, "2026-12-15");
+    expect(getGameSlate).toHaveBeenCalledWith(20262027, "2026-12-14");
   });
 
   it("shows an off-day instead of jumping to tomorrow's games", async () => {
@@ -56,14 +56,14 @@ describe("opening Games", () => {
     vi.mocked(getGameSlate).mockResolvedValue({ games: [], seasons, gameDates: [dates[0], dates[2]] });
     const page = await loadGamesPage({ searchParams: Promise.resolve({}) });
     expect(page.selectedDate).toBe("2026-12-14");
-    expect(page.visibleGames).toEqual([]);
+    expect(page.weekGames).toEqual([]);
   });
 
   it("uses the current calendar for an unavailable season without mixing cache keys", async () => {
     vi.mocked(getGameSlate).mockResolvedValueOnce({ games: [], seasons, gameDates: [] });
     const page = await loadGamesPage({ searchParams: Promise.resolve({ season: "19001901" }) });
-    expect(getGameSlate).toHaveBeenNthCalledWith(1, 19001901, "2026-12-13");
-    expect(getGameSlate).toHaveBeenNthCalledWith(2, null, "2026-12-13");
+    expect(getGameSlate).toHaveBeenNthCalledWith(1, 19001901, "2026-12-07");
+    expect(getGameSlate).toHaveBeenNthCalledWith(2, null, "2026-12-07");
     expect(page.selectedSeason?.id).toBe(20262027);
   });
 
@@ -71,7 +71,7 @@ describe("opening Games", () => {
     vi.mocked(getGameSlate).mockResolvedValue({ games: [], seasons: [], gameDates: [] });
     const page = await loadGamesPage({ searchParams: Promise.resolve({}) });
     expect(page.selectedSeason).toBeUndefined();
-    expect(page.visibleGames).toEqual([]);
+    expect(page.weekGames).toEqual([]);
     expect(getGameSlate).toHaveBeenCalledOnce();
   });
 });

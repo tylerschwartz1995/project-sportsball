@@ -30,6 +30,7 @@ type GamePickerProps = {
   selectedDate: string;
   today: string;
   gameCount: number;
+  local: (target: URL) => boolean;
 };
 
 export function GamePicker({
@@ -39,8 +40,9 @@ export function GamePicker({
   selectedDate,
   today,
   gameCount: selectedCount,
+  local,
 }: GamePickerProps) {
-  const { navigate, isPending } = useGetFormNavigation();
+  const { navigate, isPending } = useGetFormNavigation(local);
   const router = useRouter();
   useEffect(() => {
     // A Home Screen app can resume yesterday's rendered page without a request.
@@ -238,6 +240,7 @@ export function GamePicker({
               return inRange ? (
                 <Link
                   key={date}
+                  local={local}
                   onClick={closeCalendar}
                   href={gamesHref({
                     seasonId: selectedSeasonId,
@@ -319,6 +322,7 @@ export function GamePicker({
           return inRange ? (
             <Link
               key={date}
+              local={local}
               href={gamesHref({
                 seasonId: selectedSeasonId,
                 date,

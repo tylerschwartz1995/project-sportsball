@@ -47,8 +47,11 @@ same session checks and private, no-store response policy. The JSON endpoints
 retain independent response contracts. Free-text searches bypass shared caches.
 The public-facing UI has no performance report or log reader.
 
-Games reads season choices, the calendar and the selected scores in one
-database snapshot. The home address serves the same protected page and
+Games reads season choices, the calendar and one Monday–Sunday week in one
+database snapshot. Team records use the schedule calculation partitioned
+by team and phase. For 30 seconds, the open page can switch days within
+that week without a request. Leaving the app invalidates this shortcut.
+The home address serves the same protected page and
 normalizes the URL to `/games` in the browser without a second session check.
 An unavailable season falls back to the current season's cache key. The Teams
 directory joins season records to the latest official division and conference

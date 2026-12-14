@@ -89,6 +89,8 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
     expect(await getGameSlate(null, "2026-12-14")).toEqual({ ...current, games: future });
     expect(await getGameSlate(19001901, "2026-12-14")).toMatchObject({ gameDates: [], games: [] });
     expect((await getGameSlate(20252026, "2026-01-01")).games).toEqual([]);
+    expect((await getGameSlate(20252026, "2025-10-06")).games)
+      .toEqual(await getGamesByDate(20252026, "2025-10-10"));
     expect(future[0].awayTeam.score).toBeNull();
     expect(future[0].homeTeam.score).toBeNull();
   });

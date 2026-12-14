@@ -6,7 +6,7 @@ import { useTransition } from "react";
 import { prepareScrollNavigation } from "@/components/shell/scroll-navigation";
 import { preservePresentation } from "@/lib/filter-context";
 
-export function useGetFormNavigation() {
+export function useGetFormNavigation(local?: (target: URL) => boolean) {
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -30,6 +30,10 @@ export function useGetFormNavigation() {
     prepareScrollNavigation(`${target.pathname}${target.search}${target.hash}`, "preserve", form);
     startTransition(() => {
       const href = `${target.pathname}${target.search}${target.hash}`;
+      if (target.pathname === pathname && local?.(target)) {
+        if (location.href !== target.href) history.pushState(null, "", href);
+        return;
+      }
       // An early submission can supersede the initial trip to Search. Keep the
       // originating page in history and replace only subsequent search terms.
       if (searching && target.pathname === pathname) router.replace(href, { scroll: false });
