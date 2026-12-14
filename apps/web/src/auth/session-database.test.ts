@@ -7,7 +7,7 @@ it("reuses a bounded auth pool without preconnecting or relaxing TLS", async () 
     expect(pool.totalCount).toBe(0);
     expect(pool.options).toMatchObject({
       max: 2, min: 0, idleTimeoutMillis: 60_000, allowExitOnIdle: true,
-      ssl: { rejectUnauthorized: true },
+      ssl: { rejectUnauthorized: true }, sslnegotiation: "direct",
     });
     expect(pool.options.connectionString).not.toContain("sslmode");
     expect(await measureSession(async () => "denied")).toEqual({ result: "denied", timing: undefined });

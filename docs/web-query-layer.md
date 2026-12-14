@@ -151,6 +151,14 @@ provider statement settings. The optional `SPORTSBALL_WEB_POOL_MAX` experiment
 accepts 1–4 per web instance. The authentication pool stays separate. See
 [benchmarks and private reporting](web-performance.md) before changing limits.
 
+Both hosted pools use [direct TLS negotiation](https://node-postgres.com/features/ssl)
+on Neon `-pooler` hosts. The driver starts the encrypted handshake immediately
+with PostgreSQL ALPN and still verifies the server certificate and hostname.
+This saves one round trip on a new connection. Local and non-pooled URLs
+retain their previous behavior. When changing providers or endpoints,
+confirm direct TLS support before rollout. Removing `sslnegotiation` restores
+the standard PostgreSQL handshake with the same TLS verification.
+
 ## Validation
 
 `make web-check` runs lint, types, unit tests, and a production build. The fixture

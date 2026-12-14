@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { allowedUser, authConfiguration } from "./access";
-import { config, middleware as proxy } from "../middleware";
+import { config, proxy } from "../proxy";
 import { POST } from "../app/api/auth/[action]/route";
 
 const origin = "https://sportsball.test";

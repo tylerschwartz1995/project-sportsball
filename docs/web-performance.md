@@ -236,8 +236,7 @@ opening a new connection or queuing for the pool. **Held** measures the time
 from checkout to release, including driver work and any renewal. A check
 can have multiple checkouts. The table uses per-check totals and leaves
 older checks without this breakdown out. The placement count uses only
-checks with a reported runtime region. Verify that the proxy runs alongside
-PostgreSQL in Oregon after a release. A long wait on a new connection can
+checks with a reported runtime region. A long wait on a new connection can
 include database startup. Compare with the provider's compute history
 before attributing the full wait to a wake-up.
 
@@ -345,7 +344,15 @@ database read. The previous build reconnected each time. Both clients had
 released their idle connections at 65 seconds in a separate check, and
 each opened a fresh one after five minutes. No session traffic occurred
 during the wait. This test exercises connection setup and reuse. It cannot
-measure a hosted compute wake-up or the effect of the Oregon placement.
+measure a hosted compute wake-up.
+
+Separately, both database roles use the same Neon pooler. On that endpoint,
+the read-only website role made eight fresh connections per mode from the
+development machine. Alternating the modes with the database already awake,
+median connection setup fell from 624 to 524 ms using direct TLS. Median
+time through `SELECT 1` fell from 743 to 615 ms. Both modes verified the
+certificate and hostname. This measures one network path to the database.
+The saving on a hosted request depends on the distance to the pooler.
 
 The local archive and signed-in fixture benchmarks kept the same query
 counts and zero automatic route requests. Recheck production after release,
