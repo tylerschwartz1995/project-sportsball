@@ -262,35 +262,35 @@ main .workspace-table tbody tr:hover :is(.workspace-sticky-entity,.workspace-sti
   }
 }
 
-/* Highlight the actively sorted column rather than a fixed metric. */
+/* Check the header alone for the sort state. A table can have multiple bodies and hundreds of rows. */
 main [data-sort-key] .workspace-table tbody td.workspace-semantic-number {
   color: var(--foreground-soft);
   font-weight: 400;
 }
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(1):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(1),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(2):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(2),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(3):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(3),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(4):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(4),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(5):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(5),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(6):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(6),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(7):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(7),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(8):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(8),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(9):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(9),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(10):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(10),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(11):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(11),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(12):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(12),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(13):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(13),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(14):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(14),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(15):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(15),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(16):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(16),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(17):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(17),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(18):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(18),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(19):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(19),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(20):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(20),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(21):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(21),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(22):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(22),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(23):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(23),
-main [data-sort-key] .workspace-table:has(> thead > tr > th:nth-child(24):is([aria-sort="ascending"],[aria-sort="descending"])) > tbody > tr > td:nth-child(24) {
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(1):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(1),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(2):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(2),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(3):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(3),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(4):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(4),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(5):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(5),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(6):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(6),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(7):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(7),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(8):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(8),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(9):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(9),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(10):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(10),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(11):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(11),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(12):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(12),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(13):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(13),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(14):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(14),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(15):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(15),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(16):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(16),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(17):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(17),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(18):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(18),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(19):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(19),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(20):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(20),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(21):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(21),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(22):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(22),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(23):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(23),
+main [data-sort-key] .workspace-table > thead:has(> tr > th:nth-child(24):is([aria-sort="ascending"],[aria-sort="descending"])) ~ tbody > tr > td:nth-child(24) {
   color: var(--foreground);
   background: var(--table-sort-fill);
   font-weight: 650;

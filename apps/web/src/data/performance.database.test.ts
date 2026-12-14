@@ -8,9 +8,25 @@ import { eligibleLeaders, listAdvancedGoalieLeaders, listAdvancedSkaterLeaders }
 import { getMoneyPuckGameAnalytics } from "./advanced-game";
 import { getPlayerDetail, getPlayerProfile } from "./players";
 import { getPlayerCareer } from "./player-career";
+import { getStandingsSnapshot } from "./standings";
 
 describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performance query semantics", () => {
   afterAll(closeDatabasePool);
+
+  it("compares the whole regular-season directory before reusing standings", async () => {
+    for (const season of [20232024, 20252026]) {
+      const { standings, matchesDirectory } = await getStandingsSnapshot(season);
+      const records = await listTeamRecords(season, 2);
+      const byTeam = new Map(records.map(row => [row.team.nhlTeamId, row]));
+      expect(matchesDirectory).toBe(standings.length > 0 && standings.length === records.length &&
+        standings.every(row => {
+          const item = byTeam.get(row.nhlTeamId);
+          return item?.team.name === row.teamName && item.team.abbreviation === row.teamAbbreviation &&
+            item.stats.wins === row.wins && item.stats.regulationLosses === row.losses &&
+            item.stats.overtimeLosses + item.stats.shootoutLosses === row.overtimeLosses;
+        }));
+    }
+  });
 
   it("returns complete skater, goalie and archived careers with the profile", async () => {
     for (const id of [8478402, 8475883, 8447400]) {
@@ -21,6 +37,7 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performa
   });
 
   it("matches season records and full single-team totals across both phases", async () => {
+    const { standings } = await getStandingsSnapshot(20252026);
     for (const phase of [2, 3]) {
       const teams = await listTeamsBySeason(20252026, phase);
       const records = await listTeamRecords(20252026, phase);
@@ -28,6 +45,11 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performa
         team, stats.wins, stats.losses, stats.regulationLosses, stats.overtimeLosses, stats.shootoutLosses,
       ];
       expect(records.map(visible)).toEqual(teams.map(visible));
+      for (const row of records) {
+        const official = standings.find(item => item.teamId === row.team.id);
+        expect(row.division).toBe(official?.divisionName ?? official?.conferenceName ?? "Other teams");
+        expect(row.conference).toBe(official?.conferenceName ?? null);
+      }
       for (const row of [teams[0], teams.at(-1)!]) {
         const detail = await getTeamSeasonDetail(row.team.nhlTeamId, 20252026, phase);
         expect(row.stats).toEqual(phase === 2 ? detail?.regularSeason : detail?.playoffs);

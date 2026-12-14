@@ -4,7 +4,7 @@ import { seasonRead, trackedCache } from "@/data/shared-cache";
 
 import { listSeasons } from "@/data/seasons";
 
-import { getStandings } from "@/data/standings";
+import { getStandingsSnapshot } from "@/data/standings";
 import { getTeamGameLog } from "@/data/game-logs";
 import {
   getTeamIdentityForSeason,
@@ -25,12 +25,16 @@ export const listCachedSeasons = trackedCache(
   { revalidate: REFERENCE_DATA_SECONDS, tags: ["seasons"] },
 );
 
-export const getCachedStandings = seasonRead(
-  "page-standings-v3", getStandings, (season) => season, ["standings"],
+export const getCachedStandingsSnapshot = seasonRead(
+  "page-standings-v4", getStandingsSnapshot, (season) => season, ["standings", "teams"],
 );
 
+export async function getCachedStandings(season: number) {
+  return (await getCachedStandingsSnapshot(season)).standings;
+}
+
 export const listCachedTeamRecords = seasonRead(
-  "page-team-records-v1", listTeamRecords, (season) => season, ["teams"],
+  "page-team-records-v2", listTeamRecords, (season) => season, ["teams", "standings"],
 );
 
 export const listCachedTeamsBySeason = seasonRead(

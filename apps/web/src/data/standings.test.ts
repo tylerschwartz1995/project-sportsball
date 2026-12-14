@@ -6,11 +6,22 @@ vi.mock("@/data/database", () => ({
   query: queryMock,
 }));
 
-import { getStandings } from "@/data/standings";
+import { getStandings, getStandingsSnapshot } from "@/data/standings";
 
 describe("getStandings", () => {
   beforeEach(() => {
     queryMock.mockReset();
+  });
+
+  it("only offers a Teams view for a complete, matching season", async () => {
+    const row = { directory_size: 2, matches_directory: true, outcomes: null };
+    for (const rows of [[], [row], [row, { ...row, matches_directory: false }],
+      [row, { ...row, matches_directory: null }]]) {
+      queryMock.mockResolvedValueOnce(rows);
+      expect((await getStandingsSnapshot(20252026)).matchesDirectory).toBe(false);
+    }
+    queryMock.mockResolvedValueOnce([row, row]);
+    expect((await getStandingsSnapshot(20252026)).matchesDirectory).toBe(true);
   });
 
   it("limits form to ten results but counts longer runs and separates OT losses", async () => {

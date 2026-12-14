@@ -61,7 +61,8 @@ const byCount = count => `${format(count)} sample${count === 1 ? "" : "s"}`;
 const pageFields = new Set(["requests", "nodes", "bytes", "queries"]);
 const measurements = [
   ["browser-check", "Browser steps", "Elapsed time from a browser action to visible content, including automation overhead. Only completed runs are timed."],
-  ["NAV_CONTENT", "Page navigation", "Click to visible content, including rendering and two animation frames."],
+  ["NAV_CONTENT", "Page navigation", "Click to the resolved destination, including rendering and two animation frames."],
+  ["TAB_CONTENT", "Tab ready", "Local benchmark from click to a visible, enabled Search field or Teams link. Page navigation separately measures the resolved route."],
   ["PAGE_CONTENT", "Initial page load", "Start of document request to visible, interactive primary content."],
   ["SEARCH_CONTENT", "Search results", "Last input to visible results, including the typing delay."],
   ["responseMs", "Response received", "Submission to end of the matching response. Includes network, server time and data transfer."],

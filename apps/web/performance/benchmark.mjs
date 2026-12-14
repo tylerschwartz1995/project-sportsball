@@ -84,6 +84,8 @@ function checkBudgets() {
     if (delay < 100 || delay >= 290) failures.push(`Unexpected median search delay on ${device}`);
     for (const [name, desktop, mobile] of [
       ["NAV_CONTENT", 250, 475],
+      // Only the controlled fixture guarantees a matching standings snapshot.
+      ["TAB_CONTENT", 150, fixture ? 150 : 475],
       ["SEARCH_CONTENT", 450, 750],
       ["PAGE_CONTENT", 1000, 3000],
     ]) {
@@ -174,10 +176,18 @@ async function journey(browser, origin, device, round) {
     const start = records.length;
     const target = page.locator(selector).first();
     const previous = await count();
+    const tab = route === "teams/directory" ? ".team-groups a" :
+      route === "search" ? ".directory-search-form input[type=search]" : undefined;
+    if (tab) await watchTab(page, tab);
     if (mobile) await target.tap();
     else await target.click();
     await measure(route, "NAV_CONTENT", previous);
     await page.locator(expected).first().waitFor();
+    if (tab) {
+      const value = await page.evaluate(() => window.tabReady);
+      assert.ok(Number.isFinite(value) && value > 0, `Missing usable tab timing for ${route}`);
+      record({ event: "web-vital", route, device, name: "TAB_CONTENT", value });
+    }
     if (queriesSince(start) > (cold ? limit : 0)) failures.push(`Unexpected SQL loading ${route}`);
   }
 
@@ -219,4 +229,28 @@ async function journey(browser, origin, device, round) {
     await open("games/preview", "/games/2026020001", ".pregame", 0);
   }
   await page.close();
+}
+
+// Use the same browser-side clock on builds with or without an immediate view.
+// Keep NAV_CONTENT separate so an early field cannot hide a slow server response.
+async function watchTab(page, selector) {
+  await page.evaluate(selector => {
+    window.tabReady = new Promise(resolve => {
+      document.addEventListener("click", () => {
+        const start = performance.now();
+        function check() {
+          if (performance.now() - start > 10_000) return resolve(null);
+          const control = document.querySelector(selector);
+          const box = control?.getBoundingClientRect();
+          if (box?.width && box.height && box.top < innerHeight && box.bottom > 0 &&
+              !control.matches(":disabled, [aria-disabled=true]")) {
+            requestAnimationFrame(() => resolve(performance.now() - start));
+          } else {
+            requestAnimationFrame(check);
+          }
+        }
+        requestAnimationFrame(check);
+      }, { once: true, capture: true });
+    });
+  }, selector);
 }

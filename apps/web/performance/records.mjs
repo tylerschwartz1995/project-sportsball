@@ -30,7 +30,7 @@ export const routes = {
   unknown: "Other reads",
 };
 
-const names = new Set(["PAGE_CONTENT", "NAV_CONTENT", "SEARCH_CONTENT", "TTFB", "FCP", "LCP", "INP", "FID", "CLS"]);
+const names = new Set(["PAGE_CONTENT", "NAV_CONTENT", "TAB_CONTENT", "SEARCH_CONTENT", "TTFB", "FCP", "LCP", "INP", "FID", "CLS"]);
 const fields = {
   "web-vital": ["value", "debounceMs", "responseMs", "renderMs", "sessionMs"],
   "session-check": ["durationMs"],

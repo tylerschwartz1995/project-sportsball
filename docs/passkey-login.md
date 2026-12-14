@@ -11,13 +11,22 @@ endpoint is exposed.
 - Sign in once with an approved email code, then create a passkey.
 - Returning visitors remain signed in across browser restarts. Sessions expire
   after 30 inactive days and renew after a day of use. Every protected request
-  checks the database and current allowlist; revocation takes effect immediately.
+  checks the database and current allowlist. Revocation takes effect immediately.
 - When needed, select **Sign In with a Passkey** and confirm using the device.
 - **First Visit or Use Email** provides setup and recovery.
 - **Sign-In Settings** supports adding/removing passkeys and signing out other
   devices. Removing the last passkey does not disable email recovery.
 - Logout ends the current session. Browser data clearing/private browsing still
   requires signing in again.
+
+### Session query
+
+Better Auth's experimental `joins` option lets PostgreSQL return a session and
+its current user in one read. Cookie-based session caching remains disabled.
+The proxy still checks expiry, email verification and the current allowlist
+on each request. Renewal can require a separate write. To revert this query
+optimization, remove `experimental: { joins: true }` from `src/auth/passkeys.ts`.
+Existing sessions and the schema stay unchanged.
 
 ## Production activation — October 21, 2026
 
@@ -85,8 +94,9 @@ not contact hosted auth or send real emails. Its fake email service is used
 only by the test server. Never point this suite at production.
 
 Automated Chromium tests use a virtual authenticator and an isolated local auth
-store. Cover enrollment, passkey login, persistent cookies, session revocation,
-logout, recovery, unauthorized accounts, and blocked cross-origin requests.
+store. They cover enrollment, passkey login, persistent cookies, revocation,
+logout, recovery, per-account verification changes during navigation,
+unauthorized accounts and blocked cross-origin requests.
 
 Before activation, Tyler should test Safari/iPhone Face ID and desktop Touch ID
 (or the device PIN): enroll, sign out, use the passkey, close/reopen the browser,

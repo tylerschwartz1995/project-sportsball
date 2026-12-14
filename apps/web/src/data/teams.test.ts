@@ -20,11 +20,13 @@ describe("listTeamsBySeason", () => {
     queryMock.mockReset();
   });
 
-  it("browses season records without scanning appearances or faceoffs", async () => {
+  it("reads the season record and regular-season grouping without scanning individual games", async () => {
     queryMock.mockResolvedValue([]);
     await listTeamRecords(20252026, 3);
+    expect(queryMock).toHaveBeenCalledTimes(1);
     expect(queryMock.mock.calls[0][1]).toEqual([20252026, 3]);
-    expect(queryMock.mock.calls[0][0]).not.toMatch(/game_events|player_game_stats|goalie_game_stats/);
+    expect(queryMock.mock.calls[0][0]).toContain("official_standings_snapshots");
+    expect(queryMock.mock.calls[0][0]).not.toMatch(/game_events|team_game_stats|player_game_stats|goalie_game_stats/);
   });
 
   it("only reads the five skater leaders for overview and limits roster work by tab", async () => {

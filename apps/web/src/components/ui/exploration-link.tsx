@@ -1,20 +1,20 @@
 "use client";
 import { IntentLink as Link } from "@/components/ui/intent-link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { ComponentProps } from "react";
+import { useDisplayedLocation } from "@/components/shell/tab-intent";
 import { explorationHref, returnLabel, safeReturnPath } from "@/lib/exploration-context";
 export default function ExplorationLink({
   href,
   ...props
 }: ComponentProps<typeof Link>) {
-  const pathname = usePathname();
-  const search = useSearchParams();
+  const { pathname, search } = useDisplayedLocation();
   return (
     <Link
       {...props}
       href={
         typeof href === "string"
-          ? explorationHref(href, pathname, search.toString())
+          ? explorationHref(href, pathname, search)
           : href
       }
     />

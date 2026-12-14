@@ -49,7 +49,13 @@ The public-facing UI has no performance report or log reader.
 
 Games retrieves season choices and the selected calendar in one query. A day
 with games needs one more read for scores. An off-day needs none. The Teams
-directory uses season records and an existing standings snapshot. The detailed
+directory joins season records to the latest official division and conference
+in one query. Playoff teams keep their regular-season groupings. Opening Teams
+alone skips the form, streak and split calculations. The separate Standings
+query reads the season's completed results once up to the official snapshot
+date. It also checks that every regular-season team and W-L-OTL record matches
+the game-derived directory before the browser can reuse it. The standings API
+still returns only the official standings and verified splits. The detailed
 table counts eligible faceoffs once per game for both teams. Profiles and game
 logs share one query for scheduled and statistical seasons. The roster query
 loads only the selected tab. Player profiles combine
