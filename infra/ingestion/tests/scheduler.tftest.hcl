@@ -53,7 +53,7 @@ run "disabled_rehearsal" {
   command = apply
   variables { image_digest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
   assert {
-    condition     = length(aws_scheduler_schedule.pipeline) == 5 && alltrue([for s in aws_scheduler_schedule.pipeline : s.state == "DISABLED"])
+    condition     = length(aws_scheduler_schedule.pipeline) == 6 && alltrue([for s in aws_scheduler_schedule.pipeline : s.state == "DISABLED"])
     error_message = "Rehearsals must be manual."
   }
   assert {
@@ -84,12 +84,17 @@ run "approved_times" {
     condition = alltrue([for s in aws_scheduler_schedule.pipeline : s.state == "ENABLED" && s.schedule_expression_timezone == "America/Vancouver" && s.flexible_time_window[0].mode == "OFF"]) && {
       for name, s in aws_scheduler_schedule.pipeline : name => s.schedule_expression
       } == {
-      daytime   = "cron(0,30 10-15 * * ? *)"
+      weekend   = "cron(0,30 10-12 ? * SAT,SUN *)"
+      daytime   = "cron(0,30 13-15 * * ? *)"
       evening   = "cron(0,15,30,45 16-23 * * ? *)"
       late      = "cron(0,30 0-1 * * ? *)"
       overnight = "cron(15 2 * * ? *)"
       morning   = "cron(15 9 * * ? *)"
     }
     error_message = "The approved Pacific windows must remain exact and non-overlapping."
+  }
+  assert {
+    condition     = alltrue([for name in ["weekend", "daytime", "evening", "late"] : local.schedules[name].task == "completed"])
+    error_message = "All game checks must use the completed-games worker."
   }
 }

@@ -9,7 +9,8 @@ partial box score. Preseason is excluded.
 
 | Vancouver time | Job | Work |
 | --- | --- | --- |
-| 10 am through 3:30 pm | Every 30 minutes | Check for new finals |
+| 10 am through 12:30 pm on Saturday and Sunday | Every 30 minutes | Check for new finals |
+| 1 pm through 3:30 pm every day | Every 30 minutes | Check for new finals |
 | 4 pm through 11:45 pm | Every 15 minutes | Check for new finals |
 | Midnight through 1:30 am | Every 30 minutes | Check for late finals |
 | 2:15 am | Overnight | Full daily recovery, corrections and advanced data |
@@ -17,9 +18,11 @@ partial box score. Preseason is excluded.
 
 EventBridge Scheduler uses `America/Vancouver`. Times are local start targets.
 The scheduler [skips a nonexistent local time and runs a repeated time once](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html).
-The morning job also recovers overnight gaps. There are 48 lightweight checks
-and two full coordinator runs on a typical day. An empty schedule still costs a
-check. There is no always-running service. The target of 15–20 minutes from
+The morning job also recovers overnight gaps. There are 42 lightweight checks
+on weekdays and 48 on weekends, plus two full coordinator runs each day.
+The weekend rule adds six early checks before the daily 1 p.m. start.
+An empty schedule still costs a check. There is no always-running service.
+The target of 15–20 minutes from
 an evening final to visible statistics depends on the NHL publishing its data,
 container startup, available database capacity and the number of simultaneous
 finals. Daytime and late-night polling intervals are longer.
@@ -111,13 +114,13 @@ aws ecr describe-images --region us-west-2 --repository-name sportsball-ingestio
    invalidation when data changed. Distinguish pending advanced coverage from
    ingestion failures. Review elapsed time and cost before enabling.
 7. After merge and activation approval, set `rehearsed_digest` to the verified
-   release and `schedules_enabled=true`. Review the plan for five schedule
+   release and `schedules_enabled=true`. Review the plan for six schedule
    changes only. Disable GitHub's scheduled writer with
    `gh variable set DAILY_INGESTION_ENABLED --body false`, check for active jobs,
-   apply the plan and verify all five schedules. Keep `HOSTED_JOBS_ENABLED` and
+   apply the plan and verify all six schedules. Keep `HOSTED_JOBS_ENABLED` and
    backup settings unchanged. Confirm the next scheduled task's actual exit code,
    data health and logs. Remove temporary provisioning permissions.
-8. For rollback, disable the five schedules first, verify there are no running
+8. For rollback, disable all six schedules first, verify there are no running
    tasks, then restore `gh variable set DAILY_INGESTION_ENABLED --body true`.
    If activation fails partway through, reconcile actual schedule states before
    restoring the fallback. Preserve the audit history, ECR image, state and data.
@@ -132,11 +135,12 @@ require a new image digest and rehearsal. Merging a PR alone does not deploy it.
 
 ## Cost assumptions
 
-For 30 days, 1,440 checks at one billed minute plus 60 full tasks at 19 minutes
-comes to 24 lightweight task-hours and 19 full task-hours. At Oregon Linux x86
+For a 30-day month with 22 weekdays and eight weekend days, 1,308 checks at
+one billed minute plus 60 full tasks at 19 minutes come to 21.8 lightweight
+task-hours and 19 full task-hours. At Oregon Linux x86
 rates, 0.5 vCPU and 2 GiB for checks and 1 vCPU and 6 GiB for full jobs cost
-about US$1.98 combined, plus about US$0.22 for public IPv4 at those durations.
-At three minutes per check the same estimate including IPv4 is about US$3.83.
+about US$1.91 combined, plus about US$0.20 for public IPv4 at those durations.
+At three minutes per check the same estimate including IPv4 is about US$3.60.
 The US$3–5 AWS planning allowance includes room for small image and log costs.
 It excludes existing storage, unusual transfers, taxes, currency conversion and
 Neon activity. Frequent wakeups and write history can increase Neon charges.

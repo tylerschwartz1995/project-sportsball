@@ -1,6 +1,7 @@
 locals {
   schedules = var.image_digest == null ? {} : {
-    daytime   = { expression = "cron(0,30 10-15 * * ? *)", task = "completed" }
+    weekend   = { expression = "cron(0,30 10-12 ? * SAT,SUN *)", task = "completed" }
+    daytime   = { expression = "cron(0,30 13-15 * * ? *)", task = "completed" }
     evening   = { expression = "cron(0,15,30,45 16-23 * * ? *)", task = "completed" }
     late      = { expression = "cron(0,30 0-1 * * ? *)", task = "completed" }
     overnight = { expression = "cron(15 2 * * ? *)", task = "ingestion" }
