@@ -77,6 +77,10 @@ export function TeamLogo({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
+        ref={image => {
+          // A cached error can arrive before hydration attaches onError.
+          if (image?.complete && !image.naturalWidth && !imageFailed) setFailedSrc(src);
+        }}
         onError={() => setFailedSrc(src)}
         loading={size === "profile" || prominent ? "eager" : "lazy"}
         decoding="async"

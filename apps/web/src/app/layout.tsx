@@ -10,6 +10,7 @@ import "@/styles/index.css";
 import { privateAccessRequired } from "@/auth/access";
 import { passkeysEnabled } from "@/auth/passkeys";
 import { SignOut } from "@/auth/sign-out";
+import { navigationAssets } from "./navigation-assets";
 
 const themeBootstrap = `
 (function () {
@@ -58,7 +59,7 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <WebVitals />
-        <NavigationMetrics />
+        <NavigationMetrics assets={navigationAssets()} />
         <ScrollNavigation />
         <a className="workspace-skip-link" href="#main-content">
           Skip to Main Content

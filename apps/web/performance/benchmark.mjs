@@ -36,7 +36,7 @@ let browser;
 let server;
 try {
   symlinkSync(resolve("node_modules"), join(directory, "node_modules"), "dir");
-  for (const path of ["public", "next.config.ts", "package.json", ".next"]) {
+  for (const path of ["public", "next.config.ts", "navigation-assets.generated.json", "package.json", ".next"]) {
     cpSync(path, join(directory, path), {
       recursive: true,
       verbatimSymlinks: true,

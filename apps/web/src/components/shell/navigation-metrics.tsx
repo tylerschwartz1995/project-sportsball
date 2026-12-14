@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { reportVital } from "./report-vital";
+import { performancePath } from "@/lib/performance-route-context";
+import { preload } from "react-dom";
 
 type Navigation = {
   href: string;
@@ -11,7 +13,25 @@ type Navigation = {
   type: "soft" | "history" | "filter" | "search";
 };
 
+type Assets = Record<string, string[]>;
+let navigationAssets: Assets = {};
 let pending: Navigation | undefined;
+
+function preloadDestination(pathname: string) {
+  const path = performancePath(pathname);
+  if (!path || path === performancePath(location.pathname)) return;
+  const script = document.querySelector<HTMLScriptElement>('script[src*="/_next/static/chunks/"]');
+  const deployment = script && new URL(script.src).searchParams.get("dpl");
+  const suffix = deployment ? "?dpl=" + encodeURIComponent(deployment) : "";
+  for (const file of navigationAssets[path] ?? []) {
+    // The manifest contains only this build's content-hashed, static filenames.
+    preload("/_next/" + file + suffix, {
+      as: file.endsWith(".css") ? "style" : "script",
+      nonce: script?.nonce,
+    });
+  }
+}
+
 let lastReady: string | undefined;
 let setProgress: ((busy: boolean) => void) | undefined;
 let delay: ReturnType<typeof setTimeout>;
@@ -35,14 +55,16 @@ export function startNavigation(url: URL, type: Navigation["type"], started = pe
   finishNavigation();
   if (href === lastReady) return;
   pending = { href, started, type, submitted: performance.now() };
+  preloadDestination(url.pathname);
   delay = setTimeout(() => setProgress?.(true), 120);
   // A prevented click or a redirect may have no matching completion marker.
   expiry = setTimeout(finishNavigation, 15_000);
 }
 
-export function NavigationMetrics() {
+export function NavigationMetrics({ assets }: { assets: Assets }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    navigationAssets = assets;
     setProgress = setBusy;
     const click = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -60,7 +82,7 @@ export function NavigationMetrics() {
       document.removeEventListener("click", click, true);
       window.removeEventListener("popstate", pop);
     };
-  }, []);
+  }, [assets]);
   return (
     <div aria-live="polite" aria-atomic="true" className="navigation-progress">
       {busy && <span className="sr-only">Loading…</span>}
@@ -117,14 +139,15 @@ export function NavigationComplete() {
         const start = navigation?.started ?? 0;
         const duration = end - start;
         const label = navigation ? "sportsball-navigation-content" : "sportsball-document-content";
-        performance.measure(label, { start, end });
-        if (duration > 60_000 || document.visibilityState !== "visible") return;
-        reportVital({
+        const detail = {
           name: navigation?.type === "search" ? "SEARCH_CONTENT" : navigation ? "NAV_CONTENT" : "PAGE_CONTENT",
           value: duration, navigationType: navigation?.type ?? "navigate",
           ...responseTiming(navigation, end),
           debounceMs: navigation?.type === "search" ? navigation.submitted - start : undefined,
-        }, path, search);
+        };
+        performance.measure(label, { start, end, detail });
+        if (duration > 60_000 || document.visibilityState !== "visible") return;
+        reportVital(detail, path, search);
       });
     });
     return () => {

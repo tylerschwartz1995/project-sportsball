@@ -17,6 +17,7 @@
 
 # next.js
 /.next/
+/navigation-assets.generated.json
 /out/
 
 # production
