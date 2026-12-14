@@ -1,4 +1,6 @@
+import { compareNullable } from "@/lib/directory";
 import type { TeamGameLogEntry } from "@/contracts/game-log";
+export { formatDate } from "@/lib/game-log";
 
 export type TeamGamesPageProps = {
   params: Promise<{ id: string }>;
@@ -22,7 +24,7 @@ export function parseTeamGameSort(value: string | undefined): TeamGameSort {
 
 export function sortTeamGames(rows: TeamGameLogEntry[], sort: TeamGameSort, direction: "asc" | "desc"): TeamGameLogEntry[] {
   const value = (game: TeamGameLogEntry): string | number | null => ({
-    date: game.gameDate,
+    date: Number(game.gameDate.replaceAll("-", "")),
     type: game.gameType,
     venue: game.isHome ? "Home" : "Away",
     opponent: game.opponent.name,
@@ -36,24 +38,6 @@ export function sortTeamGames(rows: TeamGameLogEntry[], sort: TeamGameSort, dire
     xGoalsAgainst: game.fiveOnFiveXGoalsAgainst,
   })[sort];
   return [...rows].sort((left, right) => compareNullable(value(left), value(right), direction));
-}
-
-export function compareNullable(left: string | number | null, right: string | number | null, direction: "asc" | "desc"): number {
-  if (left === null) return right === null ? 0 : 1;
-  if (right === null) return -1;
-  const comparison = typeof left === "number" && typeof right === "number"
-    ? left - right
-    : String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" });
-  return direction === "asc" ? comparison : -comparison;
-}
-
-export function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value}T00:00:00Z`));
 }
 
 export function formatPercentage(value: number | null): string {

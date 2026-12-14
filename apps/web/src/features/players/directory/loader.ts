@@ -1,39 +1,22 @@
-import { withReadContext } from "@/data/read-context";
-import type {
-  GoalieSeasonSummary,
-  SkaterSeasonSummary
-} from "@/contracts/player";
-import { parseSeasonId } from "@/contracts/season";
-import {
-  gameTypeForPhase,
-  parseSeasonPhase
-} from "@/contracts/season-phase";
-import { listCachedSeasons } from "@/data/page-cache";
-import {
-  listPlayerLeaders,
-  listGoalieDirectoryPage,
-  listSkaterDirectoryPage
-} from "@/data/players";
-import {
-  firstQueryValue,
-  normalizeSearch,
-  parsePage,
-  parseSortDirection,
-} from "@/lib/directory";
-import {
-  parsePlayerPositionFilter
-} from "@/lib/player-position";
-import {
-  goalieSortOptions,
-  skaterSortOptions,
-} from "@/lib/player-sort-options";
 import "server-only";
-import { emptyDirectoryPage, PlayersPageProps } from './logic';
+import { parseSeasonId } from "@/contracts/season";
+import { gameTypeForPhase, parseSeasonPhase } from "@/contracts/season-phase";
+import { listCachedSeasons } from "@/data/page-cache";
+import { listDirectoryPlayers, listPlayerLeaders } from "@/data/players";
+import { withReadContext } from "@/data/read-context";
 import { seasonRead } from "@/data/shared-cache";
+import { packDirectory } from "@/lib/player-directory-data";
+import { firstQueryValue, normalizeSearch } from "@/lib/directory";
+import { parsePlayerPositionFilter } from "@/lib/player-position";
+import type { PlayersPageProps } from "./logic";
 
 const getLeaders = seasonRead("player-leaders-v2", listPlayerLeaders, season => season);
-const skaters = seasonRead("skater-page-v1", listSkaterDirectoryPage, options => options.seasonId);
-const goalies = seasonRead("goalie-page-v1", listGoalieDirectoryPage, options => options.seasonId);
+
+async function loadDirectory(options: Parameters<typeof listDirectoryPlayers>[0]) {
+  return packDirectory(await listDirectoryPlayers(options));
+}
+
+const getDirectory = seasonRead("player-table-v2", loadDirectory, options => options.seasonId);
 
 async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
   const params = await searchParams;
@@ -51,73 +34,20 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
   const query = normalizeSearch(firstQueryValue(params.q));
   const category =
     firstQueryValue(params.type) === "goalies" ? "goalies" : "skaters";
-  const sortOptions =
-    category === "goalies" ? goalieSortOptions : skaterSortOptions;
-  const requestedSort = firstQueryValue(params.sort);
-  const sort = sortOptions.some((option) => option.value === requestedSort)
-    ? requestedSort!
-    : category === "goalies"
-      ? "savePercentage"
-      : "points";
-  const direction = parseSortDirection(
-    firstQueryValue(params.dir),
-    sort === "name" ? "asc" : "desc",
-  );
-  const requestedPage = parsePage(firstQueryValue(params.page));
-  const position =
-    category === "skaters"
-      ? parsePlayerPositionFilter(firstQueryValue(params.position))
-      : "";
-  const filters = { country: "", region: "", city: "", minGames: 0 };
-  // Don't put free text or arbitrarily large page numbers in the shared cache.
-  const cacheable = !query && requestedPage <= 100;
-  let skaterPage = emptyDirectoryPage<SkaterSeasonSummary>();
-  let goaliePage = emptyDirectoryPage<GoalieSeasonSummary>();
-  if (!showLeaders && selectedSeason && category === "skaters") {
-    skaterPage = await (cacheable ? skaters : listSkaterDirectoryPage)({
-      seasonId: selectedSeason.id,
-      gameType: gameTypeForPhase(phase),
-      query,
-      position,
-      sort,
-      direction,
-      requestedPage,
-      ...filters, minGoals: 0, minAssists: 0, minPoints: 0,
-    });
-  } else if (!showLeaders && selectedSeason) {
-    goaliePage = await (cacheable ? goalies : listGoalieDirectoryPage)({
-      seasonId: selectedSeason.id,
-      gameType: gameTypeForPhase(phase),
-      query,
-      sort,
-      direction,
-      requestedPage,
-      ...filters, minWins: 0, minSavePercentage: 0,
-    });
-  }
-  const contextParams = showLeaders ? { view: "leaders", phase } : {
-    view: "basic",
-    phase,
-    type: category,
-    q: query,
-    position,
-    sort,
-    dir: direction,
-  };
-  return {
-    leaders,
-    selectedSeason,
-    phase,
-    seasons,
-    contextParams,
-    category,
-    query,
-    position,
-    sort,
-    direction,
-    skaterPage,
-    goaliePage,
-  } as const;
+  const position = category === "skaters"
+    ? parsePlayerPositionFilter(firstQueryValue(params.position))
+    : "";
+
+  // Only cache fixed filters. Free text bypasses the cache, and neither page
+  // number nor sort order changes the matching players.
+  const players = selectedSeason && !showLeaders
+    ? await (query ? loadDirectory : getDirectory)({
+        seasonId: selectedSeason.id, gameType: gameTypeForPhase(phase),
+        category, query, position,
+      })
+    : [];
+
+  return { leaders, selectedSeason, phase, seasons, category, query, position, players } as const;
 }
 
 export function loadPlayersPage(...args: Parameters<typeof loadPlayersPageData>) {

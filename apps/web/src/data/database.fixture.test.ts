@@ -1,4 +1,4 @@
-import { getPlayerDetail, getPlayerProfile, listGoalieDirectoryPage, listPlayerLeaders, listSkaterDirectoryPage } from "@/data/players";
+import { getPlayerDetail, getPlayerProfile, listDirectoryPlayers, listGoalieDirectoryPage, listPlayerLeaders, listSkaterDirectoryPage } from "@/data/players";
 import { getMoneyPuckGameAnalytics } from "@/data/advanced-game";
 import { closeDatabasePool } from "@/data/database";
 import { getServiceHealth } from "@/data/health";
@@ -36,6 +36,21 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
     expect(health.database).toBe("ok");
     expect(Array.isArray(health.datasets)).toBe(true);
     expect(JSON.stringify(health)).not.toContain("error_message");
+  });
+
+  it("loads only the matching directory type, name, position and phase", async () => {
+    const filters = {
+      seasonId: 20252026, gameType: 2, category: "skaters", query: "cEnTeR", position: "F",
+    } as const;
+    const rows = await listDirectoryPlayers(filters);
+    expect(rows).toMatchObject([{
+      kind: "skater", nhlPlayerId: 8470001, points: 3, teams: [{ abbreviation: "UTA" }],
+    }]);
+    expect(rows[0]).not.toHaveProperty("birthCountry");
+    expect(await listDirectoryPlayers({ ...filters, gameType: 3 })).toMatchObject([{ points: 1 }]);
+    expect(await listDirectoryPlayers({ ...filters, category: "goalies", query: "" })).toEqual([]);
+    expect(await listDirectoryPlayers({ ...filters, position: "D" })).toEqual([]);
+    expect(await listDirectoryPlayers({ ...filters, query: "%_" })).toEqual([]);
   });
 
   it("clamps stale page numbers in one read, including an empty one-row page", async () => {

@@ -7,10 +7,10 @@ import {
 } from "@/contracts/season-phase";
 import { getPlayerGameLog, listPlayerGameSeasonIds } from "@/data/performance-cache";
 import { listCachedSeasons } from "@/data/page-cache";
-import { paginate, parsePage, parsePageSize, parseSortDirection } from "@/lib/directory";
 import { notFound } from "next/navigation";
 import "server-only";
-import { firstValue, parseGoalieSort, parseSkaterSort, PlayerGamesPageProps, sortGoalieGames, sortSkaterGames } from './logic';
+import { firstValue, type PlayerGamesPageProps } from "./logic";
+
 async function loadPlayerGamesPageData({
   params,
   searchParams,
@@ -50,27 +50,15 @@ async function loadPlayerGamesPageData({
   const goalieGames = log.goalieGames.filter(
     (game) => game.gameType === gameType,
   );
-  const pageSize = parsePageSize(firstValue(pageParams.perPage));
-  const direction = parseSortDirection(firstValue(pageParams.direction), "desc");
-  const requestedPage = parsePage(firstValue(pageParams.page));
-  const skaterSort = parseSkaterSort(firstValue(pageParams.sort));
-  const goalieSort = parseGoalieSort(firstValue(pageParams.sort));
-  const skaterPage = paginate(sortSkaterGames(skaterGames, skaterSort, direction), requestedPage, pageSize);
-  const goaliePage = paginate(sortGoalieGames(goalieGames, goalieSort, direction), requestedPage, pageSize);
+  const { name, position } = log.profile;
   return {
-    log,
+    profile: { nhlPlayerId, name, position },
     selectedSeason,
     phase,
     availableSeasons,
-    pageSize,
     isGoalie,
     goalieGames,
     skaterGames,
-    skaterPage,
-    skaterSort,
-    direction,
-    goaliePage,
-    goalieSort,
   } as const;
 }
 

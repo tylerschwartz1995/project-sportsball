@@ -8,10 +8,10 @@ import {
 
 import { getCachedTeamGameLog, listCachedTeamSeasons } from "@/data/page-cache";
 
-import { paginate, parsePage, parsePageSize, parseSortDirection } from "@/lib/directory";
 import { notFound } from "next/navigation";
 import "server-only";
-import { TeamGamesPageProps, firstValue, parseTeamGameSort, sortTeamGames } from './logic';
+import { firstValue, type TeamGamesPageProps } from "./logic";
+
 async function loadTeamGamesPageData({
   params,
   searchParams,
@@ -38,32 +38,12 @@ async function loadTeamGamesPageData({
   const games = log.games.filter(
     (game) => game.gameType === gameTypeForPhase(phase),
   );
-  const recentGames = games.slice(0, 10);
-  const sort = parseTeamGameSort(firstValue(pageParams.sort));
-  const direction = parseSortDirection(firstValue(pageParams.direction), "desc");
-  const pageSize = parsePageSize(firstValue(pageParams.perPage));
-  const gamePage = paginate(
-    sortTeamGames(games, sort, direction),
-    parsePage(firstValue(pageParams.page)),
-    pageSize,
-  );
-  const navigationParams = {
-    season: selectedSeason.id,
-    phase,
-    sort,
-    direction,
-  };
   return {
-    log,
+    team: log.team,
     selectedSeason,
     phase,
     availableSeasons,
-    pageSize,
-    recentGames,
-    gamePage,
-    sort,
-    direction,
-    navigationParams,
+    games,
   } as const;
 }
 

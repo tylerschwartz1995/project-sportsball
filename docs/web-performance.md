@@ -19,9 +19,12 @@ public asset, read API or separate hosting service.
 
 Select a source, run or UTC day, comparison and device. For Teams and Search
 choose **Tab ready** in a local benchmark, then check **Page navigation** for
-the full response and render. Change **Measurement**
-to inspect search, page loads, background requests, HTML size, connection waits,
-session checks or other recorded timings. Sort the tables by a column heading.
+the full response and render. For table responsiveness, choose **Column sorting**
+in the local archive or signed-in fixture. Opening the report with `#sorting`
+selects the archive and the previous run with sorting data when available.
+Change **Measurement** to inspect search, page loads, background requests,
+HTML size, connection waits, session checks or other recorded timings. Sort
+the tables by a column heading.
 The trend shows up to twelve runs. Each comparison uses the same source,
 device and measurement. Missing observations appear as a dash.
 
@@ -185,6 +188,12 @@ team link or search field in the viewport, allowing a frame for paint. Compare
 that timing with `NAV_CONTENT`, which still waits for the resolved route.
 This extra browser check runs only in the benchmark.
 
+`SORT_CONTENT` times a column click or tap through the same two-frame
+completion marker as navigation. The benchmark reports this action separately
+so faster local sorts cannot lower the apparent time to navigate to a new page.
+This measurement stays in the private report. The normal production telemetry
+and its sampling policy are unchanged.
+
 The primary Search link can show the working form immediately. Early typing
 stays in the same field while the route loads. Teams can show the most recent
 matching directory for up to 30 seconds after viewing it in the same tab.
@@ -218,6 +227,7 @@ With three samples, p95 is the slowest sample.
 | --- | ---: | ---: |
 | In-app navigation | 250 ms | 475 ms |
 | Tab ready on the matching fixture | 150 ms | 150 ms |
+| Sort a column | 150 ms | 250 ms |
 | Search including typing delay | 450 ms | 750 ms |
 | Initial document | 1,000 ms | 3,000 ms |
 
@@ -239,6 +249,11 @@ The suite also checks the following.
 - Browser tests release a delayed Teams response between press and release.
   They check that choosing a team stays in the app, cancelling stays on Teams
   and both paths record the completed navigation.
+- The fixture checks skater stats, a player game log and a team game log.
+  The populated archive adds goalie stats and a goalie game log. A column
+  change must update the URL and active heading without a route request or
+  SQL read. The archive also checks order across the first two pages and
+  verifies that paging reuses the same data.
 - A populated archive also verifies that the second page of 50 team lines
   needs no route or SQL request. Smoke tests cover local standings changes,
   history navigation, private access and the dashboard's offline behavior.

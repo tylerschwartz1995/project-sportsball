@@ -23,6 +23,8 @@ test("the local performance report works offline with separate sources and no ap
     { ...reading, name: "TAB_CONTENT", value: 20 },
     { ...reading, name: "TAB_CONTENT", run: prior, recordedAt: prior, value: 80 },
     { ...reading, value: 30, route: "players/directory" },
+    { ...reading, name: "SORT_CONTENT", route: "players/skaters", value: 25 },
+    { ...reading, name: "SORT_CONTENT", route: "players/skaters", run: prior, recordedAt: prior, value: 100 },
     { ...reading, device: "mobile", value: 150 },
     { source: "fixture", run: recordedAt, recordedAt, device: "desktop",
       event: "page-budget", route: "teams/directory", nodes: 750, bytes: 12500, requests: 0 },
@@ -46,6 +48,9 @@ test("the local performance report works offline with separate sources and no ap
   await page.getByLabel("Measurement").selectOption("TAB_CONTENT");
   await expect(page.locator("#latencies tbody tr")).toHaveCount(1);
   await expect(page.locator("#latencies tbody tr")).toContainText("-75%");
+  await page.getByLabel("Measurement").selectOption("SORT_CONTENT");
+  await expect(page.locator("#latencies tbody tr")).toContainText("Skater stats");
+  await expect(page.locator("#latencies tbody tr")).toContainText("-75%");
   await page.getByLabel("Measurement").selectOption("requests");
   await expect(page.locator("#latencies tbody tr").first()).toContainText("-100%");
   await page.getByLabel("Measurement").selectOption("nodes");
@@ -56,6 +61,10 @@ test("the local performance report works offline with separate sources and no ap
   await expect(page.locator("#notice")).toContainText("only includes slow database calls");
   await expect(page.locator("#summary")).toContainText("510 ms");
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto(pathToFileURL(join(home, ".sportsball", "performance", "index.html")).href + "#sorting");
+  await page.reload();
+  await expect(page.getByLabel("Measurement")).toHaveValue("SORT_CONTENT");
+  await expect(page.locator("#latencies tbody tr")).toContainText("Skater stats");
   expect(failures).toEqual([]);
 });
 

@@ -20,7 +20,6 @@ type SortDirection = "asc" | "desc";
 type SortableHeaderProps = {
   label: ReactNode;
   sortKey: string;
-  local?: boolean;
   align?: "left" | "center" | "right";
   defaultDirection?: SortDirection;
   description?: string;
@@ -32,7 +31,6 @@ type SortableHeaderProps = {
 export function SortableHeader({
   label,
   sortKey,
-  local,
   align = "center",
   defaultDirection = "desc",
   description,
@@ -40,7 +38,7 @@ export function SortableHeader({
   sticky = false,
   metricGroup,
 }: SortableHeaderProps) {
-  const { key, direction, sort, sortHref } = useSortableTable();
+  const { key, direction, local, sort, sortHref } = useSortableTable();
   const isActive = key === sortKey;
   const effectiveDescription =
     description ??

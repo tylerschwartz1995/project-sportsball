@@ -1,7 +1,9 @@
+import { compareNullable } from "@/lib/directory";
 import type {
   GoalieGameLogEntry,
   SkaterGameLogEntry,
 } from "@/contracts/game-log";
+export { formatDate } from "@/lib/game-log";
 
 export type PlayerGamesPageProps = {
   params: Promise<{ id: string }>;
@@ -32,7 +34,16 @@ export function parseGoalieSort(value: string | undefined): GoalieSort {
 }
 
 export function gameIdentityValue(game: SkaterGameLogEntry | GoalieGameLogEntry, sort: string): string | number | null | undefined {
-  return ({ date: game.gameDate, type: game.gameType, team: game.team.name, venue: game.isHome ? "Home" : "Away", opponent: game.opponent.name, score: game.teamScore === null || game.opponentScore === null ? null : game.teamScore - game.opponentScore, timeOnIce: game.timeOnIceSeconds })[sort];
+  return ({
+    date: Number(game.gameDate.replaceAll("-", "")),
+    type: game.gameType,
+    team: game.team.name,
+    venue: game.isHome ? "Home" : "Away",
+    opponent: game.opponent.name,
+    score: game.teamScore === null || game.opponentScore === null
+      ? null : game.teamScore - game.opponentScore,
+    timeOnIce: game.timeOnIceSeconds,
+  })[sort];
 }
 
 export function sortSkaterGames(rows: SkaterGameLogEntry[], sort: SkaterSort, direction: "asc" | "desc"): SkaterGameLogEntry[] {
@@ -51,22 +62,6 @@ export function skaterMetricValues(game: SkaterGameLogEntry): Record<string, str
 
 export function goalieMetricValues(game: GoalieGameLogEntry): Record<string, string | number | null> {
   return { starter: game.starter ? 1 : 0, decision: game.decision, goalsAgainst: game.goalsAgainst, shotsAgainst: game.shotsAgainst, saves: game.saves, savePercentage: game.savePercentage, expectedGoalsAgainst: game.expectedGoalsAgainst, goalsSavedAboveExpected: game.goalsSavedAboveExpected };
-}
-
-export function compareNullable(left: string | number | null, right: string | number | null, direction: "asc" | "desc"): number {
-  if (left === null) return right === null ? 0 : 1;
-  if (right === null) return -1;
-  const comparison = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" });
-  return direction === "asc" ? comparison : -comparison;
-}
-
-export function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value}T00:00:00Z`));
 }
 
 export function formatTimeOnIce(seconds: number | null): string {

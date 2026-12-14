@@ -31,7 +31,9 @@ export function SkaterGameTable({
       detail={`${gamePage.firstItem}–${gamePage.lastItem} of ${gamePage.totalItems} games`}
       note="Game score, individual xG, and on-ice xG% are MoneyPuck all-situations metrics. Advanced player data covers regular-season games from 2008–09 onward."
     >
-      <SortableTable secondaryColumns={[2, 10, 12, 13, 15, 16, 17]} initialExpanded={["type", "plusMinus", "hits", "blockedShots", "gameScore", "individualXGoals", "onIceXGoalsPercentage"].includes(sort)} defaultSortKey={sort} defaultDirection={direction} urlBacked scrollTarget="game-log-results">
+      <SortableTable secondaryColumns={[2, 10, 12, 13, 15, 16, 17]} initialExpanded={["type", "plusMinus", "hits", "blockedShots", "gameScore", "individualXGoals", "onIceXGoalsPercentage"].includes(sort)}
+        defaultSortKey={sort} defaultDirection={direction} urlBacked="local" scrollTarget="game-log-results"
+      >
         <TableScroll className="workspace-table-scroll-viewport">
           <table className="mobile-player-log workspace-table workspace-table-dense workspace-sticky-table-header w-full min-w-[1380px] text-sm">
             <thead>
@@ -78,7 +80,7 @@ export function SkaterGameTable({
           </table>
         </TableScroll>
       </SortableTable>
-      <ResultNavigation path={`/players/${playerId}/games`} params={{ season: seasonId, phase, sort, direction }} currentPage={gamePage.currentPage} totalPages={gamePage.totalPages} firstItem={gamePage.firstItem} lastItem={gamePage.lastItem} totalItems={gamePage.totalItems} pageSize={pageSize} scrollTarget="game-log-results" />
+      <ResultNavigation local path={`/players/${playerId}/games`} params={{ season: seasonId, phase, sort, direction }} currentPage={gamePage.currentPage} totalPages={gamePage.totalPages} firstItem={gamePage.firstItem} lastItem={gamePage.lastItem} totalItems={gamePage.totalItems} pageSize={pageSize} scrollTarget="game-log-results" />
     </GameTableSection>
   );
 }
@@ -106,7 +108,9 @@ export function GoalieGameTable({
       detail={`${gamePage.firstItem}–${gamePage.lastItem} of ${gamePage.totalItems} games`}
       note="Expected goals against and GSAx are MoneyPuck all-situations metrics. Advanced player data covers regular-season games from 2008–09 onward."
     >
-      <SortableTable secondaryColumns={[2, 7, 11, 14, 15]} initialExpanded={["type", "starter", "saves", "expectedGoalsAgainst", "goalsSavedAboveExpected"].includes(sort)} defaultSortKey={sort} defaultDirection={direction} urlBacked scrollTarget="game-log-results">
+      <SortableTable secondaryColumns={[2, 7, 11, 14, 15]} initialExpanded={["type", "starter", "saves", "expectedGoalsAgainst", "goalsSavedAboveExpected"].includes(sort)}
+        defaultSortKey={sort} defaultDirection={direction} urlBacked="local" scrollTarget="game-log-results"
+      >
         <TableScroll className="workspace-table-scroll-viewport">
           <table className="mobile-player-log workspace-table workspace-table-dense workspace-sticky-table-header w-full min-w-[1220px] text-sm">
             <thead>
@@ -153,7 +157,7 @@ export function GoalieGameTable({
           </table>
         </TableScroll>
       </SortableTable>
-      <ResultNavigation path={`/players/${playerId}/games`} params={{ season: seasonId, phase, sort, direction }} currentPage={gamePage.currentPage} totalPages={gamePage.totalPages} firstItem={gamePage.firstItem} lastItem={gamePage.lastItem} totalItems={gamePage.totalItems} pageSize={pageSize} scrollTarget="game-log-results" />
+      <ResultNavigation local path={`/players/${playerId}/games`} params={{ season: seasonId, phase, sort, direction }} currentPage={gamePage.currentPage} totalPages={gamePage.totalPages} firstItem={gamePage.firstItem} lastItem={gamePage.lastItem} totalItems={gamePage.totalItems} pageSize={pageSize} scrollTarget="game-log-results" />
     </GameTableSection>
   );
 }
