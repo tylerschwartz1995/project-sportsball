@@ -6,8 +6,8 @@ import { LeaderboardState } from "../table-state";
 import { SortableTable } from "@/components/ui/sortable-table";
 import { DataTableShell } from "@/components/ui/ui-primitives";
 import type {
-  AdvancedGoalieLeaderboardRow,
-  AdvancedSkaterLeaderboardRow,
+  GoalieTableRow,
+  SkaterTableRow,
   AdvancedTeamLeaderboardRow,
 } from "@/contracts/advanced-leaderboard";
 import { LeaderboardRows, LeaderboardType } from '../logic';
@@ -44,14 +44,14 @@ export function LeaderboardTable({
   if (type === "goalies") {
     return (
       <GoalieLeaderboard
-        rows={rows as AdvancedGoalieLeaderboardRow[]}
+        rows={rows as GoalieTableRow[]}
         seasonId={seasonId}
       />
     );
   }
   return (
     <SkaterLeaderboard
-      rows={rows as AdvancedSkaterLeaderboardRow[]}
+      rows={rows as SkaterTableRow[]}
       seasonId={seasonId}
     />
   );

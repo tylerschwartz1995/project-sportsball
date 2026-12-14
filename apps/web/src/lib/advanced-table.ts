@@ -1,5 +1,5 @@
-import type { AdvancedGoalieLeaderboardRow, AdvancedSkaterLeaderboardRow, AdvancedTeamLeaderboardRow } from "@/contracts/advanced-leaderboard";
-type Row = AdvancedGoalieLeaderboardRow | AdvancedSkaterLeaderboardRow | AdvancedTeamLeaderboardRow;
+import type { GoalieTableRow, SkaterTableRow, AdvancedTeamLeaderboardRow } from "@/contracts/advanced-leaderboard";
+type Row = GoalieTableRow | SkaterTableRow | AdvancedTeamLeaderboardRow;
 const keys: Record<string, string> = {
   goalieXGoalsAgainstPer60: "expectedGoalsAgainstPer60",
   highDangerGoalsSaved: "highDangerGoalsSavedAboveExpected",
@@ -17,7 +17,7 @@ const keys: Record<string, string> = {
   goalsSaved: "goalsSavedAboveExpected", xGoalsAgainst: "expectedGoalsAgainst", goalsAgainst: "goalsAgainst",
   expectedShots: "expectedShotsOnGoalAgainst", shots: "shotsOnGoalAgainst",
 };
-export function goalieGoalsSavedPer60(row: AdvancedGoalieLeaderboardRow): number | null {
+export function goalieGoalsSavedPer60(row: GoalieTableRow): number | null {
   return row.goalsSavedAboveExpected === null || row.iceTimeSeconds <= 0
     ? null
     : row.goalsSavedAboveExpected * 3600 / row.iceTimeSeconds;

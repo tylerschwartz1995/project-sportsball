@@ -1,8 +1,8 @@
 import { goalieGoalsSavedPer60 } from "@/lib/advanced-table";
 import { SortableHeader } from "@/components/ui/sortable-header";
 import type {
-  AdvancedGoalieLeaderboardRow,
-  AdvancedSkaterLeaderboardRow
+  GoalieTableRow,
+  SkaterTableRow
 } from "@/contracts/advanced-leaderboard";
 import { formatPlayerPosition } from "@/lib/player-position";
 import { formatDecimal, formatMinutes, formatPercentage, formatSignedDecimal } from '../logic';
@@ -12,7 +12,7 @@ export function SkaterLeaderboard({
   rows,
   seasonId,
 }: {
-  rows: AdvancedSkaterLeaderboardRow[];
+  rows: SkaterTableRow[];
   seasonId: number;
 }) {
   return (
@@ -74,7 +74,7 @@ export function GoalieLeaderboard({
   rows,
   seasonId,
 }: {
-  rows: AdvancedGoalieLeaderboardRow[];
+  rows: GoalieTableRow[];
   seasonId: number;
 }) {
   return (

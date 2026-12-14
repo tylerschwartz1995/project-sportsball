@@ -202,11 +202,28 @@ export async function listAdvancedTeamLeaders(
   }));
 }
 
+function positionsFor(position?: string) {
+  if (!position) return null;
+  if (position === "F") return ["C", "L", "R", "LW", "RW", "F"];
+  if (position === "L" || position === "R") return [position, position + "W"];
+  return [position];
+}
+
+/** SQL already ranked the entire situation. Apply eligibility before the
+ * published sample cap so players outside the unfiltered top 200 can qualify. */
+export function eligibleLeaders<Row extends { player: AdvancedPlayerIdentity; iceTimeSeconds: number }>(
+  ranked: Row[], minimum: number, position?: string,
+): Row[] {
+  const positions = positionsFor(position);
+  return ranked.filter(row => row.iceTimeSeconds >= minimum &&
+    (!positions || positions.includes(row.player.position ?? ""))).slice(0, 200);
+}
+
 export async function listAdvancedSkaterLeaders(
   seasonId: number,
   situation: string,
   minimumIceTimeSeconds: number,
-  limit = 200,
+  limit: number | "season" = 200,
   filters: { query?: string; position?: string } = {},
 ): Promise<AdvancedSkaterLeaderboardRow[]> {
   const rows = await query<SkaterRow>(
@@ -237,14 +254,11 @@ export async function listAdvancedSkaterLeaders(
         AND stats.situation = $2
         AND stats.ice_time_seconds >= $3
         AND ($5 = '' OR strpos(lower(player.display_name), lower($5)) > 0)
-        AND ($6 = '' OR ($6 = 'F' AND COALESCE(stats.position, player.position) IN ('C', 'L', 'R', 'LW', 'RW', 'F'))
-          OR COALESCE(stats.position, player.position) = $6
-          OR ($6 = 'L' AND COALESCE(stats.position, player.position) = 'LW')
-          OR ($6 = 'R' AND COALESCE(stats.position, player.position) = 'RW'))
+        AND ($6::text[] IS NULL OR COALESCE(stats.position, player.position) = ANY($6::text[]))
       ORDER BY stats.individual_points * 3600.0 / NULLIF(stats.ice_time_seconds, 0) DESC NULLS LAST, player_name, team_name
       LIMIT $4
     `,
-    [seasonId, situation, minimumIceTimeSeconds, Math.min(200, Math.max(1, limit)), filters.query ?? "", filters.position ?? ""],
+    [seasonId, situation, minimumIceTimeSeconds, limit === "season" ? null : Math.min(200, Math.max(1, limit)), filters.query ?? "", positionsFor(filters.position)],
   );
 
   return rows.map((row) => ({
@@ -274,7 +288,7 @@ export async function listAdvancedGoalieLeaders(
   seasonId: number,
   situation: string,
   minimumIceTimeSeconds: number,
-  limit = 200,
+  limit: number | "season" = 200,
   filters: { query?: string; position?: string } = {},
 ): Promise<AdvancedGoalieLeaderboardRow[]> {
   const rows = await query<GoalieRow>(
@@ -313,7 +327,7 @@ export async function listAdvancedGoalieLeaders(
                player_name, team_name
       LIMIT $4
     `,
-    [seasonId, situation, minimumIceTimeSeconds, Math.min(200, Math.max(1, limit)), filters.query ?? ""],
+    [seasonId, situation, minimumIceTimeSeconds, limit === "season" ? null : Math.min(200, Math.max(1, limit)), filters.query ?? ""],
   );
 
   return rows.map((row) => ({

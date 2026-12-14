@@ -4,6 +4,7 @@ import { getTeamSeasonDetail, listTeamRecords, listTeamsBySeason } from "./teams
 import { getGamePlayByPlay } from "./play-by-play";
 import { buildGameFlow } from "@/lib/game-flow";
 import { getGameBoxScore, getGameHeader, getGameSummary, getGameTeamTotals, getTeamSchedule } from "./games";
+import { eligibleLeaders, listAdvancedGoalieLeaders, listAdvancedSkaterLeaders } from "./advanced-leaderboard";
 import { getMoneyPuckGameAnalytics } from "./advanced-game";
 
 describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performance query semantics", () => {
@@ -69,6 +70,20 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performa
         faceoffsWon: faceoffs.filter(e => e.ownerTeam!.nhlTeamId === team.nhlTeamId).length,
       })));
     }
+  });
+
+  it("matches filtered SQL when reusing the complete player ranking", async () => {
+    const skaters = await listAdvancedSkaterLeaders(20252026, "5on5", 0, "season");
+    expect(skaters.length).toBeGreaterThan(200);
+    for (const position of ["", "F", "D", "L", "R"]) {
+      expect(eligibleLeaders(skaters, 18_000, position)).toEqual(
+        await listAdvancedSkaterLeaders(20252026, "5on5", 18_000, 200, { position }),
+      );
+    }
+    const goalies = await listAdvancedGoalieLeaders(20252026, "all", 0, "season");
+    expect(eligibleLeaders(goalies, 30_000)).toEqual(
+      await listAdvancedGoalieLeaders(20252026, "all", 30_000),
+    );
   });
 
   it("loads only the selected game analytics while retaining tab availability", async () => {

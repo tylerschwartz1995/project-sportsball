@@ -63,3 +63,14 @@ export type AdvancedGoalieLeaderboardRow = {
   expectedShotsOnGoalAgainst: number | null;
   shotsOnGoalAgainst: number | null;
 };
+
+// Only these fields cross the server/client boundary for the player tables.
+export type SkaterTableRow = Pick<AdvancedSkaterLeaderboardRow,
+  "player" | "team" | "gamesPlayed" | "iceTimeSeconds" | "pointsPer60" |
+  "individualExpectedGoalsPer60" | "onIceExpectedGoalsPercentage" | "onIceCorsiPercentage" |
+  "onIceHighDangerExpectedGoalsPercentage" | "hitsPer60"
+>;
+export type GoalieTableRow = Pick<AdvancedGoalieLeaderboardRow,
+  "player" | "team" | "gamesPlayed" | "iceTimeSeconds" | "goalsSavedAboveExpected" |
+  "expectedGoalsAgainstPer60" | "reboundsPer60"
+>;
