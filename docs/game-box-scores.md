@@ -16,8 +16,11 @@ for exact columns and formulas. Tabs and selectors retain shareable URL state.
 - Box Score selects one team and either skaters or goalies, with traditional
   totals and available player-game advanced statistics in one sortable table.
 - Game Flow offers five-minute xG pressure and cumulative chances. Pressure
-  resets at period boundaries; the displayed trend smooths the trailing 30
+  resets at period boundaries. The displayed trend smooths the trailing 30
   seconds, while interactive values retain the exact five-minute totals.
+  The SVG arrives with the panel. Tap or hover over a goal marker to read
+  the play, or use the time slider's arrow keys to inspect each sample.
+  Escape closes the tooltip.
 - Team Stats compares all-situations metrics. Mixed-unit rows are not sortable.
 - Shot Map shows shots on goal sized by xG. Numbered goals and matching scorer
   buttons open a dismissible details dialog.

@@ -10,6 +10,7 @@ const sources = {
 };
 const recent = refresh?.indices.map(index => rows[index]) ?? [];
 const sorting = location.hash === "#sorting";
+const games = location.hash === "#games";
 const devices = { desktop: "Desktop", mobile: "Mobile" };
 const source = byId("source"), run = byId("run"), previous = byId("previous");
 const device = byId("device"), metric = byId("metric");
@@ -65,6 +66,7 @@ const measurements = [
   ["NAV_CONTENT", "Page navigation", "Click to the resolved destination, including rendering and two animation frames."],
   ["TAB_CONTENT", "Tab ready", "Local benchmark from click to a visible, enabled Search field or Teams link. Page navigation separately measures the resolved route."],
   ["SORT_CONTENT", "Column sorting", "Local benchmark from a column click or tap until the reordered table has rendered and two frames have passed."],
+  ["GAME_CONTENT", "Games interactions", "Time to visible content. The first scoreboard and full game details are separate. A return measures the recent page when available. Page navigation includes revalidation."],
   ["PAGE_CONTENT", "Initial page load", "Start of document request to visible, interactive primary content."],
   ["SEARCH_CONTENT", "Search results", "Last input to visible results, including the typing delay."],
   ["responseMs", "Response received", "Submission to end of the matching response. Includes network, server time and data transfer."],
@@ -86,6 +88,18 @@ const measurements = [
   ["FID", "First input", "Delay before handling the first input."],
 ];
 function measured(items, key) {
+  if (key === "GAME_CONTENT") {
+    return items.flatMap(row => {
+      if (row.name === key) return [row];
+      if (row.source !== "production" || !row.gameStep ||
+          !["PAGE_CONTENT", "NAV_CONTENT"].includes(row.name)) return [];
+      const step = { ...row, route: "games/" + row.gameStep };
+      if (row.previewMs == null) return [step];
+      if (row.gameStep === "open") return [step, { ...row, route: "games/scoreboard", value: row.previewMs }];
+      if (row.gameStep === "return" || row.gameStep === "reopen") step.value = row.previewMs;
+      return [step];
+    });
+  }
   if (pageFields.has(key)) return items.filter(r => r.event === "page-budget" && Number.isFinite(r[key]));
   if (key.endsWith("Ms")) return items.filter(r => Number.isFinite(r[key]));
   return items.filter(r => r.name === key || r.event === key);
@@ -191,15 +205,15 @@ function table(title, data, columns, initial) {
   return container;
 }
 
-function panel(title, note, items, summarize, columns, sort) {
+function panel(title, note, items, summarize, columns, sort, labels = routes) {
   if (!items.length) return;
   const section = node("section");
   const heading = node("div", null, "panel-heading");
   const copy = node("div");
   copy.append(node("h2", title), node("p", note));
   heading.append(copy);
-  const data = Array.from(groups(items), ([route, group]) => ({ label: routes[route], ...summarize(group) }));
-  section.append(heading, table(title, data, [["Destination", "label"], ...columns], sort));
+  const data = Array.from(groups(items), ([route, group]) => ({ label: labels[route], ...summarize(group) }));
+  section.append(heading, table(title, data, [[labels === routes ? "Destination" : "Time since check", "label"], ...columns], sort));
   byId("panels").append(section);
 }
 
@@ -313,7 +327,7 @@ function show() {
     stat("Cache hit rate", ratio(cacheHits + fills ? 100 * cacheHits / (cacheHits + fills) : null), reads.length ? `${cacheHits} hits · ${fills} fills` : "No server data");
   }
   const available = measurements.filter(([key]) => measured(items, key).length);
-  options(metric, available, metric.value || (sorting ? "SORT_CONTENT" : ""));
+  options(metric, available, metric.value || (games ? "GAME_CONTENT" : sorting ? "SORT_CONTENT" : ""));
   byId("latency").hidden = !available.length;
   showLatency();
   byId("panels").replaceChildren();
@@ -339,6 +353,11 @@ function show() {
   panel("Session checks", source.value === "fixture" ? "The test provider runs on this computer. Hosted latency will differ." : "Authorized application requests, measured before loading page data.",
     sessions, group => ({ count: group.length, p50: percentile(group, "durationMs"), p95: percentile(group, "durationMs", .95) }),
     [["Checks", "count"], ["Median", "p50", ms], ["P95", "p95", ms]], "p95");
+  panel("Session checks after inactivity", "Time since the previous check on this server instance, across all users. A gap alone cannot confirm that the database was asleep.",
+    sessions.filter(row => row.activity).map(row => ({ ...row, route: row.activity })),
+    group => ({ count: group.length, p50: percentile(group, "durationMs"), p95: percentile(group, "durationMs", .95) }),
+    [["Checks", "count"], ["Median", "p50", ms], ["P95", "p95", ms]], "p95",
+    { first: "First on instance", recent: "Under 10 seconds", pause: "10 seconds to 5 minutes", idle: "5 minutes or more" });
   panel("Page weight", "Highest observed counts per initial page. Transfer covers the compressed HTML document. Background counts automatic route requests.",
     budgets, group => ({ count: group.length, sql: max(group, "queries"), background: max(group, "requests"),
       nodes: max(group, "nodes"), bytes: max(group, "bytes") }),
@@ -350,10 +369,10 @@ function show() {
 function pickRun() {
   const runs = byRun.get(source.value);
   const earlier = Array.from(runs.keys()).filter(id => run.value !== "recent" && id < run.value).sort().reverse();
-  // Older runs predate the column benchmark. Compare the sorting shortcut
-  // with the last run that actually measured the same interaction.
-  const priorSort = sorting && earlier.find(id => measured(runs.get(id), "SORT_CONTENT").length);
-  const baseline = priorSort || (source.value === "archive" ? earlier.at(-1) : earlier[0]);
+  // Older runs may predate an interaction. Shortcuts compare like runs.
+  const compare = games ? "GAME_CONTENT" : sorting ? "SORT_CONTENT" : "";
+  const compatible = compare && earlier.find(id => measured(runs.get(id), compare).length);
+  const baseline = compatible || (source.value === "archive" ? earlier.at(-1) : earlier[0]);
   options(previous, [...earlier.map(id => [id, stamp(id)]), ["", "None"]], baseline ?? "");
   const choices = Object.entries(devices).filter(([id]) => currentRows().some(r => r.device === id));
   options(device, [["", "All devices"], ...choices], device.options.length ? device.value :
@@ -370,9 +389,16 @@ function pickSource() {
   pickRun();
 }
 options(source, Object.entries(sources).filter(([id]) => byRun.has(id)),
-  sorting ? "archive" : location.hash === "#check" ? "check" : refresh || location.hash === "#production" ? "production" : "");
+  sorting || games ? "archive" : location.hash === "#check" ? "check" : refresh || location.hash === "#production" ? "production" : "");
 source.onchange = pickSource;
 run.onchange = pickRun;
 previous.onchange = device.onchange = show;
-metric.onchange = showLatency;
+metric.onchange = () => {
+  const runs = byRun.get(source.value);
+  if (previous.value && !measured(runs.get(previous.value) ?? [], metric.value).length) {
+    const match = Array.from(previous.options).find(o => measured(runs.get(o.value) ?? [], metric.value).length);
+    if (match) previous.value = match.value;
+  }
+  showLatency();
+};
 pickSource();

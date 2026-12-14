@@ -125,7 +125,7 @@ function gameRecordJoin(side: "away" | "home"): string {
   `;
 }
 
-const gameSelect = `
+const gameColumns = `
   SELECT
     game.id::integer AS id,
     game.nhl_id::integer AS nhl_game_id,
@@ -170,21 +170,54 @@ const gameSelect = `
   LEFT JOIN team_game_stats AS home_stats
     ON home_stats.game_id = game.id
    AND home_stats.team_id = game.home_team_id
+`;
+
+const gameSelect = `${gameColumns}
   ${gameRecordJoin("away")}
   ${gameRecordJoin("home")}
 `;
 
-/** Read the season choices and the requested calendar in the same snapshot.
- * An unavailable explicit season returns no dates, so the loader can use the
- * default cache key without storing the live calendar as an archived season.
- */
-export async function getGameCalendar(
-  seasonId: number | null,
-  gameType?: number,
-  teamNhlId?: number,
-) {
-  const [row] = await query<{ seasons: SeasonRow[]; days: GameDateRow[] }>(
-    `
+// Computing the record from scratch for every row is expensive for a
+// whole week. Use the team's schedule calculation, resetting each phase.
+const scheduleSelect = `${gameColumns}
+  LEFT JOIN records AS away_record ON away_record.game_id = game.id AND away_record.team_id = game.away_team_id
+  LEFT JOIN records AS home_record ON home_record.game_id = game.id AND home_record.team_id = game.home_team_id
+`;
+
+function scheduleRecords(scope: "team" | "week") {
+  const filter = scope === "team"
+    ? "game.season_id = $2 AND game.game_type = $3"
+    : "game.season_id = COALESCE($1, (SELECT MAX(id) FROM available))";
+  return `records AS (
+    SELECT game.id AS game_id, side.team_id,
+      COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored > side.allowed)
+        OVER running AS wins,
+      COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
+        AND NOT (game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO')))
+        OVER running AS losses,
+      COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
+        AND game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO'))
+        OVER running AS overtime_losses
+    FROM games AS game
+    -- One indexed lookup covers both sides, including missing scores.
+    CROSS JOIN LATERAL (
+      SELECT MAX(score) FILTER (WHERE team_id = game.away_team_id) AS away,
+             MAX(score) FILTER (WHERE team_id = game.home_team_id) AS home
+      FROM team_game_stats WHERE game_id = game.id
+    ) AS scores
+    CROSS JOIN LATERAL (VALUES
+      (game.away_team_id, scores.away, scores.home),
+      (game.home_team_id, scores.home, scores.away)
+    ) AS side(team_id, scored, allowed)
+    WHERE ${filter}
+    WINDOW running AS (PARTITION BY side.team_id, game.game_type ORDER BY game.start_time_utc, game.nhl_id
+      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+  )`;
+}
+
+type CalendarRow = { seasons: SeasonRow[]; days: GameDateRow[] };
+
+const calendarSelect = `
     WITH available AS (
       SELECT id, start_year, end_year FROM seasons
       WHERE EXISTS (SELECT 1 FROM games WHERE season_id = seasons.id)
@@ -210,16 +243,48 @@ export async function getGameCalendar(
     SELECT
       COALESCE((SELECT json_agg(available ORDER BY id DESC) FROM available), '[]') AS seasons,
       COALESCE((SELECT json_agg(days ORDER BY game_date DESC) FROM days), '[]') AS days
-    `,
-    [seasonId, gameType ?? null, teamNhlId ?? null],
-  );
+`;
 
+function mapCalendar(row: CalendarRow) {
   const gameDates: GameDateSummary[] = row.days.map(day => ({
     date: day.game_date,
     gameCount: day.game_count,
     hasResults: day.has_results,
   }));
   return { seasons: row.seasons.map(seasonSummary), gameDates };
+}
+
+export async function getGameCalendar(
+  seasonId: number | null,
+  gameType?: number,
+  teamNhlId?: number,
+) {
+  const [row] = await query<CalendarRow>(calendarSelect, [seasonId, gameType ?? null, teamNhlId ?? null]);
+  return mapCalendar(row);
+}
+
+/** Clamp to a season boundary before choosing the visible Monday–Sunday
+ * week. An unavailable season must never cache a copy of the live season. */
+export async function getGameSlate(seasonId: number | null, weekStart: string) {
+  const [row] = await query<CalendarRow & { games: GameRow[] }>(
+    `${calendarSelect},
+      COALESCE((
+        WITH week AS (
+          SELECT date_trunc('week', GREATEST(
+            MIN(game_date)::date, LEAST($4::date, MAX(game_date)::date)
+          )::timestamp)::date AS monday
+          FROM days
+        ), ${scheduleRecords("week")}
+        SELECT json_agg(slate) FROM (
+          ${scheduleSelect}
+          WHERE game.season_id = COALESCE($1, (SELECT MAX(id) FROM available))
+            AND game.game_date BETWEEN (SELECT monday FROM week) AND (SELECT monday + 6 FROM week)
+          ORDER BY game.start_time_utc, game.nhl_id
+        ) AS slate
+      ), '[]') AS games`,
+    [seasonId, null, null, weekStart],
+  );
+  return { ...mapCalendar(row), games: row.games.map(mapGame) };
 }
 
 export async function getGamesByDate(
@@ -331,34 +396,8 @@ export async function getTeamSchedule(
 ): Promise<GameSummary[]> {
   const rows = await query<GameRow>(
     `
-      WITH records AS (
-        SELECT game.id AS game_id, side.team_id,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored > side.allowed)
-            OVER running AS wins,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
-            AND NOT (game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO')))
-            OVER running AS losses,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
-            AND game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO'))
-            OVER running AS overtime_losses
-        FROM games AS game
-        -- One indexed lookup covers both sides, including missing scores.
-        CROSS JOIN LATERAL (
-          SELECT MAX(score) FILTER (WHERE team_id = game.away_team_id) AS away,
-                 MAX(score) FILTER (WHERE team_id = game.home_team_id) AS home
-          FROM team_game_stats WHERE game_id = game.id
-        ) AS scores
-        CROSS JOIN LATERAL (VALUES
-          (game.away_team_id, scores.away, scores.home),
-          (game.home_team_id, scores.home, scores.away)
-        ) AS side(team_id, scored, allowed)
-        WHERE game.season_id = $2 AND game.game_type = $3
-        WINDOW running AS (PARTITION BY side.team_id ORDER BY game.start_time_utc, game.nhl_id
-          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
-      )
-      ${gameSelect
-        .replace(gameRecordJoin("away"), "LEFT JOIN records AS away_record ON away_record.game_id = game.id AND away_record.team_id = game.away_team_id")
-        .replace(gameRecordJoin("home"), "LEFT JOIN records AS home_record ON home_record.game_id = game.id AND home_record.team_id = game.home_team_id")}
+      WITH ${scheduleRecords("team")}
+      ${scheduleSelect}
       WHERE game.season_id = $2
         AND game.game_type = $3
         AND (

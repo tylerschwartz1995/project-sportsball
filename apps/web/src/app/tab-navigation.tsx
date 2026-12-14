@@ -5,10 +5,11 @@ import {
   startTransition, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ReactNode,
 } from "react";
 import { ScrollNavigation } from "@/components/shell/scroll-navigation";
+import { useGamePreview } from "@/components/shell/navigation-metrics";
 import { SearchPanel } from "./search/search-panel";
 import { matchesDirectory, PendingTab, TabIntent, type TabLocation, type TeamDirectory } from "@/components/shell/tab-intent";
 
-type Preview = TabLocation & { directory?: ReactNode };
+type Preview = TabLocation & { page?: ReactNode; recent?: boolean };
 
 // Replacing an anchor between pointerdown and pointerup cancels the native
 // click. Keep that same element only while the matching directory is pressed.
@@ -19,7 +20,7 @@ function useVisibleTab(pending: Preview | null, path: string) {
   const visible = pending ?? (matches ? pressed : null);
 
   useLayoutEffect(() => {
-    if (!visible?.directory) return;
+    if (!visible?.page) return;
     const controller = new AbortController();
     const { signal } = controller;
     const options = { capture: true, signal };
@@ -33,7 +34,7 @@ function useVisibleTab(pending: Preview | null, path: string) {
     };
     document.addEventListener("pointerdown", event => {
       if (!event.isPrimary || !(event.target instanceof Element)) return;
-      if (!event.target.closest("#main-content a")) return;
+      if (!event.target.closest("#main-content a, #main-content button")) return;
       pointer = event.pointerId;
       clearTimeout(timer);
       setPressed(visible);
@@ -67,26 +68,40 @@ function useVisibleTab(pending: Preview | null, path: string) {
 export function TabNavigation({ children }: { children: ReactNode }) {
   const path = usePathname();
   const recent = useRef<(TeamDirectory & { until: number }) | undefined>(undefined);
+  const games = useRef(new Map<string, { search: string; page: ReactNode; until: number }>());
   const [requested, preview] = useOptimistic<Preview | null>(null);
   const pending = useVisibleTab(requested, path);
+  useGamePreview(pending);
   const intent = useMemo(() => ({
     remember(directory: TeamDirectory | undefined) {
       recent.current = directory && { ...directory, until: performance.now() + 30_000 };
     },
-    open(href: string) {
+    rememberGame(pathname: string, search: string, page: ReactNode, until: number) {
+      // One exact return address per page, bounded even on a long visit.
+      const entries = games.current;
+      entries.delete(pathname);
+      entries.set(pathname, { search, page, until });
+      if (entries.size > 4) entries.delete(entries.keys().next().value!);
+    },
+    open(href: string, initialPage?: ReactNode) {
       const { pathname, searchParams } = new URL(href, location.origin);
       const search = searchParams.toString();
-      if (pathname === "/search" && !searchParams.has("q")) {
+      const saved = games.current.get(pathname);
+      if (saved && saved.search === search && performance.now() < saved.until) {
+        preview({ pathname, search, page: saved.page, recent: true });
+      } else if (initialPage) {
+        preview({ pathname, search, page: initialPage });
+      } else if (pathname === "/search" && !searchParams.has("q")) {
         preview({ pathname, search });
       } else if (pathname === "/teams" && recent.current &&
           performance.now() < recent.current.until && matchesDirectory(recent.current, searchParams)) {
-        preview({ pathname, search, directory: recent.current.page });
+        preview({ pathname, search, page: recent.current.page });
       }
     },
   }), [preview]);
 
   useEffect(() => {
-    const clear = () => { recent.current = undefined; };
+    const clear = () => { recent.current = undefined; games.current.clear(); };
     if (path === "/login" || path.startsWith("/account/")) clear();
     document.addEventListener("visibilitychange", clear);
     return () => document.removeEventListener("visibilitychange", clear);
@@ -99,7 +114,7 @@ export function TabNavigation({ children }: { children: ReactNode }) {
         <ScrollNavigation />
         {showingSearch
           ? <SearchPanel>{pending ? null : children}</SearchPanel>
-          : pending?.directory ?? children}
+          : pending?.page ?? children}
       </PendingTab>
     </TabIntent>
   );

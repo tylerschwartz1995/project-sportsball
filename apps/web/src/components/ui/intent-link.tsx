@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { markLocalNavigation, preloadDestination } from "@/components/shell/navigation-metrics";
 import {
   prepareScrollNavigation,
   type ScrollIntent,
@@ -18,7 +19,7 @@ export function IntentLink({
   navigation,
   local = false,
   ...props
-}: ComponentProps<typeof Link> & { navigation?: ScrollIntent; local?: boolean }) {
+}: ComponentProps<typeof Link> & { navigation?: ScrollIntent; local?: boolean | ((target: URL) => boolean) }) {
   const [intent, setIntent] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancel = () => clearTimeout(timer.current);
@@ -29,7 +30,14 @@ export function IntentLink({
     if (local || prefetch === false || typeof href !== "string" || href === intent) return;
     // Passing over a row, scrolling on touch, or clicking immediately should
     // never race a prefetch for the same page.
-    timer.current = setTimeout(() => setIntent(href), 100);
+    timer.current = setTimeout(() => {
+      const target = new URL(href, location.href);
+      if (target.origin !== location.origin) return;
+      // A protected dynamic game prefetch can still be in flight when the
+      // click starts a second read. Only warm the shared static chunks.
+      if (/^\/games(?:\/\d+)?$/.test(target.pathname)) preloadDestination(target.pathname);
+      else setIntent(href);
+    }, 100);
   };
   return (
     <Link
@@ -58,9 +66,11 @@ export function IntentLink({
         // Use only when the current page already has the complete data. Keep
         // real links for keyboard, copy, new-tab and no-JavaScript navigation.
         if (local && event.currentTarget.origin === location.origin &&
-            event.currentTarget.pathname === location.pathname) {
+            event.currentTarget.pathname === location.pathname &&
+            (local === true || local(new URL(event.currentTarget.href)))) {
           event.preventDefault();
           if (event.currentTarget.href !== location.href) {
+            markLocalNavigation(new URL(event.currentTarget.href));
             history.pushState(null, "", event.currentTarget.href);
           }
         }

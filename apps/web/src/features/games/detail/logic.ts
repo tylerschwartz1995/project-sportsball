@@ -44,6 +44,15 @@ export function parseGameView(value: string | undefined): GameView {
     : "scoring";
 }
 
+export function requestedGameView(view: string | undefined, advanced: string | undefined) {
+  const parsed = parseGameView(view);
+  if (parsed !== "advanced") return parsed;
+  if (advanced === "shots") return "shot-map";
+  if (advanced === "combinations") return "lines";
+  if (advanced === "players") return "box-score";
+  return "team-stats";
+}
+
 export function normalizeGameView(
   view: GameView,
   availability: {

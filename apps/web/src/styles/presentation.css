@@ -216,8 +216,6 @@ main .modern-table-readable tbody td { font-size: 1rem; }
 /* History keeps substantial section titles distinct from the page heading. */
 
 /* Charts: labels use actual CSS sizes, never the rink's scaled drawing units. */
-.recharts-cartesian-axis-tick text { font-size: 0.875rem; }
-.recharts-label { font-size: 0.9375rem; }
 .workspace-chart-toolbar :is(h3, h4), .workspace-history-chart header h3,
 .workspace-player-direct-chart h3 { font-size: 1.25rem; font-weight: 650; }
 .workspace-chart-tooltip { width: min(21rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); }

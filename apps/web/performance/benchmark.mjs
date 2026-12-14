@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { fixture, withServer } from "./server.mjs";
+import { gamesJourney } from "./games.mjs";
 
 const date = fixture ? "2025-10-10" : "2025-10-07";
 const game = fixture ? "2025020001" : "2025020003";
@@ -87,6 +88,7 @@ function checkBudgets() {
       // Only the controlled fixture guarantees a matching standings snapshot.
       ["TAB_CONTENT", 150, fixture ? 150 : 475],
       ["SORT_CONTENT", 150, 250],
+      ["GAME_CONTENT", 300, 550],
       ["SEARCH_CONTENT", 450, 750],
       ["PAGE_CONTENT", 1000, 3000],
     ]) {
@@ -97,7 +99,12 @@ function checkBudgets() {
         assert.equal(values.length, rounds);
         const median = values[Math.floor(values.length/2)];
         console.log(`${device} ${route} ${name} · ${median} ms median (${values.join(", ")})`);
-        if (median > (device === "mobile" ? mobile : desktop)) {
+        const phone = device === "mobile";
+        const games = name === "GAME_CONTENT";
+        const quick = games && /^games\/(day|day-back|scoreboard|repeat-.+|return|reopen)$/.test(route);
+        const limit = games && route === "games/launch" ? (phone ? 3000 : 1000)
+          : quick ? (phone ? 200 : 125) : phone ? mobile : desktop;
+        if (median > limit) {
           failures.push(`Slow ${device} ${name} for ${route}`);
         }
       }
@@ -234,7 +241,7 @@ async function journey(browser, origin, device, round) {
     if (queriesSince(start) > (cold ? limit : 0)) failures.push(`Unexpected SQL loading ${route}`);
   }
 
-  await open("games/directory", `/games?season=20252026&date=${date}`, ".slate-game", 2);
+  await open("games/directory", `/games?season=20252026&date=${date}`, ".slate-game", 1);
   await follow("games/detail", `a[href^='/games/${game}']`, ".game-detail h1", fixture ? 5 : 2);
   await follow("standings/directory", ".site-navigation a[href^='/standings']", ".standings-page", 2);
   await follow("teams/directory", ".site-navigation a[href^='/teams']", ".team-groups", 1);
@@ -267,7 +274,7 @@ async function journey(browser, origin, device, round) {
   await measure("analytics/filters", "NAV_CONTENT", beforeChange);
   if (queriesSince(beforeFilter)) failures.push("Workload filter repeated the ranking query");
   if (fixture) {
-    await open("games/scheduled", "/games?season=20262027&date=2026-10-10", ".slate-game", 2);
+    await open("games/scheduled", "/games?season=20262027&date=2026-10-10", ".slate-game", 1);
     await follow("games/preview", "a[href^='/games/2026020001']", ".pregame", 2);
     await open("games/preview", "/games/2026020001", ".pregame", 0);
   }
@@ -280,6 +287,7 @@ async function journey(browser, origin, device, round) {
     await sortColumn("players/goalies", "/players?season=20252026&view=basic&type=goalies", "wins", 1);
     await sortColumn("players/goalie-log", "/players/8478872/games?season=20252026", "saves", 4);
   }
+  await gamesJourney({ page, mobile, fixture, cold, date, open, record, records, queriesSince });
   await page.close();
 }
 

@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { reportVital } from "./report-vital";
-import { performancePath } from "@/lib/performance-route-context";
+import { gameStep, performancePath, repeatGameStep, type GameStep } from "@/lib/performance-route-context";
 import { preload } from "react-dom";
 
 type Navigation = {
   href: string;
+  replaced: Set<string>;
+  gameStep?: GameStep;
+  previewMs?: number;
   started: number;
   submitted: number;
   type: "soft" | "history" | "filter" | "search";
@@ -17,7 +20,7 @@ type Assets = Record<string, string[]>;
 let navigationAssets: Assets = {};
 let pending: Navigation | undefined;
 
-function preloadDestination(pathname: string) {
+export function preloadDestination(pathname: string) {
   const path = performancePath(pathname);
   if (!path || path === performancePath(location.pathname)) return;
   const script = document.querySelector<HTMLScriptElement>('script[src*="/_next/static/chunks/"]');
@@ -52,19 +55,53 @@ function key(url: URL) {
 export function startNavigation(url: URL, type: Navigation["type"], started = performance.now()) {
   if (url.origin !== location.origin) return;
   const href = key(url);
+  const replaced = pending?.replaced ?? new Set<string>();
+  if (pending) replaced.add(pending.href);
   finishNavigation();
-  if (href === lastReady || !performancePath(url.pathname)) return;
-  pending = { href, started, type, submitted: performance.now() };
+  const from = new URL(location.href);
+  if ((href === lastReady && key(from) === href) || !performancePath(url.pathname)) return;
+  pending = {
+    href, started, type, replaced, submitted: performance.now(),
+    gameStep: type === "soft" || type === "filter" ? gameStep(from, url) : undefined,
+  };
   preloadDestination(url.pathname);
   delay = setTimeout(() => setProgress?.(true), 120);
   // A prevented click or a redirect may have no matching completion marker.
   expiry = setTimeout(finishNavigation, 15_000);
 }
 
+export function markLocalNavigation(target: URL) {
+  if (pending?.href === key(target)) pending.gameStep = repeatGameStep(pending.gameStep);
+}
+
+// Include an early scoreboard or recent page in the final measurement.
+// It must never finish the navigation or trigger its own beacon.
+export function useGamePreview(preview: { pathname: string; search: string; recent?: boolean } | null) {
+  useEffect(() => {
+    const navigation = pending;
+    if (!preview || !navigation?.gameStep) return;
+    const href = preview.pathname + (preview.search ? "?" + preview.search : "");
+    if (navigation.href !== href) return;
+    if (preview.recent && navigation.gameStep === "open") navigation.gameStep = "reopen";
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        if (pending === navigation) navigation.previewMs ??= performance.now() - navigation.started;
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [preview]);
+}
+
 export function NavigationMetrics({ assets }: { assets: Assets }) {
   const [busy, setBusy] = useState(false);
+  // A router refresh can replace the asset map while an in-flight visit
+  // is finishing. Keep its click listener and completion timer alive.
+  useEffect(() => { navigationAssets = assets; }, [assets]);
   useEffect(() => {
-    navigationAssets = assets;
     setProgress = setBusy;
     const click = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -85,7 +122,7 @@ export function NavigationMetrics({ assets }: { assets: Assets }) {
       document.removeEventListener("click", click, true);
       window.removeEventListener("popstate", pop);
     };
-  }, [assets]);
+  }, []);
   return (
     <div aria-live="polite" aria-atomic="true" className="navigation-progress">
       {busy && <span className="sr-only">Loading…</span>}
@@ -121,6 +158,8 @@ export function NavigationComplete() {
   useEffect(() => {
     const navigation = pending;
     if (navigation && navigation.href !== href) {
+      // A superseded tab can commit while the final click is still pending.
+      if (navigation.replaced.has(href)) return;
       // A new page may redirect. Never attribute that timing to the original link.
       if (key(new URL(location.href)) === href && href !== lastReady) {
         lastReady = href;
@@ -145,6 +184,8 @@ export function NavigationComplete() {
         const detail = {
           name: navigation?.type === "search" ? "SEARCH_CONTENT" : navigation ? "NAV_CONTENT" : "PAGE_CONTENT",
           value: duration, navigationType: navigation?.type ?? "navigate",
+          gameStep: navigation ? navigation.gameStep : path === "/games" || path === "/" ? "launch" : undefined,
+          previewMs: navigation?.previewMs,
           ...responseTiming(navigation, end),
           debounceMs: navigation?.type === "search" ? navigation.submitted - start : undefined,
         };

@@ -98,12 +98,16 @@ function capture(): Position {
 export function ScrollNavigation() {
   const tab = useContext(PendingTab);
   const openedTab = useRef<string | null>(null);
+  const previewScroll = useRef<Request | null>(null);
   // The outgoing offset has already been saved by prepareScrollNavigation.
   // A primary tab can paint before its URL and resolved marker are available.
   useLayoutEffect(() => {
     if (!tab) return;
     openedTab.current = routeKey(tab.pathname + "?" + tab.search);
-    window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    const request = previewScroll.current;
+    const restore = request?.mode === "restore" && routeKey(request.href) === openedTab.current
+      ? request.position : null;
+    window.scrollTo({ left: restore?.x ?? 0, top: restore?.y ?? 0, behavior: "instant" });
   }, [tab]);
 
   useEffect(() => {
@@ -174,6 +178,7 @@ export function ScrollNavigation() {
       clearTimeout(settleTimer);
       clearTimeout(expiryTimer);
       openedTab.current = null;
+      previewScroll.current = request;
       pending = request;
       // Recovery for errors or destinations without resolved-content markers.
       expiryTimer = setTimeout(finish, 5000);
@@ -246,11 +251,12 @@ export function ScrollNavigation() {
         top: Math.max(0, y),
         behavior: "instant",
       });
-      if (
-        request.mode === "restore" ||
-        request.mode === "preserve" ||
-        request.mode === "tabs"
-      )
+      // A user can focus another control while the filter or tab is
+      // settling. Only recover lost focus for those in-place changes.
+      if (request.mode === "restore" || (
+        (request.mode === "preserve" || request.mode === "tabs") &&
+        (!document.activeElement || document.activeElement === document.body)
+      ))
         focus = find(position.focus);
       if (focus) {
         if (request.mode === "results" && !focus.hasAttribute("tabindex"))
@@ -348,6 +354,8 @@ export function ScrollNavigation() {
         ![
           "ArrowDown",
           "ArrowUp",
+          "ArrowLeft",
+          "ArrowRight",
           "PageDown",
           "PageUp",
           "Home",

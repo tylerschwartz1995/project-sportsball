@@ -83,7 +83,7 @@ function HeaderContent({ active, pathname, searchQuery = "" }: SiteHeaderProps &
           <Link
             key={link.id}
             href={destination(`/${link.id}`)}
-            onNavigate={tabs && (link.id === "teams" || link.id === "search") && pathname !== `/${link.id}`
+            onNavigate={tabs && (link.id === "teams" || link.id === "search" || link.id === "games") && pathname !== `/${link.id}`
               ? () => startTransition(() => tabs.open(destination(`/${link.id}`)))
               : undefined}
             navigation="top"

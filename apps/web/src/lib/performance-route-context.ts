@@ -25,6 +25,36 @@ export function performanceRoute(path: string) {
   return template && paths[template];
 }
 
+const panels = ["scoring", "team-stats", "box-score", "game-flow", "shot-map", "lines"] as const;
+type Panel = typeof panels[number];
+export type GameStep = "launch" | "day" | "open" | "return" | "reopen" | Panel | `repeat-${Panel}`;
+const gameSteps = new Set(["launch", "day", "open", "return", "reopen", ...panels, ...panels.map(id => "repeat-" + id)]);
+
+export function gameStep(from: URL, to: URL): GameStep | undefined {
+  const destination = performancePath(to.pathname);
+  if (destination === "/games") {
+    if (performancePath(from.pathname) === "/games/[id]") return "return";
+    if (from.pathname === to.pathname && from.searchParams.get("date") !== to.searchParams.get("date")) return "day";
+  }
+  if (destination !== "/games/[id]") return;
+  if (from.pathname !== to.pathname) return "open";
+  const view = to.searchParams.get("view");
+  if (view !== from.searchParams.get("view")) return panels.find(panel => panel === view);
+}
+
+export function repeatGameStep(step: GameStep | undefined): GameStep | undefined {
+  const panel = panels.find(id => id === step);
+  return panel ? `repeat-${panel}` : step;
+}
+
+// Coarse gaps on one server instance only. No account, device or request ID.
+export function sessionActivity(previous: number | undefined, now: number) {
+  if (previous === undefined) return "first";
+  if (now - previous >= 300_000) return "idle";
+  if (now - previous >= 10_000) return "pause";
+  return "recent";
+}
+
 const views = new Set([
   "overall", "conference", "division", "wildcard", "browse", "basic", "leaders",
   "overview", "schedule", "skaters", "goalies", "advanced", "lines", "scoring",
@@ -40,12 +70,14 @@ export type PerformanceRouteContext = {
   routeView?: string;
   routeSubView?: string;
   routePhase?: string;
+  gameStep?: string;
 };
 
 export function validRouteContext(context: PerformanceRouteContext) {
   return (context.routeView === undefined || views.has(context.routeView)) &&
     (context.routeSubView === undefined || subViews.has(context.routeSubView)) &&
-    (context.routePhase === undefined || phases.has(context.routePhase));
+    (context.routePhase === undefined || phases.has(context.routePhase)) &&
+    (context.gameStep === undefined || gameSteps.has(context.gameStep));
 }
 
 export function performanceRouteContext(

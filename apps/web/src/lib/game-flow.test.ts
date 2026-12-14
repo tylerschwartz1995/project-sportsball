@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { MoneyPuckShot } from "@/contracts/advanced-game";
 import type { GameTeamSummary } from "@/contracts/game";
 import type { PlayByPlayEvent } from "@/contracts/play-by-play";
+import { flowPlot } from "@/features/games/flow-plot";
 import { buildGameFlow, smoothPressureTrend } from "@/lib/game-flow";
 
 describe("game flow", () => {
@@ -144,6 +145,35 @@ describe("game flow", () => {
         homeTeam,
       }),
     ).toBeNull();
+  });
+
+  it("plots actual shot times, a flat zero line and the period reset on the same scale as the labels", () => {
+    const flow = buildGameFlow({
+      shots: [
+        shot({ sourceShotId: "a", gameTimeSeconds: 97, expectedGoal: 0.2 }),
+        shot({ sourceShotId: "b", gameTimeSeconds: 97, expectedGoal: 0.1 }),
+        shot({ sourceShotId: "c", gameTimeSeconds: 1100, expectedGoal: 0.4 }),
+      ],
+      events: [event({ periodNumber: 3, timeInPeriodSeconds: 1200 })],
+      awayTeam, homeTeam,
+    })!;
+    const at = (time: number) => flow.points.findIndex(p => p.gameTimeSeconds === time);
+    const total = flowPlot(flow, "cumulative");
+    const [away, home] = total.series;
+    // SVG coordinates run from 0 to 1000, with 0 at the top.
+    expect(total.x[at(97)]).toBeCloseTo(1000 * 97 / 3600);
+    expect(total.x.at(-1)).toBe(1000);
+    expect((1 - away.y[at(97)] / 1000) * total.ticks[0]).toBeCloseTo(0.3);
+    expect((1 - away.y[at(1200)] / 1000) * total.ticks[0]).toBeCloseTo(0.7);
+    expect(home.y.every(y => y === 1000)).toBe(true);
+    expect(home.path).toMatch(/1000,1000$/);
+    const pressure = flowPlot(flow, "pressure");
+    const line = pressure.series[0];
+    expect((1 - line.y[at(1170)] / 500) * pressure.ticks[0]).toBeCloseTo(0.4);
+    expect(line.y[at(1200)]).toBe(500);
+    for (const series of [away, home, line]) {
+      expect(series.path).not.toMatch(/NaN|Infinity|undefined/);
+    }
   });
 
   it("lightly smooths pressure over the trailing 30 seconds without crossing periods", () => {

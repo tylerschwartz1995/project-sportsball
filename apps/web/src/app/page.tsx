@@ -1,10 +1,20 @@
-import { redirect } from "next/navigation";
-export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const incoming = await searchParams;
-  const params = new URLSearchParams();
-  for (const key of ["season", "date"]) {
-    const value = incoming[key];
-    if (typeof value === "string") params.set(key, value);
-  }
-  redirect(`/games${params.size ? `?${params}` : ""}`);
+import GamesPage from "./games/page";
+import { GamesAddress } from "./games-address";
+import type { GamesPageProps } from "@/features/games/directory/logic";
+
+export const dynamic = "force-dynamic";
+
+// Serve the slate in the already authorized document. Keep the old home
+// link's parameter allowlist and canonical URL without another HTTP request.
+export default async function Home({ searchParams }: GamesPageProps) {
+  const { season, date } = await searchParams;
+  const query = new URLSearchParams();
+  if (typeof season === "string") query.set("season", season);
+  if (typeof date === "string") query.set("date", date);
+  return (
+    <>
+      <GamesAddress query={query.toString()} />
+      <GamesPage searchParams={Promise.resolve(Object.fromEntries(query))} />
+    </>
+  );
 }

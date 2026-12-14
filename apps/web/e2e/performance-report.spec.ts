@@ -3,6 +3,38 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 
+test("Games compares matching visits and separates session gaps from page timings", async ({ page }, testInfo) => {
+  const home = testInfo.outputPath("home");
+  const times = [1, 2, 3].map(hour => `2026-11-01T0${hour}:00:00Z`);
+  const sample = {
+    source: "archive", event: "web-vital", device: "desktop", route: "games/game-flow", name: "GAME_CONTENT",
+  };
+  const input = [
+    { ...sample, run: times[0], recordedAt: times[0], value: 520 },
+    { ...sample, run: times[1], recordedAt: times[1], name: "PAGE_CONTENT", value: 80 },
+    { ...sample, run: times[2], recordedAt: times[2], value: 130 },
+    { ...sample, source: "production", recordedAt: times[2], route: "games/detail",
+      name: "NAV_CONTENT", gameStep: "open", value: 230, previewMs: 19 },
+    { source: "production", event: "session-check", recordedAt: times[2], route: "home",
+      activity: "idle", durationMs: 1100 },
+  ];
+  execFileSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "performance/report.mjs", "-"], {
+    input: JSON.stringify(input), env: { HOME: home, NODE_ENV: "test" },
+  });
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(join(home, ".sportsball", "performance", "index.html")).href + "#games");
+  await expect(page.getByLabel("Measurement")).toHaveValue("GAME_CONTENT");
+  const rows = page.locator("#latencies tbody tr");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Game Flow");
+  await expect(rows).toContainText("-75%");
+  await page.getByLabel("Source").selectOption("production");
+  await expect(rows.filter({ hasText: "First scoreboard" })).toContainText("19 ms");
+  await expect(rows.filter({ hasText: "First game details" })).toContainText("230 ms");
+  await expect(page.getByRole("table", { name: "Session checks after inactivity" })).toContainText("5 minutes or more");
+  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("the local performance report works offline with separate sources and no app route", async ({ page }, testInfo) => {
   for (const url of [
     "/performance", "/performance/index.html", "/performance/dashboard.html",

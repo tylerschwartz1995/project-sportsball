@@ -22,6 +22,11 @@ choose **Tab ready** in a local benchmark, then check **Page navigation** for
 the full response and render. For table responsiveness, choose **Column sorting**
 in the local archive or signed-in fixture. Opening the report with `#sorting`
 selects the archive and the previous run with sorting data when available.
+For app launch and game navigation, select **Games interactions**. Opening
+the report with `#games` selects this comparison in the local archive. The
+first scoreboard shows when the matchup is visible. First game details
+measures the actual scoring panel. Return rows measure content available
+from this visit. Check **Page navigation** for the full server response.
 Change **Measurement** to inspect search, page loads, background requests,
 HTML size, connection waits, session checks or other recorded timings. Sort
 the tables by a column heading.
@@ -178,9 +183,33 @@ each completed trial. Individual step medians generally do not sum to it.
 filter or history action. `SEARCH_CONTENT` starts with the last input and
 includes the typing delay. Each ends after the resolved primary content mounts
 and two animation frames run. The game measurement waits for the selected
-panel, even when the score or matchup appears first. Optional charts and images
-can finish later. The browser also exposes `sportsball-document-content` and
+panel, even when the score or matchup appears first. Game Flow renders its
+SVG with the panel. Images can finish later. The browser also exposes `sportsball-document-content` and
 `sportsball-navigation-content` in its Performance timeline.
+
+The [Games browser check](../apps/web/performance/games.mjs) records
+`GAME_CONTENT` independently. It waits for the selected date, table, shot
+map, both Game Flow series or other target to render in the viewport.
+It covers app launch, adjacent days in both directions, another week,
+opening a completed game, all six views, returning to the schedule and
+reopening the game. The initial scoring panel is part of opening the game.
+The fixture uses an overtime playoff game. The archive uses a full NHL game.
+
+Production includes a finite `gameStep` on sampled page and navigation
+timings, with an optional `previewMs` when a scoreboard or recent page
+painted early. The dashboard derives its Games view from those same events.
+Changing a date in production includes calendar jumps. Controlled runs
+also time a week change and a return to the previous day separately.
+Rapid clicks supersede earlier measurements. A cancelled destination cannot
+complete the timer for a newer click.
+
+**Session checks after inactivity** groups authorized checks by the gap
+since any preceding check on that server instance. The first check, gaps
+under 10 seconds, gaps under five minutes and longer pauses are separate.
+These groups have no user identifiers and make no extra requests. They
+can flag slower starts. They cannot distinguish a new process, a database
+wake-up and connection setup by themselves. Select **All devices** to see
+server observations without a browser label.
 
 The local benchmark also records `TAB_CONTENT` for Teams from Standings and
 Search from a player profile. It starts at the click and checks for an enabled
@@ -229,12 +258,18 @@ With three samples, p95 is the slowest sample.
 | Tab ready on the matching fixture | 150 ms | 150 ms |
 | Sort a column | 150 ms | 250 ms |
 | Search including typing delay | 450 ms | 750 ms |
-| Initial document | 1,000 ms | 3,000 ms |
+| Initial document or app launch | 1,000 ms | 3,000 ms |
+| Local day, scoreboard, repeat panel or recent page | 125 ms | 200 ms |
+| Different week, opening details or first game tab | 300 ms | 550 ms |
 
 The suite also checks the following.
 
 - Each measured document opens with zero automatic route requests, at most
   2,300 elements and at most 85,000 compressed HTML bytes.
+- App launch must avoid a redirect. A cold schedule uses at most one SQL
+  statement. Local dates and repeat tabs must perform zero navigations,
+  session checks or SQL calls. A new week, new view or recent page can
+  request at most one route. Returning to a recent page still revalidates.
 - Cold SQL limits are specific to each step in
   [the benchmark](../apps/web/performance/benchmark.mjs). Repeat visits reuse
   cached results. A submitted name search uses one SQL call. Changing the
@@ -261,7 +296,39 @@ The suite also checks the following.
   trace it into the server package. Recheck the manifest parser when upgrading
   Next.js. The app can still navigate without those optional hints.
 
-## December 2026 local comparison
+## December 2026 Games comparison
+
+These are median milliseconds to visible content on the local archive, over
+three visits per device. The same journey ran against `832af4c` and the
+optimized build. Mobile uses the network and CPU limits above. The Open app
+row starts at `/` with a populated week already in the server cache.
+
+| Action | Desktop before | Desktop after | Mobile before | Mobile after |
+| --- | ---: | ---: | ---: | ---: |
+| Open app from the root link | 42 | 38 | 683 | 550 |
+| Change day in the displayed week | 22 | 12 | 181 | 22 |
+| Change week | 24 | 24 | 182 | 189 |
+| See the selected game's scoreboard | 29 | 11 | 219 | 21 |
+| See the first scoring panel | 29 | 29 | 219 | 220 |
+| Open Game Flow | 373 | 23 | 707 | 183 |
+| Return to Box Score | 23 | 15 | 179 | 25 |
+| Return to the schedule | 23 | 16 | 171 | 19 |
+| Reopen the game | 24 | 15 | 161 | 16 |
+
+The installed Home Screen app starts at `/games`. It already skipped the
+root redirect. With cached server data its full mobile page timing was
+841 ms on both builds. A cold schedule now requires one
+database statement. Production session checks and database wake-up time
+can still dominate a launch after inactivity.
+
+The first scoring panel, other first tab visits and a week change still
+need a server response. Hovering a game now prepares static files only.
+After a long desktop hover this can mean waiting longer for details after
+the click. It avoids duplicate protected reads while moving over a schedule.
+Recent returns can display existing content during the server check. Use
+the navigation measurement to see when that check and rendering finish.
+
+## December 2026 initial local comparison
 
 The same machine and archive were used for the original production build
 (`99cf12e`) and the optimized build. These are local medians in milliseconds.

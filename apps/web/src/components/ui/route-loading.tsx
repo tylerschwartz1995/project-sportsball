@@ -11,10 +11,14 @@ const SiteHeader = dynamic(() =>
 // Fast document requests should paint once. Committing a fallback for a
 // short read can delay the resolved page by another 300 ms. Client-side
 // navigation already has a progress indicator and keeps the old page usable.
-export async function renderPage<T>(data: Promise<T>, view: (data: T) => ReactElement) {
+export async function renderPage<T>(
+  data: Promise<T>,
+  view: (data: T) => ReactElement,
+  documentWaitMs = 120,
+) {
   const content = data.then(view);
   if ((await headers()).get("sec-fetch-dest") !== "document") return content;
-  return (await readyWithin(content, 120)) ?? (
+  return (await readyWithin(content, documentWaitMs)) ?? (
     <Suspense fallback={<RouteLoading />}>{content}</Suspense>
   );
 }

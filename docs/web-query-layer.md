@@ -47,9 +47,26 @@ same session checks and private, no-store response policy. The JSON endpoints
 retain independent response contracts. Free-text searches bypass shared caches.
 The public-facing UI has no performance report or log reader.
 
-Games retrieves season choices and the selected calendar in one query. A day
-with games needs one more read for scores. An off-day needs none. The Teams
-directory joins season records to the latest official division and conference
+Games reads season choices, the calendar and one Monday–Sunday week in one
+database snapshot. Team records use the schedule calculation partitioned
+by team and phase. For 30 seconds, the open page can switch days within
+that week without a request. Leaving the app invalidates this shortcut.
+The home address serves the same protected page and
+normalizes the URL to `/games` in the browser without a second session check.
+An unavailable season falls back to the current season's cache key.
+
+A resolved game panel can be reused for 30 seconds within the same game.
+The game ID, score, state, period type and available tabs must still agree.
+View links keep the browser's Back and Forward history and preserve controls
+in the URL. Opening a recently visited schedule or game can show its last
+resolved page while the normal authenticated navigation gets fresh data.
+These previews are limited to four exact return addresses in this tab.
+Hiding the app expires both shortcuts. If a subsequent click returns to
+the original day or game view and the router reuses an expired response,
+the page requests a fresh copy before marking that selection ready.
+No game data goes into persistent browser storage.
+
+The Teams directory joins season records to the latest official division and conference
 in one query. Playoff teams keep their regular-season groupings. Opening Teams
 alone skips the form, streak and split calculations. The separate Standings
 query reads the season's completed results once up to the official snapshot
@@ -79,7 +96,16 @@ Opening a link directly, switching phase or requesting another season still
 goes through the normal server checks.
 
 A visible link alone does not load its destination. Deliberate hover and
-keyboard focus can warm a link after 100 ms. A click requests the destination's
+keyboard focus can warm a link after 100 ms. Games links warm only shared
+static assets so a click cannot race a second private page read. A press on a
+schedule matchup starts the same static download. Cancelling a touch does
+not request private game data. Selecting
+a game on the schedule immediately shows the same teams, date and result
+while the server loads the game. On a game tab change, the scoreboard
+stays in place until the selected details are ready. On initial entry,
+a read that runs longer than 150 ms after the scoreboard arrives can
+still stream the two separately.
+A click requests the destination's
 static chunks alongside its route response. The production build generates an
 optional local chunk map from Next's client reference manifests. Missing hints
 leave normal navigation intact. CI checks the generated map and server tracing
@@ -97,12 +123,14 @@ on page exit. A refused beacon falls back to a keepalive fetch.
 
 The endpoint limits the actual stream to 2 KiB even without trustworthy length
 headers. Paths are reduced to route templates. Only fixed view, subview, phase,
-device and timing labels are accepted. Searches, entity IDs and session data
+game action, device and timing labels are accepted. Searches, entity IDs and session data
 are excluded from these events. Browser timings are also readable locally in
 the Performance timeline independent of sampling.
 
 The server emits `page-read` for successful production loaders and
-`session-check` for authorized page checks. Session duration is also available
+`session-check` for authorized page checks. A coarse activity label groups
+the interval since the previous check on this instance, across all users.
+Session duration is also available
 in the response's `Server-Timing` header. Loader timings include counts of SQL
 calls, hits, fills, shared in-flight reads and peak wait, execution and queue
 depth. Parallel work overlaps. Game panels can finish separately.
