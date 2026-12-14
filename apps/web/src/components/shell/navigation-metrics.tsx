@@ -98,8 +98,10 @@ export function useGamePreview(preview: { pathname: string; search: string; rece
 
 export function NavigationMetrics({ assets }: { assets: Assets }) {
   const [busy, setBusy] = useState(false);
+  // A router refresh can replace the asset map while an in-flight visit
+  // is finishing. Keep its click listener and completion timer alive.
+  useEffect(() => { navigationAssets = assets; }, [assets]);
   useEffect(() => {
-    navigationAssets = assets;
     setProgress = setBusy;
     const click = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -120,7 +122,7 @@ export function NavigationMetrics({ assets }: { assets: Assets }) {
       document.removeEventListener("click", click, true);
       window.removeEventListener("popstate", pop);
     };
-  }, [assets]);
+  }, []);
   return (
     <div aria-live="polite" aria-atomic="true" className="navigation-progress">
       {busy && <span className="sr-only">Loading…</span>}

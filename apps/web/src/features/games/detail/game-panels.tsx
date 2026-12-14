@@ -7,7 +7,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { PendingTab } from "@/components/shell/tab-intent";
 import { ViewTabs, type ViewTab } from "@/components/ui/view-tabs";
-import { GamesReady } from "../recent-page";
+import { GamesReady, useExpiredSelection } from "../recent-page";
 import { requestedGameView, type GameView } from "./logic";
 
 type Panel = { revision: string; content: ReactNode; until: number };
@@ -46,6 +46,7 @@ export function GamePanels({ tabs, view, revision, children }: {
   children: ReactNode;
 }) {
   const history = useContext(History);
+  const { refreshing, checkOnReturn } = useExpiredSelection(children);
   const preview = useContext(PendingTab);
   const search = useSearchParams();
   const router = useRouter();
@@ -64,13 +65,16 @@ export function GamePanels({ tabs, view, revision, children }: {
   function local(url: URL) {
     const target = requestedGameView(url.searchParams.get("view") ?? undefined, undefined);
     const panel = history?.panels[target];
-    return !preview && panel?.revision === revision && performance.now() < panel.until;
+    if (preview || panel?.revision !== revision) return false;
+    if (performance.now() < panel.until) return true;
+    if (target === view) checkOnReturn(url);
+    return false;
   }
   return (
     <>
       <ViewTabs active={active} ariaLabel="Game views" tabs={tabs} local={local} />
       <OnReady value={active === view && !preview ? remember : null}>
-        {missing ? <p role="status">Loading game details…</p> : active === view ? children : saved?.content}
+        {missing || refreshing ? <p role="status">Loading game details…</p> : active === view ? children : saved?.content}
       </OnReady>
     </>
   );

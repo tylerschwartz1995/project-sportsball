@@ -61,8 +61,10 @@ View links keep the browser's Back and Forward history and preserve controls
 in the URL. Opening a recently visited schedule or game can show its last
 resolved page while the normal authenticated navigation gets fresh data.
 These previews are limited to four exact return addresses in this tab.
-Neither shortcut survives hiding the app for a subsequent click. No game
-data goes into persistent browser storage.
+Hiding the app expires both shortcuts. If a subsequent click returns to
+the original day or game view and the router reuses an expired response,
+the page requests a fresh copy before marking that selection ready.
+No game data goes into persistent browser storage.
 
 The Teams directory joins season records to the latest official division and conference
 in one query. Playoff teams keep their regular-season groupings. Opening Teams

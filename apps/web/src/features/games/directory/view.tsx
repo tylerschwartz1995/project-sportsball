@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useDisplayedLocation } from "@/components/shell/tab-intent";
-import { GamesReady } from "../recent-page";
+import { GamesReady, useExpiredSelection } from "../recent-page";
 import { SiteHeader } from "@/components/shell/site-header";
 import Link from "@/components/ui/exploration-link";
 import {
@@ -34,6 +34,7 @@ export function GamesPageView({
   const selectedDate = loaded(requested) ? requested : initialDate;
   const visibleGames = weekGames.filter(game => game.gameDate === selectedDate);
   const until = useRef(0);
+  const { refreshing, checkOnReturn } = useExpiredSelection(weekGames);
   useLayoutEffect(() => {
     until.current = performance.now() + 30_000;
     const clear = () => { until.current = 0; };
@@ -44,9 +45,10 @@ export function GamesPageView({
   // screen. A miss goes through the same ordinary link as a different week.
   function local(target: URL) {
     const day = target.searchParams.get("date") ?? today;
-    return performance.now() < until.current &&
-      target.searchParams.get("season") === String(selectedSeason?.id) &&
-      loaded(day);
+    if (target.searchParams.get("season") !== String(selectedSeason?.id) || !loaded(day)) return false;
+    if (performance.now() < until.current) return true;
+    if (day === initialDate) checkOnReturn(target);
+    return false;
   }
   const nearby =
     selectedDate && !visibleGames.length
@@ -101,7 +103,7 @@ export function GamesPageView({
               local={local}
             />
 
-            {visibleGames.length > 0 ? (
+            {refreshing ? <p role="status" className="workspace-empty-state">Refreshing games…</p> : visibleGames.length > 0 ? (
               <div className="slate-grid">
                 {visibleGames.map((game) => (
                   <GameCard key={game.id} game={game} />
@@ -147,7 +149,7 @@ export function GamesPageView({
           </>
         )}
       </section>
-      <GamesReady />
+      {!refreshing && <GamesReady />}
     </main>
   );
 }

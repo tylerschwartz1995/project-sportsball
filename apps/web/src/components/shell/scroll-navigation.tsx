@@ -251,11 +251,12 @@ export function ScrollNavigation() {
         top: Math.max(0, y),
         behavior: "instant",
       });
-      if (
-        request.mode === "restore" ||
-        request.mode === "preserve" ||
-        request.mode === "tabs"
-      )
+      // A user can focus another control while the filter or tab is
+      // settling. Only recover lost focus for those in-place changes.
+      if (request.mode === "restore" || (
+        (request.mode === "preserve" || request.mode === "tabs") &&
+        (!document.activeElement || document.activeElement === document.body)
+      ))
         focus = find(position.focus);
       if (focus) {
         if (request.mode === "results" && !focus.hasAttribute("tabindex"))
