@@ -69,6 +69,26 @@ test("repeat game panels keep filters and browser history without reloading", as
 
 const slate = "/games?season=20252026&date=2025-10-10";
 
+test("hovering a game warms the shared scripts without requesting private data", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Touch navigation has no hover");
+  await page.goto(slate);
+  await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);
+  const game = page.locator(".slate-status a");
+  const reads: string[] = [];
+  page.on("request", request => {
+    const target = new URL(request.url());
+    if (target.pathname === "/games/2025020001") reads.push(request.url());
+  });
+  const chunk = page.waitForRequest(request => request.resourceType() === "script" &&
+    request.url().includes("/_next/static/chunks/"));
+  await game.hover();
+  await chunk;
+  expect(reads).toHaveLength(0);
+  await game.click();
+  await expect(page.getByRole("region", { name: "Game box score" })).toBeVisible();
+  expect(reads).toHaveLength(1);
+});
+
 // Pause the fresh read. A recent page should be usable even on a slow link.
 async function holdGame(page: Page) {
   const gate = Promise.withResolvers<void>();

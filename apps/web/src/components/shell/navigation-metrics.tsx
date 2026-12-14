@@ -17,7 +17,7 @@ type Assets = Record<string, string[]>;
 let navigationAssets: Assets = {};
 let pending: Navigation | undefined;
 
-function preloadDestination(pathname: string) {
+export function preloadDestination(pathname: string) {
   const path = performancePath(pathname);
   if (!path || path === performancePath(location.pathname)) return;
   const script = document.querySelector<HTMLScriptElement>('script[src*="/_next/static/chunks/"]');

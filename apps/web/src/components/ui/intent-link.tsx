@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { preloadDestination } from "@/components/shell/navigation-metrics";
 import {
   prepareScrollNavigation,
   type ScrollIntent,
@@ -29,7 +30,14 @@ export function IntentLink({
     if (local || prefetch === false || typeof href !== "string" || href === intent) return;
     // Passing over a row, scrolling on touch, or clicking immediately should
     // never race a prefetch for the same page.
-    timer.current = setTimeout(() => setIntent(href), 100);
+    timer.current = setTimeout(() => {
+      const target = new URL(href, location.href);
+      if (target.origin !== location.origin) return;
+      // A protected dynamic game prefetch can still be in flight when the
+      // click starts a second read. Only warm the shared static chunks.
+      if (/^\/games(?:\/\d+)?$/.test(target.pathname)) preloadDestination(target.pathname);
+      else setIntent(href);
+    }, 100);
   };
   return (
     <Link

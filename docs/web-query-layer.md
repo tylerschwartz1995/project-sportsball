@@ -64,8 +64,7 @@ These previews are limited to four exact return addresses in this tab.
 Neither shortcut survives hiding the app for a subsequent click. No game
 data goes into persistent browser storage.
 
-The Teams
-directory joins season records to the latest official division and conference
+The Teams directory joins season records to the latest official division and conference
 in one query. Playoff teams keep their regular-season groupings. Opening Teams
 alone skips the form, streak and split calculations. The separate Standings
 query reads the season's completed results once up to the official snapshot
@@ -95,7 +94,12 @@ Opening a link directly, switching phase or requesting another season still
 goes through the normal server checks.
 
 A visible link alone does not load its destination. Deliberate hover and
-keyboard focus can warm a link after 100 ms. A click requests the destination's
+keyboard focus can warm a link after 100 ms. Games links warm only shared
+static assets so a click cannot race a second private page read. On a game
+tab change, the scoreboard stays in place until the selected details are
+ready. On initial entry, a read that runs longer than 150 ms after the
+scoreboard arrives can still stream the two separately.
+A click requests the destination's
 static chunks alongside its route response. The production build generates an
 optional local chunk map from Next's client reference manifests. Missing hints
 leave normal navigation intact. CI checks the generated map and server tracing

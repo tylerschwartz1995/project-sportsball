@@ -6,6 +6,7 @@ import {
   getMatchup, getMoneyPuckGameAnalytics,
 } from "@/data/performance-cache";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import "server-only";
 import { GamePageProps, firstValue, normalizeGameView, requestedGameView } from './logic';
 async function loadGamePageData({
@@ -63,10 +64,15 @@ async function loadGamePageData({
     view === "box-score" && hasBoxScore ? getGameBoxScore(game) : null,
     view === "team-stats" ? getGameTeamTotals(nhlGameId) : [],
   ])) : null;
-  // Even a fulfilled async panel can arrive in a later chunk. Give fast
-  // reads one paint, and stream the header separately after at most 40 ms.
+  // A tab change already has a usable scoreboard. Let the transition keep
+  // it in place until the new tab is ready. Committing an intermediate
+  // fallback can cost another ~300 ms even when the response is complete.
+  const switching = content && pageParams.view && (await headers()).get("sec-fetch-dest") !== "document";
+  if (switching) await content;
+  // On entry, fast reads return immediately. A slow game or preview can
+  // still show the score or teams before the selected details arrive.
   const panel: Promise<unknown> | null = matchup ?? content;
-  const streamPanel = panel !== null && (await readyWithin(panel, 40)) === undefined;
+  const streamPanel = !switching && panel !== null && (await readyWithin(panel, 150)) === undefined;
   return {
     game,
     matchup,
