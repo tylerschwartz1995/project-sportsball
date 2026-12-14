@@ -6,12 +6,17 @@ from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 
 from sportsball.operations.run_context import parent_run_id
 from sportsball.persistence.database import engine, session_scope
 from sportsball.persistence.models import DailyWork, Game, GameEvent, IngestionRun, TeamGameStats
 
 DAILY_LOCK = 73120403
+
+
+class IngestionBusy(RuntimeError):
+    """A scheduled check may skip while another coordinator owns the lock."""
 
 
 @contextmanager
@@ -21,14 +26,14 @@ def daily_lock() -> Iterator[None]:
         acquired = connection.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": DAILY_LOCK})
         connection.commit()
         if not acquired:
-            raise RuntimeError("another daily ingestion is running; retry after it finishes")
+            raise IngestionBusy("another daily ingestion is running; retry after it finishes")
         try:
             # Owning the same lock proves any earlier daily coordinator has exited.
             with session_scope() as session:
                 abandoned = list(
                     session.scalars(
                         select(IngestionRun.id).where(
-                            IngestionRun.job_name == "daily_update",
+                            IngestionRun.job_name.in_(("daily_update", "completed_games")),
                             IngestionRun.status == "running",
                             IngestionRun.parameters["coordination_version"].as_integer() == 1,
                         )
@@ -101,23 +106,23 @@ def begin_work(dataset: str, key: str, season_id: int, *, honor_retry: bool = Tr
 
 def queue_games(game_ids: list[int], season_id: int) -> None:
     """Keep corrections durable even if a bounded run stops before reaching them."""
+    if not game_ids:
+        return
+    statement = insert(DailyWork).values(
+        [
+            dict(dataset=dataset, source_key=str(game_id), season_id=season_id, status="pending")
+            for game_id in game_ids
+            for dataset in ("boxscore", "play_by_play")
+        ]
+    )
     with session_scope() as session:
-        for game_id in game_ids:
-            for dataset in ("boxscore", "play_by_play"):
-                key = str(game_id)
-                work = session.get(DailyWork, (dataset, key))
-                if work is None:
-                    session.add(
-                        DailyWork(
-                            dataset=dataset,
-                            source_key=key,
-                            season_id=season_id,
-                            status="pending",
-                            attempts=0,
-                        )
-                    )
-                elif work.status == "succeeded":
-                    work.status = "pending"
+        session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[DailyWork.dataset, DailyWork.source_key],
+                set_={"status": "pending"},
+                where=DailyWork.status == "succeeded",
+            )
+        )
 
 
 def park_nonfinal_games(season_id: int, through: date) -> None:

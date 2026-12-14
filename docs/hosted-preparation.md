@@ -4,6 +4,10 @@
 > scheduling remains disabled. Dated rollout sections below preserve the state
 > at each rehearsal, including earlier disabled flags. See [daily operations](daily-ingestion.md).
 
+The [Fargate cutover guide](completed-games.md) covers the replacement
+scheduler, time windows, release and rollback. The earlier storage-only
+provisioning and activation records below describe the GitHub fallback.
+
 ## Selected setup and status
 
 This replaces the Lightsail/CodeBuild/EventBridge proposal. The approved Neon

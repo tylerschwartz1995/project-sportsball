@@ -7,12 +7,18 @@ import typer
 
 from sportsball.clients.moneypuck.client import MoneyPuckClient
 from sportsball.clients.nhl.client import NhlClient
+from sportsball.ingestion.orchestration.completed_games import new_finals, run_completed_games
 from sportsball.ingestion.orchestration.daily_update import (
     DailyUpdateFailed,
     DailyUpdateOptions,
     run_daily_update,
 )
-from sportsball.operations.deployment_checks import revalidate_website, verify_database_schema
+from sportsball.operations.daily_state import IngestionBusy
+from sportsball.operations.deployment_checks import (
+    expire_website_caches,
+    revalidate_website,
+    verify_database_schema,
+)
 from sportsball.operations.ingestion_recovery import reconcile_abandoned_runs
 from sportsball.persistence.artifact_storage import read_artifact
 from sportsball.persistence.database import session_scope
@@ -56,6 +62,29 @@ def revalidate_website_command() -> None:
     """Expire deployed website caches after core publication."""
     revalidate_website()
     typer.echo("website statistics caches expired")
+
+
+@app.command("completed-games")
+def completed_games_command(
+    preview: bool = False,
+    revalidate: bool = False,
+) -> None:
+    """Publish only newly completed NHL games or preview eligible IDs without writing."""
+    today = datetime.now(UTC).date()
+    with NhlClient() as client:
+        if preview:
+            schedule = client.fetch_schedule(today - timedelta(days=2))
+            candidates = new_finals(schedule, today)
+            typer.echo(f"preview date={today} eligible={[game.id for _, game in candidates]}")
+            return
+        try:
+            count = run_completed_games(
+                today, client, expire_cache=expire_website_caches if revalidate else None
+            )
+        except IngestionBusy:
+            typer.echo("skipped: another coordinator is active")
+            return
+        typer.echo(f"date={today} games_published={count}")
 
 
 @app.command("daily-update")

@@ -3,7 +3,6 @@
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
 
 from sqlalchemy import select, update
 
@@ -38,6 +37,8 @@ class OfficialPlayerSeasonBuildResult:
 def build_official_player_seasons(
     start_season: int,
     end_season: int,
+    *,
+    player_ids: list[int] | None = None,
 ) -> OfficialPlayerSeasonBuildResult:
     """Normalize retained NHL profile season totals for an inclusive range."""
     season_ids = season_ids_in_range(start_season, end_season)
@@ -45,20 +46,25 @@ def build_official_player_seasons(
         run = IngestionRun(
             job_name="build_official_player_seasons",
             status="running",
-            parameters={"start_season": start_season, "end_season": end_season},
+            parameters={
+                "start_season": start_season,
+                "end_season": end_season,
+                "player_ids": player_ids,
+            },
         )
         session.add(run)
         session.flush()
         run_id = run.id
 
     try:
-        profiles = _latest_profiles()
+        profiles = _latest_profiles(player_ids)
         normalized = official_player_season_frames(profiles, season_ids)
         with session_scope() as session:
             skaters_processed, goalies_processed = OfficialPlayerSeasonRepository(session).replace(
                 season_ids,
                 skaters=normalized.skaters,
                 goalies=normalized.goalies,
+                player_ids=player_ids,
             )
             session.execute(
                 update(IngestionRun)
@@ -91,25 +97,26 @@ def build_official_player_seasons(
     )
 
 
-def _latest_profiles() -> list[PlayerProfileResponse]:
+def _latest_profiles(player_ids: list[int] | None) -> list[PlayerProfileResponse]:
+    # Keep archived revisions in PostgreSQL instead of transferring and decoding
+    # every version of every profile during each season rebuild.
+    query = (
+        select(SourcePayload.source_key, SourcePayload.payload)
+        .where(SourcePayload.resource_type == "player_profile")
+        .distinct(SourcePayload.source_key)
+        .order_by(
+            SourcePayload.source_key, SourcePayload.fetched_at.desc(), SourcePayload.id.desc()
+        )
+    )
+    if player_ids is not None:
+        query = query.where(SourcePayload.source_key.in_([str(key) for key in player_ids]))
+    profiles: list[PlayerProfileResponse] = []
     with session_scope() as session:
-        payload_rows: list[tuple[str, dict[str, Any]]] = [
-            (source_key, payload)
-            for source_key, payload in session.execute(
-                select(SourcePayload.source_key, SourcePayload.payload)
-                .where(SourcePayload.resource_type == "player_profile")
-                .order_by(SourcePayload.source_key, SourcePayload.fetched_at.desc())
-            ).tuples()
-        ]
-    latest: dict[str, dict[str, Any]] = {}
-    for source_key, payload in payload_rows:
-        latest.setdefault(source_key, payload)
-    profiles = [PlayerProfileResponse.model_validate(payload) for payload in latest.values()]
-    mismatches = [
-        (source_key, profile.player_id)
-        for source_key, profile in zip(latest, profiles, strict=True)
-        if source_key != str(profile.player_id)
-    ]
-    if mismatches:
-        raise ValueError(f"profile source keys do not match payloads: {mismatches[:10]}")
+        for key, payload in session.execute(query).tuples():
+            profile = PlayerProfileResponse.model_validate(payload)
+            if key != str(profile.player_id):
+                raise ValueError(f"profile source keys do not match payloads: {key}")
+            profiles.append(profile)
+    if player_ids is not None and len(profiles) != len(set(player_ids)):
+        raise ValueError("cannot replace player splits without all requested profiles")
     return profiles

@@ -2,6 +2,8 @@
 
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 
@@ -284,10 +286,10 @@ def _run_locked(
                 season_id=season_id,
             )
     except Exception as error:
-        _finish_daily_run(run_id, steps, failures=[*failures, str(error)])
+        finish_coordinator_run(run_id, steps, failures=[*failures, str(error)])
         raise
 
-    _finish_daily_run(
+    finish_coordinator_run(
         run_id, steps, failures=failures, advanced_failures=[*advanced_failures, *warnings]
     )
     if failures or advanced_failures:
@@ -352,18 +354,42 @@ def _refresh_recent_player_profiles(
     season_id: int,
 ) -> None:
     player_ids = sorted(
-        set(_recent_player_ids(game_ids))
+        set(participating_player_ids(game_ids))
         | {int(key) for key in pending_work("player_profile", season_id)}
     )
-    for player_id in player_ids:
+    refresh_profiles(player_ids, client, steps, failures, season_id)
+
+
+def refresh_profiles(
+    player_ids: list[int],
+    client: NhlClient,
+    steps: list[DailyUpdateStep],
+    failures: list[str],
+    season_id: int,
+) -> None:
+    """Overlap independent database and HTTP waits while keeping a single NHL throttle."""
+
+    def refresh(player_id: int) -> tuple[list[DailyUpdateStep], list[str]]:
+        completed: list[DailyUpdateStep] = []
+        errors: list[str] = []
         _attempt_step(
             "player_profile",
-            lambda player_id=player_id: _profile_count(player_id, client),
-            steps,
-            failures,
+            lambda: _profile_count(player_id, client),
+            completed,
+            errors,
             season_id=season_id,
             key=str(player_id),
         )
+        return completed, errors
+
+    # A separate Context preserves the parent audit ID in each worker. Consume
+    # results in input order so the report stays deterministic.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = [pool.submit(copy_context().run, refresh, key) for key in player_ids]
+        for job in jobs:
+            completed, errors = job.result()
+            steps.extend(completed)
+            failures.extend(errors)
 
 
 def _profile_count(player_id: int, client: NhlClient) -> int:
@@ -503,7 +529,7 @@ def _season_has_final_game(season_id: int) -> bool:
         )
 
 
-def _recent_player_ids(game_ids: list[int]) -> list[int]:
+def participating_player_ids(game_ids: list[int]) -> list[int]:
     if not game_ids:
         return []
     game_pks = select(Game.id).where(Game.nhl_id.in_(game_ids))
@@ -537,7 +563,7 @@ def _start_daily_run(options: DailyUpdateOptions) -> uuid.UUID:
         return run.id
 
 
-def _finish_daily_run(
+def finish_coordinator_run(
     run_id: uuid.UUID,
     steps: list[DailyUpdateStep],
     *,

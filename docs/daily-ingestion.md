@@ -11,8 +11,10 @@ uses `DATABASE_BACKUP_ENABLED=true`. The hosted job and daily ingestion flags ar
 true; the backup schedule flag remains false. See the
 [activation record](hosted-readiness.md#daily-ingestion-activation--september-30-2026).
 
-The initial product is next-morning completed-game statistics. Live scores and
-post-game polling remain separate future features. The overnight run targets
+The site publishes completed-game statistics. The separate
+[completed-game worker and Fargate release procedure](completed-games.md) cover
+incremental checks, rollout and rollback. Live scores remain out of scope.
+Until the AWS cutover, GitHub's overnight run targets
 1 a.m. Vancouver time once daily using the `America/Vancouver` timezone.
 Delayed source updates are picked up on the next daily run, or through a manual rerun when needed. This is an intended start time, not
 a publication guarantee. GitHub schedules
@@ -43,7 +45,8 @@ stored data only and never fetches NHL or MoneyPuck while rendering.
    anywhere in the enrolled season and all unfinished game tasks. Missing and
    failed games get priority. Process up to 100 games per season per invocation.
    Games omitted by the bound remain queued after the correction window passes.
-5. Refresh box scores, play-by-play, and participating player profiles. Failed
+5. Refresh box scores, play-by-play, and participating player profiles.
+   Four profile workers share one NHL request throttle and parent audit. Failed
    profile refreshes also remain retryable after their original game date.
    Postponed/non-final queued games wait for play without becoming health errors.
 6. Refresh the current/enrolled season's NHL Stats summaries used by career,
@@ -78,6 +81,9 @@ enter completed-game statistical ingestion.
   checkpoints and does not imply historical backfill certification.
 - `daily_work`: dataset/source key, season, status, attempt count, latest parent
   run, check/publication timestamps, retry time, error, and coverage counts.
+- `completed_publication` rows in `daily_work` track committed game snapshots
+  awaiting derived data or cache refresh. A lightweight run has its own
+  `completed_games` parent and never resets full-run freshness.
 - `ingestion_runs.parent_run_id`: explicit parent/child provenance. Existing
   standalone imports retain a null parent.
 

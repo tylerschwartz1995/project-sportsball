@@ -1,0 +1,7 @@
+**
+!pipeline/pyproject.toml
+!pipeline/uv.lock
+!pipeline/src/**/*.py
+!database/alembic.ini
+!database/migrations/**/*.py
+!scripts/hosted/run-job.py

@@ -30,10 +30,16 @@ class OfficialPlayerSeasonRepository:
         *,
         skaters: pl.DataFrame,
         goalies: pl.DataFrame,
+        player_ids: Sequence[int] | None = None,
     ) -> tuple[int, int]:
         """Resolve canonical identities and replace the requested seasons."""
         for model in (OfficialSkaterSeasonStats, OfficialGoalieSeasonStats):
-            self._session.execute(delete(model).where(model.season_id.in_(season_ids)))
+            statement = delete(model).where(model.season_id.in_(season_ids))
+            if player_ids is not None:
+                statement = statement.where(
+                    model.player_id.in_(select(Player.id).where(Player.nhl_id.in_(player_ids)))
+                )
+            self._session.execute(statement)
         skater_rows = self._resolve(skaters)
         goalie_rows = self._resolve(goalies)
         self._insert_batches(OfficialSkaterSeasonStats, skater_rows)

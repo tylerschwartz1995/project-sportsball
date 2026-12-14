@@ -175,3 +175,16 @@ jobs:
           terraform -chdir=infra/hosted init -backend=false -lockfile=readonly
           terraform -chdir=infra/hosted validate
           terraform -chdir=infra/hosted test
+      - name: Validate completed-game scheduling without AWS credentials
+        run: |
+          terraform fmt -check -recursive infra/ingestion
+          terraform -chdir=infra/ingestion init -backend=false -lockfile=readonly
+          terraform -chdir=infra/ingestion validate
+          terraform -chdir=infra/ingestion test
+          bash -n scripts/hosted/fargate-run.sh
+      - name: Smoke test the ingestion container without secrets
+        run: |
+          docker build -t sportsball-ingestion:test -f infra/ingestion/Dockerfile .
+          docker run --rm --entrypoint sportsball sportsball-ingestion:test completed-games --help
+          docker run --rm --entrypoint python sportsball-ingestion:test -c \
+            'from alembic.config import Config; from alembic.script import ScriptDirectory; assert ScriptDirectory.from_config(Config("database/alembic.ini")).get_heads()'

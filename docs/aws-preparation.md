@@ -5,6 +5,11 @@ and has been removed from the repository. Its runtime containers, release
 scripts, SSM tunnel adapter, and Terraform environment are no longer supported.
 No live AWS resource was changed by this cleanup.
 
+The new [completed-game worker](completed-games.md) uses a separate
+`infra/ingestion` Terraform root for short-lived Fargate tasks in Oregon.
+It reuses the existing private archive and state bucket with a dedicated
+state key. Its scheduler defaults to disabled.
+
 Retained infrastructure:
 
 - `infra/aws/bootstrap`: encrypted, versioned Terraform state bucket.

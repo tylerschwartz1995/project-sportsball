@@ -238,12 +238,24 @@ operational procedures, and historical audit/decision records.
 
 The [content audit and implementation decisions](docs/content-audit-implementation.md) document the application’s essential-content policy and coverage corrections.
 
+## Completed-game updates
+
+Preview new NHL finals without writing data. The full daily job still handles
+historical recovery, revised statistics and MoneyPuck.
+
+```bash
+uv run --project pipeline --frozen sportsball completed-games --preview
+```
+
+See [completed-game updates](docs/completed-games.md) for the publishing command,
+Pacific schedule, AWS rehearsal, activation and rollback.
+
 ## Hosted deployment preparation
 
-The selected personal-site setup is Neon PostgreSQL, Vercel Hobby, GitHub Actions
-for ingestion/backups, and private S3 files. Connection guards, two-user private
-access through managed Neon Auth email codes, hosted workflows, and storage-only
-Terraform are implemented. Passkeys are deferred. The website is deployed at
+The personal site uses Neon PostgreSQL, Vercel Hobby and private S3 files.
+GitHub Actions remains the scheduled writer until the Fargate cutover and
+continues to support manual recovery and backups. Access uses passkeys and
+Neon Auth email codes. The website is deployed at
 [Sportsball](https://sportsball-iota.vercel.app), using the restored Neon database.
 Daily ingestion has been active since September 30, 2026; scheduled monthly
 backups remain disabled. See [hosted preparation](docs/hosted-preparation.md).

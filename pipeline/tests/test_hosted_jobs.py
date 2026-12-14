@@ -124,3 +124,58 @@ def test_hosted_backup_selects_single_copy_retention(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(hosted_jobs, "backup", backup)
     assert hosted_jobs.run_job() == 0
     assert called == [True]
+
+
+@pytest.mark.parametrize("mode,flag", [("preview", "--preview"), ("completed", "--revalidate")])
+def test_completed_job_routing(monkeypatch: pytest.MonkeyPatch, mode: str, flag: str) -> None:
+    for key, value in {
+        "HOSTED_JOBS_ENABLED": "true",
+        "JOB_MODE": mode,
+        "SPORTSBALL_DATABASE_URL": URL,
+        "SPORTSBALL_WEB_URL": "https://example.test",
+        "SPORTSBALL_REVALIDATION_TOKEN": "test",
+    }.items():
+        monkeypatch.setenv(key, value)
+    calls: list[list[str]] = []
+
+    def run(args: list[str], _env: dict[str, str]) -> int:
+        if mode == "preview":
+            assert _env["PGOPTIONS"] == "-c default_transaction_read_only=on"
+        calls.append(args)
+        return 0
+
+    monkeypatch.setattr(hosted_jobs, "pipeline", run)
+    assert hosted_jobs.run_job() == 0
+    assert calls == [["verify-database-schema"], ["completed-games", flag]]
+
+
+def test_morning_corrections_keep_advanced_refresh_and_health(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key, value in {
+        "HOSTED_JOBS_ENABLED": "true",
+        "JOB_MODE": "corrections",
+        "AWS_ROLE_CONFIGURED": "test",
+        "SPORTSBALL_ARTIFACT_S3_BUCKET": "test",
+        "SPORTSBALL_DATABASE_URL": URL,
+        "SPORTSBALL_WEB_URL": "https://example.test",
+        "INPUT_RUN_DATE": "",
+        "INPUT_SEASON_ID": "",
+        "INPUT_SKIP_MONEYPUCK": "",
+    }.items():
+        monkeypatch.setenv(key, value)
+    calls: list[list[str]] = []
+
+    def run(args: list[str], env: dict[str, str]) -> int:
+        calls.append(args)
+        assert env["SPORTSBALL_ARTIFACT_BACKEND"] == "s3"
+        return 0
+
+    monkeypatch.setattr(hosted_jobs, "pipeline", run)
+    assert hosted_jobs.run_job() == 0
+    assert calls == [
+        ["verify-database-schema"],
+        ["daily-update", "--correction-days", "1"],
+        ["check-data-health"],
+        ["revalidate-website"],
+    ]

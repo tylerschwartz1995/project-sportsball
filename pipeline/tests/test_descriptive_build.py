@@ -52,7 +52,7 @@ def test_rebuild_replaces_output_atomically_and_records_failures(
             assert all(row.opponent_prior_games == 0 for row in rows)
             successful_run = rows[0].ingestion_run_id
 
-        def fail_after_mutation(session: Session, _run_id: object) -> int:
+        def fail_after_mutation(session: Session, _run_id: object, _season: object) -> int:
             session.execute(delete(ScheduleGameContext))
             raise ValueError("injected computation failure")
 

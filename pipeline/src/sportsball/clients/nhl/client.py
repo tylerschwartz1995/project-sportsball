@@ -4,6 +4,7 @@ import hashlib
 import time
 from dataclasses import dataclass
 from datetime import date
+from threading import Lock
 from types import TracebackType
 from typing import Any, Self
 
@@ -101,6 +102,7 @@ class NhlClient:
         self._request_interval_seconds = request_interval_seconds
         self._max_retries = max_retries
         self._retry_backoff_seconds = retry_backoff_seconds
+        self._request_lock = Lock()
         self._last_request_at: float | None = None
 
     def get_schedule(self, game_date: date) -> ScheduleResponse:
@@ -170,7 +172,9 @@ class NhlClient:
     def _get(self, path: str) -> httpx.Response:
         """GET one NHL resource with throttling and transient retries."""
         for attempt in range(self._max_retries + 1):
-            self._throttle()
+            # Profile workers share one start-rate limit, including retries.
+            with self._request_lock:
+                self._throttle()
             try:
                 response = self._client.get(path)
             except httpx.TransportError:
