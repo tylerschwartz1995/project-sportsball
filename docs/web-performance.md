@@ -203,7 +203,9 @@ or phase, incomplete coverage, a hidden tab or signing out prevent reuse.
 The first visit without matching data waits for the server. If fresh data
 arrives while someone is pressing a link, Teams keeps the original link in
 place through the click or tap. Cancelling the gesture shows the refreshed
-directory. Every tab still uses normal route navigation and access checks.
+directory. A tab that opens immediately scrolls to the top once. The fresh
+response preserves any scrolling since then. Every tab still uses normal
+route navigation and access checks.
 No list is saved to disk.
 
 The response and rendering breakdown appears only when a completed response
