@@ -156,3 +156,19 @@
   background: var(--surface);
 }
 .pregame .game-share span { background: var(--matchup-accent); }
+
+.pregame .meetings { grid-column: 1 / -1; min-width: 0; }
+.meeting-results { display: grid; gap: 16px; align-items: start; }
+.meeting-results ol { max-height: 420px; overflow: auto; }
+.meeting-results li a {
+  display: grid;
+  grid-template-columns: 1fr 4ch 4ch 4ch 2ch auto;
+  text-align: center;
+  min-height: 46px;
+}
+.meeting-results time { text-align: left; width: auto; }
+.meeting-results h3 { min-height: 46px; }
+@media (min-width: 768px) {
+  .meeting-results { grid-template-columns: 4fr 5fr; gap: 24px; }
+  .meeting-results li a { grid-template-columns: 1.5fr 1fr 1fr 1fr 3ch auto; }
+}

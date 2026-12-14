@@ -1,4 +1,5 @@
-import { Fragment } from "react";
+import { Comparison } from "./comparison";
+import { HeadToHead } from "./head-to-head";
 import Link from "@/components/ui/exploration-link";
 import type { GameSummary, GameTeamSummary } from "@/contracts/game";
 import type { Matchup } from "@/data/matchup";
@@ -36,73 +37,22 @@ export function MatchupOverview({
           {playoffs ? "Playoff" : game.gameType === 1 ? "Preseason" : "Season"}{" "}
           Comparison
         </h2>
-        <div className="data-table-shell">
-          <table className="reference-team-comparison w-full table-fixed">
-            <colgroup>
-              <col style={{ width: "29%" }} />
-              <col />
-              <col style={{ width: "29%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col" data-team-code={game.awayTeam.abbreviation}>
-                  {game.awayTeam.abbreviation}
-                </th>
-                <th scope="col">
-                  <span className="sr-only">Metric</span>
-                </th>
-                <th scope="col" data-team-code={game.homeTeam.abbreviation}>
-                  {game.homeTeam.abbreviation}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.map(([key, label, format]) => {
-                if (
-                  game.gameType !== 2 &&
-                  (key === "points" || key === "pointsPct")
-                )
-                  return null;
-                const a = away[key],
-                  b = home[key];
-                const display = (n: number | null) =>
-                  n === null
-                    ? "—"
-                    : format === "percent"
-                      ? (n * 100).toFixed(1) + "%"
-                      : n.toFixed(format === "rate" ? 2 : 0);
-                return (
-                  <Fragment key={key}>
-                    <tr>
-                      <td>{display(a)}</td>
-                      <th scope="row">{label}</th>
-                      <td>{display(b)}</td>
-                    </tr>
-                    {a !== null &&
-                      b !== null &&
-                      a + b > 0 &&
-                      key !== "rest" && (
-                        <tr className="game-share" aria-hidden="true">
-                          <td colSpan={3}>
-                            <div>
-                              <span
-                                data-team-code={game.awayTeam.abbreviation}
-                                style={{ width: `${(100 * a) / (a + b)}%` }}
-                              />
-                              <span
-                                data-team-code={game.homeTeam.abbreviation}
-                                style={{ width: `${(100 * b) / (a + b)}%` }}
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Comparison
+          game={game}
+          rows={metrics
+            .filter(
+              ([key]) =>
+                game.gameType === 2 ||
+                (key !== "points" && key !== "pointsPct"),
+            )
+            .map(([key, label, format]) => [
+              label,
+              away[key],
+              home[key],
+              format,
+              key !== "rest",
+            ])}
+        />
       </div>
       <div>
         <h2>Recent Form · Last 5</h2>
@@ -111,6 +61,7 @@ export function MatchupOverview({
           <Recent team={game.homeTeam} rows={home.recent} playoffs={playoffs} />
         </div>
       </div>
+      <HeadToHead game={game} meetings={matchup.meetings} />
     </div>
   );
 }

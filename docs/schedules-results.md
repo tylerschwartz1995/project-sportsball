@@ -29,6 +29,15 @@ number of completed games. Rest counts intervening schedule days since the
 previous fixture in this phase, including scheduled games for future dates.
 A back-to-back shows zero. Missing history shows a dash.
 
+Head-to-Head defaults to the current season. Use `meetings=5`, `meetings=10`
+or `meetings=all` to include earlier seasons for the same team IDs and phase.
+Only scored finals before the preview start count. The list shows away then
+home with historical abbreviations, newest first. The comparison keeps the
+preview team order. Regular-season records separate overtime and shootout
+losses. Playoff records use wins and losses. Shots per game and pooled 5v5
+xG% require complete coverage for the selected games. Game-level power-play
+opportunities are unavailable, so the comparison omits PP%.
+
 Completed results link to `/games/{nhlGameId}`, which shows the traditional
 box score, NHL scoring summary and Game Flow, plus MoneyPuck
 advanced team/player results, shot maps, forward lines, and defensive pairings
