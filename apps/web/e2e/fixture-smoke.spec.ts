@@ -399,6 +399,35 @@ test("Player profile preserves season, phase and originating search", async ({ p
   await expect(page.getByText("No playoff statistics available.")).toBeVisible();
 });
 
+test("typing before JavaScript loads still runs a single search", async ({ page }) => {
+  let unblock!: () => void;
+  const blocked = new Promise<void>(resolve => { unblock = resolve; });
+  await page.route("**/_next/static/**/*.js*", async route => {
+    await blocked;
+    await route.continue();
+  });
+  const submitted: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname === "/search" && url.searchParams.has("q")) {
+      submitted.push(url.searchParams.get("q")!);
+    }
+  });
+  const field = page.getByRole("searchbox");
+  try {
+    await page.goto("/search?season=20252026", { waitUntil: "commit" });
+    await field.pressSequentially("Skater");
+    await expect(field).toHaveValue("Skater");
+    expect(submitted).toEqual([]);
+  } finally {
+    unblock();
+  }
+  await expect(page.getByRole("link", { name: /Fixture Skater/ }).first()).toBeVisible();
+  await expect(page).toHaveURL(/season=20252026.*q=Skater/);
+  await expect(field).toHaveValue("Skater");
+  expect(submitted).toEqual(["Skater"]);
+});
+
 test("fast typing issues only the latest search and slow navigation shows progress", async ({ page }) => {
   await page.goto("/search?season=20252026");
   const field = page.getByRole("searchbox");
