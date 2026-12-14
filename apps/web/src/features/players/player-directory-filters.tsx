@@ -104,7 +104,7 @@ export function PlayerDirectoryFilters({
         <div>
           <label>
             Sort By
-            <select key={draftCategory} name="sort" defaultValue={selectedSort}>
+            <select key={draftCategory + selectedSort} name="sort" defaultValue={selectedSort}>
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -114,7 +114,7 @@ export function PlayerDirectoryFilters({
           </label>
           <label>
             Direction
-            <select name="dir" key={draftCategory} defaultValue={selectedSort === sort ? direction : "desc"}>
+            <select name="dir" key={draftCategory + direction} defaultValue={selectedSort === sort ? direction : "desc"}>
               <option value="desc">Descending</option>
               <option value="asc">Ascending</option>
             </select>

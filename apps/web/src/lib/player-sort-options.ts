@@ -9,7 +9,7 @@ export const skaterSortOptions = [
   { value: "powerPlayPoints", label: "Power-play points" },
   { value: "hits", label: "Hits" },
   { value: "name", label: "Player name" },
-];
+] as const;
 
 export const goalieSortOptions = [
   { value: "savePercentage", label: "Save percentage" },
@@ -22,4 +22,4 @@ export const goalieSortOptions = [
   { value: "goalsAgainstAverage", label: "Goals-against average" },
   { value: "shutouts", label: "Shutouts" },
   { value: "name", label: "Player name" },
-];
+] as const;

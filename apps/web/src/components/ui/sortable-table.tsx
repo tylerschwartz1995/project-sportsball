@@ -20,6 +20,7 @@ type SortState = {
 };
 
 type SortableTableContextValue = SortState & {
+  local: boolean;
   sortHref: (
     key: string,
     defaultDirection: SortDirection,
@@ -40,7 +41,7 @@ export function SortableTable({
   className,
   defaultSortKey = "",
   defaultDirection = "desc",
-  urlBacked = false,
+  urlBacked,
   directionParam = "direction",
   scrollTarget,
   onSortChange,
@@ -49,7 +50,8 @@ export function SortableTable({
   className?: string;
   defaultSortKey?: string;
   defaultDirection?: SortDirection;
-  urlBacked?: boolean;
+  /** Local links require all matching rows and URL-driven sort state. */
+  urlBacked?: "local" | "server";
   directionParam?: "direction" | "dir";
   scrollTarget?: string;
   /** Legacy caller compatibility; all columns are always visible. */
@@ -146,8 +148,8 @@ export function SortableTable({
   );
 
   const contextValue = useMemo(
-    () => ({ key: activeKey, direction: activeDirection, sort, sortHref }),
-    [activeDirection, activeKey, sort, sortHref],
+    () => ({ key: activeKey, direction: activeDirection, local: urlBacked === "local", sort, sortHref }),
+    [activeDirection, activeKey, sort, sortHref, urlBacked],
   );
 
   return (

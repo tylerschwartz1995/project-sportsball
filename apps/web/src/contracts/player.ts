@@ -69,6 +69,27 @@ export type GoalieSeasonSummary = {
   timeOnIceSeconds: number;
 };
 
+/** Only the fields the basic stats table renders or sorts. */
+type DirectoryIdentity = {
+  nhlPlayerId: number;
+  name: string;
+  position: string | null;
+  teams: Pick<TeamIdentity, "nhlTeamId" | "name" | "abbreviation">[];
+  gamesPlayed: number;
+};
+
+export type DirectorySkater = DirectoryIdentity & Pick<SkaterSeasonSummary,
+  "kind" | "goals" | "assists" | "points" | "plusMinus" | "penaltyMinutes" |
+  "shotsOnGoal" | "powerPlayPoints" | "hits"
+>;
+
+export type DirectoryGoalie = DirectoryIdentity & Pick<GoalieSeasonSummary,
+  "kind" | "wins" | "losses" | "overtimeLosses" | "goalsAgainst" | "saves" |
+  "savePercentage" | "shutouts" | "timeOnIceSeconds"
+>;
+
+export type DirectoryPlayer = DirectorySkater | DirectoryGoalie;
+
 export type PlayerSeasonIndex = {
   seasonId: number;
   skaters: SkaterSeasonSummary[];

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type {
+  DirectoryPlayer,
   GoalieSeasonSummary,
   PlayerDetail,
   PlayerProfile,
@@ -284,6 +285,69 @@ export async function listPlayersBySeason(
   };
 }
 
+function addPositionCondition(conditions: string[], values: unknown[], position: PlayerPositionFilter) {
+  if (position) {
+    values.push(
+      position === "F" ? ["C", "L", "R"] : [position],
+    );
+    conditions.push(`UPPER(COALESCE(player.position, '')) = ANY($${values.length}::text[])`);
+  }
+}
+
+/**
+ * One season, phase and player type. Aggregate the team splits once for the
+ * whole table, keeping partial official totals unknown. The database supplies
+ * the name order so locale differences cannot change ties on the client.
+ */
+export async function listDirectoryPlayers(options: {
+  seasonId: number;
+  gameType: number;
+  category: "skaters" | "goalies";
+  position: PlayerPositionFilter;
+  query: string;
+}): Promise<DirectoryPlayer[]> {
+  const values: unknown[] = [options.seasonId, options.gameType];
+  const conditions = buildCommonDirectoryConditions(
+    { query: options.query, country: "", region: "", city: "" }, values,
+  );
+  const kind = options.category === "goalies" ? "goalie" : "skater";
+  if (kind === "skater") addPositionCondition(conditions, values, options.position);
+  const splitStat = kind === "skater" ? "power_play_points" : "shutouts";
+  const metrics = kind === "skater" ? `
+      stats.goals, stats.assists, stats.points, stats.plus_minus AS "plusMinus",
+      stats.penalty_minutes AS "penaltyMinutes", stats.shots_on_goal AS "shotsOnGoal",
+      stats.hits, splits.total AS "powerPlayPoints"` : `
+      stats.wins, stats.losses, stats.overtime_losses AS "overtimeLosses",
+      stats.goals_against AS "goalsAgainst", stats.saves, stats.save_percentage AS "savePercentage",
+      stats.time_on_ice_seconds AS "timeOnIceSeconds", splits.total AS shutouts`;
+
+  return query<DirectoryPlayer>(`
+    SELECT '${kind}' AS kind, player.nhl_id::integer AS "nhlPlayerId",
+      player.display_name AS name, player.position, stats.games_played AS "gamesPlayed",
+      COALESCE(splits.teams, '[]'::jsonb) AS teams, ${metrics}
+    FROM ${kind}_season_stats AS stats
+    JOIN players AS player ON player.id = stats.player_id
+    LEFT JOIN (
+      SELECT split.player_id,
+        jsonb_agg(jsonb_build_object(
+          'nhlTeamId', team.nhl_id,
+          'abbreviation', COALESCE(team_season.abbreviation, team.abbreviation),
+          'name', COALESCE(team_season.full_name, team.name)
+        ) ORDER BY split.games_played DESC, team.name) AS teams,
+        CASE WHEN count(*) = count(split.${splitStat})
+          THEN sum(split.${splitStat})::integer END AS total
+      FROM official_${kind}_season_stats AS split
+      JOIN teams AS team ON team.id = split.team_id
+      LEFT JOIN team_seasons AS team_season
+        ON team_season.team_id = team.id AND team_season.season_id = split.season_id
+      WHERE split.season_id = $1 AND split.game_type = $2
+      GROUP BY split.player_id
+    ) AS splits ON splits.player_id = stats.player_id
+    WHERE ${conditions.join(" AND ")}
+    ORDER BY player.display_name, player.nhl_id
+  `, values);
+}
+
 export async function listSkaterDirectoryPage(
   options: SkaterDirectoryOptions,
 ): Promise<PlayerDirectoryPage<SkaterSeasonSummary>> {
@@ -292,12 +356,7 @@ export async function listSkaterDirectoryPage(
   const values: unknown[] = [options.seasonId, gameType];
   const conditions = buildCommonDirectoryConditions(options, values);
 
-  if (options.position) {
-    values.push(
-      options.position === "F" ? ["C", "L", "R"] : [options.position],
-    );
-    conditions.push(`UPPER(COALESCE(player.position, '')) = ANY($${values.length}::text[])`);
-  }
+  addPositionCondition(conditions, values, options.position);
   addMinimumCondition(conditions, values, "stats.games_played", options.minGames);
   addMinimumCondition(conditions, values, "stats.goals", options.minGoals);
   addMinimumCondition(conditions, values, "stats.assists", options.minAssists);
@@ -404,7 +463,7 @@ async function listDirectoryPage<Row extends Record<string, unknown>, Player>({
 }
 
 function buildCommonDirectoryConditions(
-  options: PlayerDirectoryOptions,
+  options: Pick<PlayerDirectoryOptions, "query" | "country" | "region" | "city">,
   values: unknown[],
 ): string[] {
   const conditions = ["stats.season_id = $1", "stats.game_type = $2"];

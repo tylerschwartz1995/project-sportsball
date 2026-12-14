@@ -86,6 +86,7 @@ function checkBudgets() {
       ["NAV_CONTENT", 250, 475],
       // Only the controlled fixture guarantees a matching standings snapshot.
       ["TAB_CONTENT", 150, fixture ? 150 : 475],
+      ["SORT_CONTENT", 150, 250],
       ["SEARCH_CONTENT", 450, 750],
       ["PAGE_CONTENT", 1000, 3000],
     ]) {
@@ -152,8 +153,8 @@ async function journey(browser, origin, device, round) {
     await page.waitForFunction(({ label, previous }) =>
       performance.getEntriesByName(label).length > previous, { label, previous });
     const detail = await page.evaluate(label => performance.getEntriesByName(label).at(-1).detail, label);
-    assert.equal(detail.name, name);
-    record({ event: "web-vital", route, device, ...detail });
+    assert.equal(detail.name, name === "SORT_CONTENT" ? "NAV_CONTENT" : name);
+    record({ event: "web-vital", route, device, ...detail, name });
   }
 
   async function open(route, path, selector, coldLimit) {
@@ -170,6 +171,48 @@ async function journey(browser, origin, device, round) {
     const queries = queriesSince(start);
     record({ event: "page-budget", route, device, queries, maxQueries: cold ? coldLimit : 0, ...info });
     console.log(`${device} ${route} · ${queries} SQL · ${info.requests} background · ${info.nodes} nodes · ${info.bytes} bytes`);
+  }
+
+  async function sortColumn(route, path, key, coldLimit) {
+    const selector = `th a[href*="sort=${key}&"]`;
+    await open(route, path, selector, coldLimit);
+    const start = records.length;
+    const previous = await count();
+    const requests = [];
+    const track = request => {
+      if (new URL(request.url()).searchParams.has("_rsc") || request.isNavigationRequest()) {
+        requests.push(request.resourceType());
+      }
+    };
+    page.on("request", track);
+    const target = page.locator(selector).first();
+    if (mobile) await target.tap();
+    else await target.click();
+    await measure(route, "SORT_CONTENT", previous);
+    assert.equal(new URL(page.url()).searchParams.get("sort"), key);
+    assert.equal(await page.locator('th[aria-sort="descending"] a').first()
+      .evaluate(link => new URL(link.href).searchParams.get("sort")), key);
+    // The archive has enough rows to check that sorting crosses page
+    // boundaries. Choose counting stats so every displayed number is exact.
+    if (!fixture) {
+      const values = () => page.locator('th[aria-sort="descending"]').first().evaluate(header =>
+        Array.from(header.closest("table").tBodies[0].rows, row =>
+          Number(row.cells[header.cellIndex].textContent.trim())));
+      const first = await values();
+      const beforePage = await count();
+      const next = page.locator('.workspace-pagination a[href*="page=2"]').first();
+      if (mobile) await next.tap();
+      else await next.click();
+      await page.waitForFunction(({ label, beforePage }) =>
+        performance.getEntriesByName(label).length > beforePage, { label: navMark, beforePage });
+      assert.equal(new URL(page.url()).searchParams.get("page"), "2");
+      const both = [...first, ...await values()];
+      assert.ok(first.length && both.length > first.length && both.every(Number.isFinite));
+      assert.deepEqual(both, both.toSorted((a, b) => b - a), `Incorrect order across pages on ${route}`);
+    }
+    page.off("request", track);
+    assert.deepEqual(requests, [], `Sort or pagination requested another page on ${route}`);
+    assert.equal(queriesSince(start), 0, `Sort or pagination queried PostgreSQL on ${route}`);
   }
 
   async function follow(route, selector, expected, limit) {
@@ -227,6 +270,15 @@ async function journey(browser, origin, device, round) {
     await open("games/scheduled", "/games?season=20262027&date=2026-10-10", ".slate-game", 2);
     await follow("games/preview", "a[href^='/games/2026020001']", ".pregame", 2);
     await open("games/preview", "/games/2026020001", ".pregame", 0);
+  }
+  await sortColumn("players/skaters", "/players?season=20252026&view=basic&type=skaters", "goals", 1);
+  const player = fixture ? "8470001" : "8478402";
+  await sortColumn("players/game-log", `/players/${player}/games?season=20252026`, "points", 4);
+  await sortColumn("teams/game-log", `/teams/${team}/games?season=20252026`, "shots", 1);
+  if (!fixture) {
+    // The synthetic dataset has no goalie appearances.
+    await sortColumn("players/goalies", "/players?season=20252026&view=basic&type=goalies", "wins", 1);
+    await sortColumn("players/goalie-log", "/players/8478872/games?season=20252026", "saves", 4);
   }
   await page.close();
 }

@@ -20,6 +20,9 @@ export const routes = {
   "teams/game-log": "Team game log",
   "teams/lines": "Team lines",
   "players/directory": "Players",
+  "players/skaters": "Skater stats",
+  "players/goalies": "Goalie stats",
+  "players/goalie-log": "Goalie game log",
   "players/profile": "Player profile",
   "players/game-log": "Player game log",
   "analytics/directory": "Advanced stats",
@@ -68,7 +71,8 @@ function clean(raw, production, time) {
   const result = { source, recordedAt, run, route: route ?? "unknown", event: raw.event };
   if (raw.device === "desktop" || raw.device === "mobile") result.device = raw.device;
   if (raw.event === "web-vital") {
-    if (!names.has(raw.name)) return;
+    const localSort = raw.name === "SORT_CONTENT" && (source === "archive" || source === "fixture");
+    if (!localSort && !names.has(raw.name)) return;
     result.name = raw.name;
     if (validRouteContext(raw)) {
       for (const field of ["routeView", "routeSubView", "routePhase"]) {

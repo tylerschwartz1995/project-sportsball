@@ -12,6 +12,7 @@ export function ResultNavigation({
   totalItems,
   pageSize,
   pageSizes = [25, 50, 100],
+  local = false,
   scrollTarget,
 }: {
   path: string;
@@ -23,6 +24,7 @@ export function ResultNavigation({
   totalItems: number;
   pageSize: number;
   pageSizes?: readonly number[];
+  local?: boolean;
   scrollTarget: string;
 }) {
   return (
@@ -36,6 +38,7 @@ export function ResultNavigation({
           <span>Rows</span>
           {pageSizes.map((size) => (
             <Link
+              local={local}
               key={size}
               href={buildSizeHref(path, params, size, scrollTarget)}
               aria-current={size === pageSize ? "true" : undefined}
@@ -46,6 +49,7 @@ export function ResultNavigation({
         </div>
       </div>
       <Pagination
+        localPageKey={local ? "page" : undefined}
         path={path}
         currentPage={currentPage}
         totalPages={totalPages}

@@ -64,3 +64,19 @@ export function paginate<T>(
     lastItem: start + pageItems.length,
   };
 }
+
+let collator: Intl.Collator | undefined;
+
+export function compareNullable(
+  left: string | number | null,
+  right: string | number | null,
+  direction: "asc" | "desc",
+): number {
+  if (left === null) return right === null ? 0 : 1;
+  if (right === null) return -1;
+  const comparison = typeof left === "number" && typeof right === "number"
+    ? left - right
+    : (collator ??= new Intl.Collator("en", { numeric: true, sensitivity: "base" }))
+        .compare(String(left), String(right));
+  return direction === "asc" ? comparison : -comparison;
+}

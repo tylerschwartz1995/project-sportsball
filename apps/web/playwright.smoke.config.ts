@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["fixture-smoke.spec.ts", "private-access.spec.ts", "performance-report.spec.ts"],
+  testMatch: ["fixture-smoke.spec.ts", "table-sorting.spec.ts", "private-access.spec.ts", "performance-report.spec.ts"],
   timeout: 30_000,
   fullyParallel: false,
   workers: 1,

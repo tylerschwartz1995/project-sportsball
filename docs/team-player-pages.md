@@ -10,11 +10,15 @@ The current feature inventory is maintained in [App scope](app-simplification.md
   and sorting reuse it locally and keep shareable URLs.
 - `/teams/{id}` opens on Overview with Schedule, Roster, Lines and Advanced tabs.
   Lines sorts the full filtered sample before showing 50 combinations per page.
-- `/players`: season leaders and paginated basic statistics with name, player-type, and position
-  controls, plus Advanced Stats. Filters apply automatically.
+- `/players` opens on Leaders. Basic Stats applies name, player type and position
+  filters automatically. Sorting covers all matching players before showing
+  50 per page. Sorting and paging update the URL locally. Advanced Stats
+  retains its own set of filters.
 - `/players/{id}`: identity, compact biography, and a single season-history
   table with a phase switch and career-total footer.
-- `/teams/{id}/games` and `/players/{id}/games`: retained selected-season game logs.
+- `/teams/{id}/games` and `/players/{id}/games` sort and page the selected season
+  and phase locally. Recent form stays in chronological display order, with
+  the newest game first, regardless of the table order.
 
 `/search` finds historical and current players, clubs and team abbreviations. The
 former comparison page redirects into the current app. There

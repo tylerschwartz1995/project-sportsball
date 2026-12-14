@@ -9,6 +9,7 @@ const sources = {
   production: "Production logs", check: "Release comparison",
 };
 const recent = refresh?.indices.map(index => rows[index]) ?? [];
+const sorting = location.hash === "#sorting";
 const devices = { desktop: "Desktop", mobile: "Mobile" };
 const source = byId("source"), run = byId("run"), previous = byId("previous");
 const device = byId("device"), metric = byId("metric");
@@ -63,6 +64,7 @@ const measurements = [
   ["browser-check", "Browser steps", "Elapsed time from a browser action to visible content, including automation overhead. Only completed runs are timed."],
   ["NAV_CONTENT", "Page navigation", "Click to the resolved destination, including rendering and two animation frames."],
   ["TAB_CONTENT", "Tab ready", "Local benchmark from click to a visible, enabled Search field or Teams link. Page navigation separately measures the resolved route."],
+  ["SORT_CONTENT", "Column sorting", "Local benchmark from a column click or tap until the reordered table has rendered and two frames have passed."],
   ["PAGE_CONTENT", "Initial page load", "Start of document request to visible, interactive primary content."],
   ["SEARCH_CONTENT", "Search results", "Last input to visible results, including the typing delay."],
   ["responseMs", "Response received", "Submission to end of the matching response. Includes network, server time and data transfer."],
@@ -311,7 +313,7 @@ function show() {
     stat("Cache hit rate", ratio(cacheHits + fills ? 100 * cacheHits / (cacheHits + fills) : null), reads.length ? `${cacheHits} hits · ${fills} fills` : "No server data");
   }
   const available = measurements.filter(([key]) => measured(items, key).length);
-  options(metric, available, metric.value);
+  options(metric, available, metric.value || (sorting ? "SORT_CONTENT" : ""));
   byId("latency").hidden = !available.length;
   showLatency();
   byId("panels").replaceChildren();
@@ -348,7 +350,10 @@ function show() {
 function pickRun() {
   const runs = byRun.get(source.value);
   const earlier = Array.from(runs.keys()).filter(id => run.value !== "recent" && id < run.value).sort().reverse();
-  const baseline = source.value === "archive" ? earlier.at(-1) : earlier[0];
+  // Older runs predate the column benchmark. Compare the sorting shortcut
+  // with the last run that actually measured the same interaction.
+  const priorSort = sorting && earlier.find(id => measured(runs.get(id), "SORT_CONTENT").length);
+  const baseline = priorSort || (source.value === "archive" ? earlier.at(-1) : earlier[0]);
   options(previous, [...earlier.map(id => [id, stamp(id)]), ["", "None"]], baseline ?? "");
   const choices = Object.entries(devices).filter(([id]) => currentRows().some(r => r.device === id));
   options(device, [["", "All devices"], ...choices], device.options.length ? device.value :
@@ -365,7 +370,7 @@ function pickSource() {
   pickRun();
 }
 options(source, Object.entries(sources).filter(([id]) => byRun.has(id)),
-  location.hash === "#check" ? "check" : refresh || location.hash === "#production" ? "production" : "");
+  sorting ? "archive" : location.hash === "#check" ? "check" : refresh || location.hash === "#production" ? "production" : "");
 source.onchange = pickSource;
 run.onchange = pickRun;
 previous.onchange = device.onchange = show;

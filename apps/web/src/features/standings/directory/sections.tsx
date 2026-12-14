@@ -34,7 +34,7 @@ export function StandingsTable({
   return (
     <WorkspacePanel className="standings-panel">
       <SortableTable
-        urlBacked
+        urlBacked="local"
         defaultSortKey={defaultSortKey}
         defaultDirection={defaultDirection}
       >
@@ -44,7 +44,6 @@ export function StandingsTable({
               <tr>
                 {standingsColumns.map((column) => (
                   <SortableHeader
-                    local
                     key={column.key}
                     label={column.label}
                     sortKey={column.key}

@@ -12,7 +12,14 @@ import {
   getGamesByDate,
   getGameCalendar,
 } from "@/data/games";
-import { getPlayerDetail, listPlayersBySeason } from "@/data/players";
+import {
+  getPlayerDetail, listDirectoryPlayers, listGoalieDirectoryPage,
+  listPlayersBySeason, listSkaterDirectoryPage,
+} from "@/data/players";
+import { sortDirectoryPlayers } from "@/features/players/directory/logic";
+import { paginate } from "@/lib/directory";
+import { packDirectory, unpackDirectory } from "@/lib/player-directory-data";
+import { goalieSortOptions, skaterSortOptions } from "@/lib/player-sort-options";
 import { getGamePlayByPlay } from "@/data/play-by-play";
 import { listSeasons } from "@/data/seasons";
 import { getStandings } from "@/data/standings";
@@ -22,6 +29,33 @@ const databaseTestsEnabled =
   process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS === "1";
 
 describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
+  it("matches the paged SQL rankings across columns, ties and the page boundary", async () => {
+    for (const category of ["skaters", "goalies"] as const) {
+      const filters = { seasonId: 20252026, gameType: 2, category, position: "", query: "" } as const;
+      const players = await listDirectoryPlayers(filters);
+      const rows = unpackDirectory(packDirectory(players));
+      expect(rows).toEqual(players);
+      expect(rows.length).toBeGreaterThan(50);
+      const options = category === "skaters" ? skaterSortOptions : goalieSortOptions;
+      for (const { value: sort } of options) {
+        for (const direction of ["asc", "desc"] as const) {
+          const params = {
+            ...filters, sort, direction, requestedPage: 1, pageSize: 100,
+            minGames: 0, country: "", region: "", city: "",
+          };
+          const expected = category === "skaters"
+            ? await listSkaterDirectoryPage({ ...params, minGoals: 0, minAssists: 0, minPoints: 0 })
+            : await listGoalieDirectoryPage({ ...params, minWins: 0, minSavePercentage: 0 });
+          const sorted = sortDirectoryPlayers(rows, sort, direction);
+          const firstTwoPages = [1, 2].flatMap(page => paginate(sorted, page, 50).items);
+          expect(firstTwoPages.map(row => row.nhlPlayerId), [category, sort, direction].join(" "))
+            .toEqual(expected.items.map(row => row.nhlPlayerId));
+          expect(sorted).toHaveLength(expected.totalItems);
+        }
+      }
+    }
+  });
+
   it("cuts off preview results before puck drop and suppresses full-season feeds", async () => {
     const game = await getGameSummary(2025020495);
     const { away, meetings } = await getMatchup(game!);

@@ -26,6 +26,16 @@ describe("offline performance history", () => {
     expect(readRecords(JSON.stringify(rows))).toEqual(rows);
   });
 
+  it("keeps sorting samples separate from page visits and production logs", () => {
+    const sort = { ...event, recordedAt, run: recordedAt, name: "SORT_CONTENT", route: "players/skaters" };
+    for (const source of ["archive", "fixture"]) {
+      const rows = readRecords(JSON.stringify({ ...sort, source }));
+      expect(rows).toMatchObject([{ source, name: "SORT_CONTENT", route: "players/skaters", value: 43.6 }]);
+      expect(JSON.stringify(rows)).not.toContain("private");
+    }
+    expect(readRecords(JSON.stringify(sort), true)).toEqual([]);
+  });
+
   it("ignores misleading or malformed input and keeps unknown database calls anonymous", () => {
     const valid = { ...event, recordedAt };
     const invalid = [

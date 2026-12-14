@@ -22,16 +22,12 @@ export function TableScroll({
         previous.x === x && previous.y === y ? previous : { x, y },
       );
     };
+    // Let the browser finish layout before measuring overflow. Observe both
+    // the region and the table without a synchronous read on every row move.
     const observer = new ResizeObserver(measure);
     observer.observe(region);
     for (const table of region.querySelectorAll("table")) observer.observe(table);
-    const mutations = new MutationObserver(measure);
-    mutations.observe(region, { childList: true, subtree: true });
-    measure();
-    return () => {
-      observer.disconnect();
-      mutations.disconnect();
-    };
+    return () => observer.disconnect();
   }, [children]);
 
   const hint = [

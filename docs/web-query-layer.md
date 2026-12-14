@@ -65,6 +65,19 @@ one parameterized statement, keeping Unicode folding and the player result cap.
 For detail behavior see [games](game-box-scores.md), [teams and players](team-player-pages.md)
 and [advanced analytics](advanced-analytics.md).
 
+Basic player stats use a single query for the selected season, phase, player
+type, position and name. The query returns the fields needed to display or rank
+the rows in database name order. The server groups team splits once and keeps
+incomplete totals unknown. Multi-page skater results send one list per field
+and one copy of each team. The browser sorts this data before paging, using
+the database name order for ties. The shared cache omits sort and page
+parameters. Name searches bypass it. Leaders still use their own small read.
+
+Game logs pass only the selected phase of the season to the browser. The same
+URL drives the initial order and later changes to columns, page and page size.
+Opening a link directly, switching phase or requesting another season still
+goes through the normal server checks.
+
 A visible link alone does not load its destination. Deliberate hover and
 keyboard focus can warm a link after 100 ms. A click requests the destination's
 static chunks alongside its route response. The production build generates an

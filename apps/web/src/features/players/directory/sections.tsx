@@ -1,3 +1,9 @@
+import { StatsTabs } from "@/components/ui/stats-tabs";
+import { WorkspacePageHeader } from "@/components/ui/workspace-primitives";
+import type { SeasonSummary } from "@/contracts/season";
+import type { SeasonPhase } from "@/contracts/season-phase";
+import { SeasonPhaseFilter } from "@/features/league/season-phase-filter";
+import { SeasonPicker } from "@/features/league/season-picker";
 import Link from "@/components/ui/exploration-link";
 
 export function DirectoryEmptyState({
@@ -21,19 +27,38 @@ export function DirectoryEmptyState({
   );
 }
 
-export function NumericCell({
-  value,
-  highlight = false,
+export function DirectoryHeader({
+  selectedSeason, seasons, phase, category, params,
 }: {
-  value: number | string;
-  highlight?: boolean;
+  selectedSeason: SeasonSummary | undefined;
+  seasons: SeasonSummary[];
+  phase: SeasonPhase;
+  category: "skaters" | "goalies";
+  params: Record<string, string>;
 }) {
   return (
-    <td
-      className={`workspace-semantic-number px-3 py-3 text-center tabular-nums ${highlight ? "font-semibold text-[var(--accent)]" : "text-[var(--foreground-soft)]"
-        }`}
-    >
-      {value}
-    </td>
+    <>
+      <WorkspacePageHeader
+        eyebrow="Player statistics"
+        title="Players"
+        description=""
+        action={
+          <SeasonPicker seasons={seasons} selectedSeasonId={selectedSeason?.id} params={params} />
+        }
+      />
+      {selectedSeason && (
+        <div className="reference-stats-context">
+          <StatsTabs
+            leaders={params.view === "leaders"} subject="players"
+            seasonId={selectedSeason.id} phase={phase} type={category}
+          />
+          <SeasonPhaseFilter
+            active={phase}
+            path="/players"
+            params={{ ...params, season: selectedSeason.id }}
+          />
+        </div>
+      )}
+    </>
   );
 }
