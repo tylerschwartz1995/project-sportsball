@@ -9,6 +9,7 @@ import { getMoneyPuckTeamSeason as getMoneyPuckTeamSeasonRead } from "./advanced
 import { getMoneyPuckGameAnalytics as getMoneyPuckGameAnalyticsRead } from "./advanced-game";
 import { getGamePlayByPlay as getGamePlayByPlayRead } from "./play-by-play";
 import { listAdvancedSkaterLeaders as listAdvancedSkaterLeadersRead, listAdvancedGoalieLeaders as listAdvancedGoalieLeadersRead, listAdvancedTeamLeaders as listAdvancedTeamLeadersRead } from "./advanced-leaderboard";
+import { teamLineRow } from "@/lib/team-lines";
 import { listMoneyPuckSeasonUnits as listMoneyPuckSeasonUnitsRead } from "./season-units";
 
 export const getPlayerDetail = sharedRead("getPlayerDetail-v1", getPlayerDetailRead, 300, ["statistics"]);
@@ -31,7 +32,11 @@ export const getGamePlayByPlay = seasonRead("getGamePlayByPlay-v2", getGamePlayB
 export const listAdvancedSkaterLeaders = seasonRead("listAdvancedSkaterLeaders-v3", listAdvancedSkaterLeadersRead, season => season);
 export const listAdvancedGoalieLeaders = seasonRead("listAdvancedGoalieLeaders-v2", listAdvancedGoalieLeadersRead, season => season);
 export const listAdvancedTeamLeaders = seasonRead("listAdvancedTeamLeaders-v4", listAdvancedTeamLeadersRead, season => season);
-export const listMoneyPuckSeasonUnits = seasonRead("listMoneyPuckSeasonUnits-v2", listMoneyPuckSeasonUnitsRead, season => season);
+export const listMoneyPuckSeasonUnits = seasonRead("team-lines-v3",
+  async (...args: Parameters<typeof listMoneyPuckSeasonUnitsRead>) =>
+    (await listMoneyPuckSeasonUnitsRead(...args)).map(teamLineRow),
+  season => season,
+);
 
 import { getMoneyPuckPlayerSeasons as advancedPlayers } from "./advanced";
 export const getMoneyPuckPlayerSeasons = seasonRead("comparison-advanced-v1", advancedPlayers, (_, season) => season);
