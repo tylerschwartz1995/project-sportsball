@@ -12,7 +12,7 @@ import {
   getGameHeader,
   getGamesByDate,
   getTeamSchedule,
-  listGameDates,
+  getGameCalendar,
 } from "@/data/games";
 
 describe("game queries", () => {
@@ -21,15 +21,22 @@ describe("game queries", () => {
   });
 
   it("lists dates in a stable order independent of the database clock", async () => {
-    queryMock.mockResolvedValue([
-      { game_date: "2026-06-14", game_count: 1, has_results: false },
-      { game_date: "2026-06-11", game_count: 1, has_results: true },
-    ]);
+    queryMock.mockResolvedValue([{
+      seasons: [{ id: 20252026, start_year: 2025, end_year: 2026 }],
+      days: [
+        { game_date: "2026-06-14", game_count: 1, has_results: false },
+        { game_date: "2026-06-11", game_count: 1, has_results: true },
+      ],
+    }]);
 
-    await expect(listGameDates(20252026)).resolves.toEqual([
-      { date: "2026-06-14", gameCount: 1, hasResults: false },
-      { date: "2026-06-11", gameCount: 1, hasResults: true },
-    ]);
+    await expect(getGameCalendar(20252026)).resolves.toEqual({
+      seasons: [{ id: 20252026, startYear: 2025, endYear: 2026, label: "2025–26" }],
+      gameDates: [
+        { date: "2026-06-14", gameCount: 1, hasResults: false },
+        { date: "2026-06-11", gameCount: 1, hasResults: true },
+      ],
+    });
+    expect(queryMock).toHaveBeenCalledOnce();
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("ORDER BY game_date DESC"),
       [20252026, null, null],
@@ -96,9 +103,9 @@ describe("game queries", () => {
   });
 
   it("filters dates and games by season phase when requested", async () => {
-    queryMock.mockResolvedValue([]);
+    queryMock.mockResolvedValueOnce([{ seasons: [], days: [] }]).mockResolvedValue([]);
 
-    await listGameDates(20252026, 3);
+    await getGameCalendar(20252026, 3);
     await getGamesByDate(20252026, "2026-06-14", 3);
 
     expect(queryMock).toHaveBeenNthCalledWith(
@@ -114,9 +121,9 @@ describe("game queries", () => {
   });
 
   it("limits schedule dates to a selected team", async () => {
-    queryMock.mockResolvedValue([]);
+    queryMock.mockResolvedValueOnce([{ seasons: [], days: [] }]).mockResolvedValue([]);
 
-    await listGameDates(20252026, 2, 23);
+    await getGameCalendar(20252026, 2, 23);
 
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("away_team_id"),

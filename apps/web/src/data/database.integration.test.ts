@@ -10,7 +10,7 @@ import {
   getGameSummary,
   getGameBoxScore,
   getGamesByDate,
-  listGameDates,
+  getGameCalendar,
 } from "@/data/games";
 import { getPlayerDetail, listPlayersBySeason } from "@/data/players";
 import { getGamePlayByPlay } from "@/data/play-by-play";
@@ -113,7 +113,7 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
       true,
     );
 
-    const gameDates = await listGameDates(historicalSeasons[0].id);
+    const { gameDates } = await getGameCalendar(historicalSeasons[0].id);
     expect(gameDates[0]).toEqual({
       date: "2026-06-14",
       gameCount: 1,

@@ -1,16 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getGamesByDate, listGameDates } from "@/data/performance-cache";
+import { getGamesByDate, getGameCalendar } from "@/data/performance-cache";
 import { loadGamesPage } from "./loader";
 
-vi.mock("@/data/page-cache", () => ({
-  listCachedScheduleSeasons: async () => [{ id: 20262027 }],
-}));
 vi.mock("@/data/performance-cache", () => ({
   getGamesByDate: vi.fn(async () => []),
-  listGameDates: vi.fn(),
+  getGameCalendar: vi.fn(),
 }));
 
+const seasons = [{ id: 20262027, label: "2026–27", startYear: 2026, endYear: 2027 }];
 const dates = [
   { date: "2026-12-15", gameCount: 3, hasResults: false },
   { date: "2026-12-14", gameCount: 5, hasResults: false },
@@ -21,7 +19,7 @@ describe("opening Games", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-14T14:59:59Z"));
-    vi.mocked(listGameDates).mockResolvedValue(dates);
+    vi.mocked(getGameCalendar).mockResolvedValue({ seasons, gameDates: dates });
   });
 
   afterEach(() => {
@@ -56,9 +54,28 @@ describe("opening Games", () => {
 
   it("shows an off-day instead of jumping to tomorrow's games", async () => {
     vi.setSystemTime(new Date("2026-12-14T16:00:00Z"));
-    vi.mocked(listGameDates).mockResolvedValue([dates[0], dates[2]]);
+    vi.mocked(getGameCalendar).mockResolvedValue({ seasons, gameDates: [dates[0], dates[2]] });
     const page = await loadGamesPage({ searchParams: Promise.resolve({}) });
     expect(page.selectedDate).toBe("2026-12-14");
     expect(page.visibleGames).toEqual([]);
+    expect(getGamesByDate).not.toHaveBeenCalled();
+  });
+
+  it("uses the current calendar for an unavailable season without mixing cache keys", async () => {
+    vi.mocked(getGameCalendar).mockResolvedValueOnce({ seasons, gameDates: [] });
+    const page = await loadGamesPage({ searchParams: Promise.resolve({ season: "19001901" }) });
+    expect(getGameCalendar).toHaveBeenNthCalledWith(1, 19001901);
+    expect(getGameCalendar).toHaveBeenNthCalledWith(2, null);
+    expect(page.selectedSeason?.id).toBe(20262027);
+    expect(getGamesByDate).toHaveBeenCalledWith(20262027, "2026-12-13");
+  });
+
+  it("returns an empty slate without another read when no schedule exists", async () => {
+    vi.mocked(getGameCalendar).mockResolvedValue({ seasons: [], gameDates: [] });
+    const page = await loadGamesPage({ searchParams: Promise.resolve({}) });
+    expect(page.selectedSeason).toBeUndefined();
+    expect(page.visibleGames).toEqual([]);
+    expect(getGameCalendar).toHaveBeenCalledOnce();
+    expect(getGamesByDate).not.toHaveBeenCalled();
   });
 });

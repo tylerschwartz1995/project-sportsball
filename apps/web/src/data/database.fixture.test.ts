@@ -2,11 +2,11 @@ import { getPlayerDetail, getPlayerProfile, listGoalieDirectoryPage, listPlayerL
 import { getMoneyPuckGameAnalytics } from "@/data/advanced-game";
 import { closeDatabasePool } from "@/data/database";
 import { getServiceHealth } from "@/data/health";
-import { getGameBoxScore, getGameHeader, getGamesByDate, getGameTeamTotals } from "@/data/games";
+import { getGameBoxScore, getGameCalendar, getGameHeader, getGamesByDate, getGameTeamTotals } from "@/data/games";
 import { getGamePlayByPlay } from "@/data/play-by-play";
 import { getPlayerCareer } from "@/data/player-career";
 import { searchDirectory } from "@/data/player-search";
-import { listScheduleSeasons, listSeasons } from "@/data/seasons";
+import { listSeasons } from "@/data/seasons";
 import { getTeamIdentityForSeason, getTeamSeasonDetail, listTeamRecords, listTeamSeasons, listTeamsBySeason } from "@/data/teams";
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -58,7 +58,13 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
 
   it("distinguishes statistical seasons from future schedule-only seasons", async () => {
     expect((await listSeasons()).map(row => row.id)).toEqual([20252026, 20242025]);
-    expect((await listScheduleSeasons()).map(row => row.id)).toEqual([20262027, 20252026, 20242025]);
+    const current = await getGameCalendar(null);
+    expect(current.seasons.map(row => row.id)).toEqual([20262027, 20252026, 20242025]);
+    expect(current.gameDates).toEqual([{ date: "2026-10-10", gameCount: 1, hasResults: false }]);
+    expect((await getGameCalendar(19001901)).gameDates).toEqual([]);
+    expect((await getGameCalendar(20252026)).gameDates).toContainEqual({
+      date: "2025-10-10", gameCount: 1, hasResults: true,
+    });
     expect(await listTeamSeasons(59)).toMatchObject([
       { season: { id: 20262027 }, hasStats: false, hasSchedule: true },
       { season: { id: 20252026 }, hasStats: true, hasSchedule: true },

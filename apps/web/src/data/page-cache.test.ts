@@ -7,7 +7,6 @@ const unstableCacheMock = vi.hoisted(() =>
 vi.mock("next/cache", () => ({ unstable_cache: unstableCacheMock }));
 vi.mock("@/data/seasons", () => ({
   listSeasons: vi.fn(),
-  listScheduleSeasons: vi.fn(),
 }));
 vi.mock("@/data/standings", () => ({
   getStandings: vi.fn(),
@@ -30,11 +29,6 @@ describe("page cache policy", () => {
     expect(unstableCacheMock).toHaveBeenCalledWith(
       expect.any(Function),
       ["page-seasons-v1", "envelope-v3", source],
-      { revalidate: 3_600, tags: ["ingestion", "seasons"] },
-    );
-    expect(unstableCacheMock).toHaveBeenCalledWith(
-      expect.any(Function),
-      ["page-schedule-seasons-v1", "envelope-v3", source],
       { revalidate: 3_600, tags: ["ingestion", "seasons"] },
     );
     for (const key of [

@@ -181,7 +181,7 @@ async function journey(browser, origin, device, round) {
     if (queriesSince(start) > (cold ? limit : 0)) failures.push(`Unexpected SQL loading ${route}`);
   }
 
-  await open("games/directory", `/games?season=20252026&date=${date}`, ".slate-game", 3);
+  await open("games/directory", `/games?season=20252026&date=${date}`, ".slate-game", 2);
   await follow("games/detail", `a[href^='/games/${game}']`, ".game-detail h1", fixture ? 5 : 2);
   await follow("standings/directory", ".site-navigation a[href^='/standings']", ".standings-page", 2);
   await follow("teams/directory", ".site-navigation a[href^='/teams']", ".team-groups", 1);

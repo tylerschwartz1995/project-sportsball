@@ -9,7 +9,7 @@ import type {
   TeamSkaterSplit,
 } from "@/contracts/team";
 import { query } from "@/data/database";
-import { formatSeasonLabel } from "@/contracts/season";
+import { seasonSummary, type SeasonRow } from "@/data/seasons";
 
 type TeamStatsRow = {
   team_id: number;
@@ -217,10 +217,7 @@ async function readTeams(
 
 /** Profiles include upcoming schedules. Game logs require statistical coverage. */
 export async function listTeamSeasons(nhlTeamId: number) {
-  const rows = await query<{
-    id: number;
-    start_year: number;
-    end_year: number;
+  const rows = await query<SeasonRow & {
     has_stats: boolean;
     has_schedule: boolean;
   }>(
@@ -244,10 +241,7 @@ export async function listTeamSeasons(nhlTeamId: number) {
     [nhlTeamId],
   );
   return rows.map((row) => ({
-    season: {
-      id: row.id, startYear: row.start_year, endYear: row.end_year,
-      label: formatSeasonLabel(row.start_year, row.end_year),
-    },
+    season: seasonSummary(row),
     hasStats: row.has_stats,
     hasSchedule: row.has_schedule,
   }));

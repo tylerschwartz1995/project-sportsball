@@ -2,7 +2,7 @@ import "server-only";
 
 import { seasonRead, trackedCache } from "@/data/shared-cache";
 
-import { listScheduleSeasons, listSeasons } from "@/data/seasons";
+import { listSeasons } from "@/data/seasons";
 
 import { getStandings } from "@/data/standings";
 import { getTeamGameLog } from "@/data/game-logs";
@@ -22,12 +22,6 @@ const ACTIVE_DATA_SECONDS = 300;
 export const listCachedSeasons = trackedCache(
   listSeasons,
   ["page-seasons-v1"],
-  { revalidate: REFERENCE_DATA_SECONDS, tags: ["seasons"] },
-);
-
-export const listCachedScheduleSeasons = trackedCache(
-  listScheduleSeasons,
-  ["page-schedule-seasons-v1"],
   { revalidate: REFERENCE_DATA_SECONDS, tags: ["seasons"] },
 );
 

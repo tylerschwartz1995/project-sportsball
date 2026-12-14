@@ -3,6 +3,7 @@ import "server-only";
 import type { GameBoxScore, GameDateSummary, GameGoalieStats, GameSkaterStats, GameSummary, GameTeamTotals } from "@/contracts/game";
 
 import { query } from "@/data/database";
+import { seasonSummary, type SeasonRow } from "@/data/seasons";
 
 type GameDateRow = {
   game_date: string;
@@ -173,13 +174,21 @@ const gameSelect = `
   ${gameRecordJoin("home")}
 `;
 
-export async function listGameDates(
-  seasonId: number,
+/** Read the season choices and the requested calendar in the same snapshot.
+ * An unavailable explicit season returns no dates, so the loader can use the
+ * default cache key without storing the live calendar as an archived season.
+ */
+export async function getGameCalendar(
+  seasonId: number | null,
   gameType?: number,
   teamNhlId?: number,
-): Promise<GameDateSummary[]> {
-  const rows = await query<GameDateRow>(
+) {
+  const [row] = await query<{ seasons: SeasonRow[]; days: GameDateRow[] }>(
     `
+    WITH available AS (
+      SELECT id, start_year, end_year FROM seasons
+      WHERE EXISTS (SELECT 1 FROM games WHERE season_id = seasons.id)
+    ), days AS (
       SELECT
         game_date::text AS game_date,
         COUNT(*)::integer AS game_count,
@@ -189,7 +198,7 @@ export async function listGameDates(
           WHERE game_id = games.id AND team_id IN (games.away_team_id, games.home_team_id)
         )) AS has_results
       FROM games
-      WHERE season_id = $1
+      WHERE season_id = COALESCE($1, (SELECT MAX(id) FROM available))
         AND ($2::smallint IS NULL OR game_type = $2)
         AND (
           $3::integer IS NULL
@@ -197,16 +206,20 @@ export async function listGameDates(
           OR home_team_id = (SELECT id FROM teams WHERE nhl_id = $3)
         )
       GROUP BY game_date
-      ORDER BY game_date DESC
+    )
+    SELECT
+      COALESCE((SELECT json_agg(available ORDER BY id DESC) FROM available), '[]') AS seasons,
+      COALESCE((SELECT json_agg(days ORDER BY game_date DESC) FROM days), '[]') AS days
     `,
     [seasonId, gameType ?? null, teamNhlId ?? null],
   );
 
-  return rows.map((row) => ({
-    date: row.game_date,
-    gameCount: row.game_count,
-    hasResults: row.has_results,
+  const gameDates: GameDateSummary[] = row.days.map(day => ({
+    date: day.game_date,
+    gameCount: day.game_count,
+    hasResults: day.has_results,
   }));
+  return { seasons: row.seasons.map(seasonSummary), gameDates };
 }
 
 export async function getGamesByDate(
