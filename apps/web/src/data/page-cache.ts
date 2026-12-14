@@ -6,12 +6,11 @@ import { listScheduleSeasons, listSeasons } from "@/data/seasons";
 
 import { getStandings } from "@/data/standings";
 import { getTeamGameLog } from "@/data/game-logs";
-import { listTeamScheduleSeasonIds } from "@/data/games";
 import {
   getTeamIdentityForSeason,
   getTeamSeasonDetail,
   getTeamSeasonProfile,
-  listTeamSeasonIds,
+  listTeamSeasons,
   listTeamsBySeason,
   listTeamRecords,
 } from "@/data/teams";
@@ -44,15 +43,9 @@ export const listCachedTeamsBySeason = seasonRead(
   "page-teams-by-season-v3", listTeamsBySeason, (season) => season, ["teams"],
 );
 
-export const listCachedTeamSeasonIds = trackedCache(
-  listTeamSeasonIds,
-  ["page-team-season-ids-v1"],
-  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "seasons"] },
-);
-
-export const listCachedTeamScheduleSeasonIds = trackedCache(
-  listTeamScheduleSeasonIds,
-  ["page-team-schedule-season-ids-v1"],
+export const listCachedTeamSeasons = trackedCache(
+  listTeamSeasons,
+  ["page-team-seasons-v2"],
   { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "games", "seasons"] },
 );
 

@@ -9,6 +9,7 @@ import type {
   TeamSkaterSplit,
 } from "@/contracts/team";
 import { query } from "@/data/database";
+import { formatSeasonLabel } from "@/contracts/season";
 
 type TeamStatsRow = {
   team_id: number;
@@ -214,22 +215,42 @@ async function readTeams(
   }));
 }
 
-export async function listTeamSeasonIds(
-  nhlTeamId: number,
-): Promise<number[]> {
-  const rows = await query<{ season_id: number }>(
+/** Profiles include upcoming schedules. Game logs require statistical coverage. */
+export async function listTeamSeasons(nhlTeamId: number) {
+  const rows = await query<{
+    id: number;
+    start_year: number;
+    end_year: number;
+    has_stats: boolean;
+    has_schedule: boolean;
+  }>(
     `
-      SELECT DISTINCT stats.season_id
-      FROM team_season_stats AS stats
-      JOIN teams AS team
-        ON team.id = stats.team_id
-      WHERE team.nhl_id = $1
-      ORDER BY stats.season_id DESC
+      WITH club AS (SELECT id FROM teams WHERE nhl_id = $1),
+      coverage AS (
+        SELECT season_id, true AS stats
+        FROM team_season_stats WHERE team_id = (SELECT id FROM club)
+        UNION ALL
+        SELECT DISTINCT season_id, false AS stats
+        FROM games WHERE (SELECT id FROM club) IN (away_team_id, home_team_id)
+      )
+      SELECT season.id, season.start_year, season.end_year,
+        BOOL_OR(coverage.stats) AS has_stats,
+        EXISTS (SELECT 1 FROM games WHERE season_id = season.id) AS has_schedule
+      FROM coverage
+      JOIN seasons AS season ON season.id = coverage.season_id
+      GROUP BY season.id
+      ORDER BY season.id DESC
     `,
     [nhlTeamId],
   );
-
-  return rows.map((row) => row.season_id);
+  return rows.map((row) => ({
+    season: {
+      id: row.id, startYear: row.start_year, endYear: row.end_year,
+      label: formatSeasonLabel(row.start_year, row.end_year),
+    },
+    hasStats: row.has_stats,
+    hasSchedule: row.has_schedule,
+  }));
 }
 
 export async function getTeamIdentityForSeason(

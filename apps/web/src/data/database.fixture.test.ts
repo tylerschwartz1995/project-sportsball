@@ -7,7 +7,7 @@ import { getGamePlayByPlay } from "@/data/play-by-play";
 import { getPlayerCareer } from "@/data/player-career";
 import { searchDirectory } from "@/data/player-search";
 import { listScheduleSeasons, listSeasons } from "@/data/seasons";
-import { getTeamIdentityForSeason, getTeamSeasonDetail, listTeamRecords, listTeamsBySeason } from "@/data/teams";
+import { getTeamIdentityForSeason, getTeamSeasonDetail, listTeamRecords, listTeamSeasons, listTeamsBySeason } from "@/data/teams";
 import { afterAll, describe, expect, it } from "vitest";
 
 // A reproducible schema contract suite, independent of the full archive audit.
@@ -59,6 +59,11 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
   it("distinguishes statistical seasons from future schedule-only seasons", async () => {
     expect((await listSeasons()).map(row => row.id)).toEqual([20252026, 20242025]);
     expect((await listScheduleSeasons()).map(row => row.id)).toEqual([20262027, 20252026, 20242025]);
+    expect(await listTeamSeasons(59)).toMatchObject([
+      { season: { id: 20262027 }, hasStats: false, hasSchedule: true },
+      { season: { id: 20252026 }, hasStats: true, hasSchedule: true },
+      { season: { id: 20242025 }, hasStats: true, hasSchedule: true },
+    ]);
     const future = await getGamesByDate(20262027, "2026-10-10");
     expect(future[0].awayTeam.score).toBeNull();
     expect(future[0].homeTeam.score).toBeNull();

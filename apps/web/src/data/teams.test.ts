@@ -12,7 +12,7 @@ import {
   listTeamsBySeason,
   listTeamRecords,
   getTeamSeasonDetail,
-  listTeamSeasonIds,
+  listTeamSeasons,
 } from "@/data/teams";
 
 describe("listTeamsBySeason", () => {
@@ -115,25 +115,23 @@ describe("listTeamsBySeason", () => {
   });
 });
 
-describe("listTeamSeasonIds", () => {
+describe("listTeamSeasons", () => {
   beforeEach(() => {
     queryMock.mockReset();
   });
 
-  it("returns only seasons in which the team has stored statistics", async () => {
+  it("resolves schedule-only and statistical seasons together for profiles and logs", async () => {
     queryMock.mockResolvedValue([
-      { season_id: 20252026 },
-      { season_id: 20242025 },
+      { id: 20262027, start_year: 2026, end_year: 2027, has_schedule: true, has_stats: false },
+      { id: 20252026, start_year: 2025, end_year: 2026, has_schedule: true, has_stats: true },
     ]);
 
-    await expect(listTeamSeasonIds(54)).resolves.toEqual([
-      20252026,
-      20242025,
+    await expect(listTeamSeasons(54)).resolves.toMatchObject([
+      { season: { id: 20262027, label: "2026–27" }, hasSchedule: true, hasStats: false },
+      { season: { id: 20252026, label: "2025–26" }, hasSchedule: true, hasStats: true },
     ]);
-    expect(queryMock).toHaveBeenCalledWith(
-      expect.stringContaining("WHERE team.nhl_id = $1"),
-      [54],
-    );
+    expect(queryMock).toHaveBeenCalledOnce();
+    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining("WHERE nhl_id = $1"), [54]);
   });
 });
 

@@ -13,7 +13,6 @@ import {
   getGamesByDate,
   getTeamSchedule,
   listGameDates,
-  listTeamScheduleSeasonIds,
 } from "@/data/games";
 
 describe("game queries", () => {
@@ -141,22 +140,6 @@ describe("game queries", () => {
     expect(scheduleQuery).toContain("home_team.nhl_id = $1");
     expect(scheduleQuery).not.toContain("game.start_time_utc > NOW()");
     expect(scheduleQuery).toContain("ORDER BY game.start_time_utc");
-  });
-
-  it("lists schedule seasons even when team statistics are unavailable", async () => {
-    queryMock.mockResolvedValue([
-      { season_id: 20262027 },
-      { season_id: 20252026 },
-    ]);
-
-    await expect(listTeamScheduleSeasonIds(8)).resolves.toEqual([
-      20262027,
-      20252026,
-    ]);
-    expect(queryMock).toHaveBeenCalledWith(
-      expect.stringContaining("SELECT DISTINCT game.season_id"),
-      [8],
-    );
   });
 
   it("groups skaters and goalies under the correct box-score team", async () => {

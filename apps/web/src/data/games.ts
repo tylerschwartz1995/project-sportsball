@@ -183,11 +183,12 @@ export async function listGameDates(
       SELECT
         game_date::text AS game_date,
         COUNT(*)::integer AS game_count,
-        BOOL_OR(state IN ('FINAL', 'OFF')
-          AND away.score IS NOT NULL AND home.score IS NOT NULL) AS has_results
+        -- The game/team key is unique. Both scores must be present.
+        BOOL_OR(state IN ('FINAL', 'OFF') AND (
+          SELECT COUNT(score) = 2 FROM team_game_stats
+          WHERE game_id = games.id AND team_id IN (games.away_team_id, games.home_team_id)
+        )) AS has_results
       FROM games
-      LEFT JOIN team_game_stats away ON away.game_id = games.id AND away.team_id = games.away_team_id
-      LEFT JOIN team_game_stats home ON home.game_id = games.id AND home.team_id = games.home_team_id
       WHERE season_id = $1
         AND ($2::smallint IS NULL OR game_type = $2)
         AND (
@@ -319,18 +320,25 @@ export async function getTeamSchedule(
     `
       WITH records AS (
         SELECT game.id AS game_id, side.team_id,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND own.score > opponent.score)
+          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored > side.allowed)
             OVER running AS wins,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND own.score < opponent.score
+          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
             AND NOT (game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO')))
             OVER running AS losses,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND own.score < opponent.score
+          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
             AND game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO'))
             OVER running AS overtime_losses
         FROM games AS game
-        CROSS JOIN LATERAL (VALUES (game.away_team_id), (game.home_team_id)) AS side(team_id)
-        LEFT JOIN team_game_stats AS own ON own.game_id = game.id AND own.team_id = side.team_id
-        LEFT JOIN team_game_stats AS opponent ON opponent.game_id = game.id AND opponent.team_id <> side.team_id
+        -- One indexed lookup covers both sides, including missing scores.
+        CROSS JOIN LATERAL (
+          SELECT MAX(score) FILTER (WHERE team_id = game.away_team_id) AS away,
+                 MAX(score) FILTER (WHERE team_id = game.home_team_id) AS home
+          FROM team_game_stats WHERE game_id = game.id
+        ) AS scores
+        CROSS JOIN LATERAL (VALUES
+          (game.away_team_id, scores.away, scores.home),
+          (game.home_team_id, scores.home, scores.away)
+        ) AS side(team_id, scored, allowed)
         WHERE game.season_id = $2 AND game.game_type = $3
         WINDOW running AS (PARTITION BY side.team_id ORDER BY game.start_time_utc, game.nhl_id
           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
@@ -350,27 +358,6 @@ export async function getTeamSchedule(
   );
 
   return rows.map(mapGame);
-}
-
-export async function listTeamScheduleSeasonIds(
-  nhlTeamId: number,
-): Promise<number[]> {
-  const rows = await query<{ season_id: number }>(
-    `
-      SELECT DISTINCT game.season_id
-      FROM games AS game
-      JOIN teams AS away_team
-        ON away_team.id = game.away_team_id
-      JOIN teams AS home_team
-        ON home_team.id = game.home_team_id
-      WHERE away_team.nhl_id = $1
-         OR home_team.nhl_id = $1
-      ORDER BY game.season_id DESC
-    `,
-    [nhlTeamId],
-  );
-
-  return rows.map((row) => row.season_id);
 }
 
 export async function getGameBoxScore(

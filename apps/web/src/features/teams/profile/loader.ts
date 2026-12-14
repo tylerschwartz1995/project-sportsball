@@ -8,9 +8,7 @@ import {
   getCachedTeamIdentityForSeason,
   getCachedTeamSeasonDetail,
   getCachedTeamSeasonProfile,
-  listCachedScheduleSeasons,
-  listCachedTeamScheduleSeasonIds,
-  listCachedTeamSeasonIds,
+  listCachedTeamSeasons,
 } from "@/data/page-cache";
 import { notFound } from "next/navigation";
 import "server-only";
@@ -29,29 +27,17 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
   const requestedView = parseTeamView(firstValue(pageParams.view));
   const needsSchedule =
     requestedView === "schedule" || requestedView === "overview";
-  const [seasons, teamSeasonIds, scheduleSeasonIds] = await Promise.all([
-    listCachedScheduleSeasons(),
-    listCachedTeamSeasonIds(nhlTeamId),
-    listCachedTeamScheduleSeasonIds(nhlTeamId),
-  ]);
-  const teamSeasonIdSet = new Set([
-    ...teamSeasonIds,
-    ...scheduleSeasonIds,
-  ]);
-  const availableSeasons = seasons.filter((season) =>
-    teamSeasonIdSet.has(season.id),
-  );
+  const seasons = (await listCachedTeamSeasons(nhlTeamId)).filter(row => row.hasSchedule);
+  const availableSeasons = seasons.map(row => row.season);
   const requestedSeason = firstValue(pageParams.season);
   const phase = parseSeasonPhase(firstValue(pageParams.phase));
   const gameType = gameTypeForPhase(phase);
   const parsedSeason = parseSeasonId(requestedSeason);
-  const selectedSeason =
-    availableSeasons.find((season) => season.id === parsedSeason) ??
-    availableSeasons[0];
-  if (!selectedSeason) {
-    notFound();
-  }
+  const selection = seasons.find(row => row.season.id === parsedSeason) ?? seasons[0];
+  if (!selection) notFound();
+  const { season: selectedSeason, hasStats } = selection;
   const view = requestedView;
+  const roster = view === "overview" || view === "skaters" || view === "goalies";
   const [
     detail,
     advanced,
@@ -61,7 +47,7 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
     defensivePairings,
     standings,
   ] = await Promise.all([
-    view === "overview" || view === "skaters" || view === "goalies"
+    !hasStats ? null : roster
       ? getCachedTeamSeasonDetail(nhlTeamId, selectedSeason.id, gameType, view)
       : getCachedTeamSeasonProfile(nhlTeamId, selectedSeason.id),
     view === "advanced"
@@ -70,7 +56,7 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
     needsSchedule
       ? getTeamSchedule(nhlTeamId, selectedSeason.id, gameType)
       : Promise.resolve([]),
-    !teamSeasonIds.includes(selectedSeason.id)
+    !hasStats
       ? getCachedTeamIdentityForSeason(nhlTeamId, selectedSeason.id)
       : Promise.resolve(null),
     view === "lines" && gameType === 2

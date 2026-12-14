@@ -13,12 +13,11 @@ vi.mock("@/data/standings", () => ({
   getStandings: vi.fn(),
 }));
 vi.mock("@/data/game-logs", () => ({ getTeamGameLog: vi.fn() }));
-vi.mock("@/data/games", () => ({ listTeamScheduleSeasonIds: vi.fn() }));
 vi.mock("@/data/teams", () => ({
   getTeamIdentityForSeason: vi.fn(),
   getTeamSeasonDetail: vi.fn(),
   getTeamSeasonProfile: vi.fn(),
-  listTeamSeasonIds: vi.fn(),
+  listTeamSeasons: vi.fn(),
   listTeamsBySeason: vi.fn(),
   listTeamRecords: vi.fn(),
 }));
@@ -41,8 +40,7 @@ describe("page cache policy", () => {
     for (const key of [
       "page-standings-v3",
       "page-teams-by-season-v3",
-      "page-team-season-ids-v1",
-      "page-team-schedule-season-ids-v1",
+      "page-team-seasons-v2",
       "page-team-records-v1",
       "page-team-season-profile-v3",
       "page-team-season-detail-v5",
@@ -54,7 +52,7 @@ describe("page cache policy", () => {
         [key, "envelope-v3", source],
         expect.objectContaining({ revalidate: 300, tags: expect.arrayContaining(["ingestion"]) }),
       );
-      if (!key.includes("season-ids")) {
+      if (key !== "page-team-seasons-v2") {
         expect(unstableCacheMock).toHaveBeenCalledWith(
           expect.any(Function),
           [key + "-archive", "envelope-v3", source],
