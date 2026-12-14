@@ -351,8 +351,13 @@ test("Game detail keeps selections and handles gaps in coverage", async ({ page 
   await expect(team).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "5 min" })).toHaveAttribute("aria-pressed", "true");
 
-  await page.goto("/games/2026020001");
-  await expect(page.getByText("Results will appear after play begins.")).toBeVisible();
+  await page.goto("/games?season=20262027&date=2026-10-10");
+  await page.getByRole("link", { name: /^Preview / }).click();
+  await expect(page).toHaveURL(/games\/2026020001/);
+  await expect(page.getByRole("heading", { name: "Season Comparison" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Recent Form/ })).toBeVisible();
+  await expect(page.getByText("No completed games yet.")).toHaveCount(2);
+  await expect(page.getByText(/Scheduled rest/)).toHaveCount(0);
   await expect(views).toHaveCount(0);
   await expect(page.locator(".game-side[data-winner]")).toHaveCount(0);
 });

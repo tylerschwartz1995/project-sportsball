@@ -1,3 +1,4 @@
+import { getMatchup } from "@/data/matchup";
 import { findPlayers } from "@/data/player-search";
 import { getPlayerCareer } from "@/data/player-career";
 import { afterAll, describe, expect, it } from "vitest";
@@ -6,6 +7,7 @@ import { getMoneyPuckGameAnalytics } from "@/data/advanced-game";
 import { closeDatabasePool } from "@/data/database";
 import { getPlayerGameLog, getTeamGameLog } from "@/data/game-logs";
 import {
+  getGameSummary,
   getGameBoxScore,
   getGamesByDate,
   listGameDates,
@@ -20,6 +22,23 @@ const databaseTestsEnabled =
   process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS === "1";
 
 describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
+  it("cuts off preview results before puck drop and suppresses full-season feeds", async () => {
+    const game = await getGameSummary(2025020495);
+    const { away } = await getMatchup(game!);
+    expect(away.recent.map(r => r.game)).toEqual([2025020482, 2025020470, 2025020460, 2025020440, 2025020424]);
+    expect(away.gf).toBeCloseTo(113 / 31);
+    expect(away.ga).toBeCloseTo(103 / 31);
+    expect(away).toMatchObject({ rest: 1, pp: null, pk: null, division: null });
+  });
+
+  it("starts a playoff series without regular-season results", async () => {
+    const game = await getGameSummary(2025030111);
+    const preview = await getMatchup(game!);
+    for (const side of [preview.away, preview.home]) {
+      expect(side).toMatchObject({ recent: [], points: null, gf: null, ga: null, xg: null, rest: null });
+    }
+  });
+
   it("finds historical players independently of season and treats wildcard input literally", async () => {
     expect(await findPlayers("wayne gretzky")).toContainEqual({
       id: 8447400,

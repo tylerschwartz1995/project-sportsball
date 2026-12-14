@@ -1,3 +1,4 @@
+import { getMatchup } from "@/data/matchup";
 import { withReadContext } from "@/data/read-context";
 import { parseNhlId } from "@/contracts/entity";
 import {
@@ -56,7 +57,8 @@ async function loadGamePageData({
       : Promise.resolve({ nhlGameId, events: [] }),
   ]);
   const hasBoxScore = availability.boxScore;
-  const tabs = [
+  const matchup = game.state === "FUT" || game.state === "PRE" ? await getMatchup(game) : null;
+  const tabs = matchup ? [] : [
     availability.scoring
       ? {
         id: "scoring" as const,
@@ -83,6 +85,7 @@ async function loadGamePageData({
   ].filter((tab): tab is NonNullable<typeof tab> => tab !== null);
   return {
     game,
+    matchup,
     completed,
     tabs,
     view,
