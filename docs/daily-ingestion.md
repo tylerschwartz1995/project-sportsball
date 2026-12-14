@@ -5,7 +5,7 @@
 The site publishes completed-game statistics. EventBridge Scheduler starts
 Fargate checks for new NHL finals, a full 2:15 a.m. recovery and a 9:15 a.m.
 correction run in Vancouver time. See [completed-game operations](completed-games.md)
-for the five windows, publication rules, verification and rollback.
+for the six schedule windows, publication rules, verification and rollback.
 
 While AWS scheduling is enabled, keep GitHub's `DAILY_INGESTION_ENABLED=false`.
 Keep `HOSTED_JOBS_ENABLED=true` for manual recovery. Monthly backups remain
