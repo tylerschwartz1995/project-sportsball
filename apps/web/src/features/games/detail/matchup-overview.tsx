@@ -94,17 +94,6 @@ export function MatchupOverview({
             </tbody>
           </table>
         </div>
-        <p>
-          {[away, home].map((side, i) =>
-            side.recent.length ? (
-              <span key={i}>
-                {i ? game.homeTeam.abbreviation : game.awayTeam.abbreviation}{" "}
-                through {shortDate.format(new Date(side.recent[0].date))} ·{" "}
-              </span>
-            ) : null,
-          )}
-          Scheduled rest · — Unavailable
-        </p>
       </div>
       <div>
         <h2>Recent Form · Last 5</h2>
