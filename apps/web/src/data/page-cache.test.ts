@@ -45,7 +45,7 @@ describe("page cache policy", () => {
       "page-team-schedule-season-ids-v1",
       "page-team-records-v1",
       "page-team-season-profile-v3",
-      "page-team-season-detail-v4",
+      "page-team-season-detail-v5",
       "page-team-identity-v1",
       "page-team-game-log-v2",
     ]) {

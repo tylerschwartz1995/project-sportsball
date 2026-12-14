@@ -37,10 +37,23 @@ describe("listTeamsBySeason", () => {
       if (view === "overview") {
         expect(queryMock.mock.calls[1][0]).toContain("LIMIT 5");
         expect(queryMock.mock.calls[1][0]).not.toContain("player_game_stats");
+        expect(queryMock.mock.calls[1][0]).not.toContain("moneypuck");
       } else {
         expect(queryMock.mock.calls[1][0]).toContain(view === "skaters" ? "player_game_stats" : "official_goalie_season_stats");
+        expect(queryMock.mock.calls[1][0]).toContain(view === "skaters" ? "mp.situation = '5on5'" : "mp.situation = 'all'");
+        expect(queryMock.mock.calls[1][0]).toContain("mp.team_id = split.team_id");
+        expect(queryMock.mock.calls[1][0]).toContain("mp.player_id = split.player_id");
+        expect(queryMock.mock.calls[1][0]).toContain("mp.season_id = split.season_id");
       }
     }
+  });
+
+  it("keeps regular-season advanced joins off playoff and API reads", async () => {
+    queryMock.mockResolvedValue([]);
+    await getTeamSeasonDetail(6, 20252026, 3, "skaters");
+    await getTeamSeasonDetail(6, 20252026, 3, "goalies");
+    await getTeamSeasonDetail(6, 20252026);
+    expect(queryMock.mock.calls.every(([sql]) => !sql.includes("moneypuck"))).toBe(true);
   });
 
   it("maps historical identity and derived team totals", async () => {

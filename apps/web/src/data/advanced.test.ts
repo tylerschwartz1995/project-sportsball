@@ -6,10 +6,7 @@ vi.mock("@/data/database", () => ({
   query: queryMock,
 }));
 
-import {
-  getMoneyPuckPlayerSeasons,
-  getMoneyPuckTeamSeason,
-} from "@/data/advanced";
+import { getMoneyPuckTeamSeason } from "@/data/advanced";
 
 describe("MoneyPuck application queries", () => {
   beforeEach(() => {
@@ -60,44 +57,5 @@ describe("MoneyPuck application queries", () => {
         },
       ],
     });
-  });
-
-  it("maps skater and goalie situation metrics", async () => {
-    queryMock
-      .mockResolvedValueOnce([
-        {
-          nhl_team_id: 22,
-          nhl_player_id: 8478402,
-          abbreviation: "EDM",
-          team_name: "Edmonton Oilers",
-          situation: "all",
-          games_played: 82,
-          ice_time_seconds: 100000,
-          game_score: 120,
-          on_ice_x_goals_percentage: 0.61,
-          on_ice_corsi_percentage: 0.6,
-          on_ice_fenwick_percentage: 0.59,
-          individual_x_goals: 50,
-          individual_goals: 48,
-          individual_points: 138,
-          individual_shot_attempts: 500,
-        },
-      ])
-      .mockResolvedValueOnce([]);
-
-    const [result] = await getMoneyPuckPlayerSeasons([8478402], 20252026);
-
-    expect(result).toMatchObject({
-      nhlPlayerId: 8478402,
-      skaterSituations: [
-        {
-          team: { abbreviation: "EDM" },
-          gameScore: 120,
-          onIceExpectedGoalsPercentage: 0.61,
-        },
-      ],
-      goalieSituations: [],
-    });
-    expect(queryMock).toHaveBeenCalledTimes(2);
   });
 });

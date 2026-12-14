@@ -50,6 +50,8 @@ export type TeamSkaterSplit = {
   hits?: number | null;
   powerPlayPoints?: number | null;
   shots?: number | null;
+  individualExpectedGoals5on5?: number | null;
+  onIceExpectedGoalsPercentage5on5?: number | null;
 };
 
 export type TeamGoalieSplit = {
@@ -63,6 +65,7 @@ export type TeamGoalieSplit = {
   goalsAgainstAverage: number | null;
   savePercentage: number | null;
   shutouts: number | null;
+  goalsSavedAboveExpectedPer60?: number | null;
 };
 
 export type TeamSeasonDetail = {

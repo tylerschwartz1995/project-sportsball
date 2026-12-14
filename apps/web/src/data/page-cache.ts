@@ -61,7 +61,7 @@ export const getCachedTeamSeasonProfile = seasonRead(
 );
 
 export const getCachedTeamSeasonDetail = seasonRead(
-  "page-team-season-detail-v4", getTeamSeasonDetail, (_, season) => season, ["teams", "players", "games"],
+  "page-team-season-detail-v5", getTeamSeasonDetail, (_, season) => season, ["teams", "players", "games", "statistics"],
 );
 
 export const getCachedTeamIdentityForSeason = seasonRead(

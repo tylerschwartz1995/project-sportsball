@@ -35,6 +35,3 @@ export const listMoneyPuckSeasonUnits = seasonRead("team-lines-v3",
     (await listMoneyPuckSeasonUnitsRead(...args)).map(teamLineRow),
   season => season,
 );
-
-import { getMoneyPuckPlayerSeasons as advancedPlayers } from "./advanced";
-export const getMoneyPuckPlayerSeasons = seasonRead("comparison-advanced-v1", advancedPlayers, (_, season) => season);

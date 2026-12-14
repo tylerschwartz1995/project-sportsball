@@ -54,6 +54,8 @@ type TeamSkaterRow = {
   hits: number | null;
   power_play_points: number | null;
   shots: number | null;
+  on_ice_x_goals_percentage?: number | null;
+  individual_x_goals?: number | null;
 };
 
 type TeamGoalieRow = {
@@ -67,6 +69,7 @@ type TeamGoalieRow = {
   goals_against_average: number | null;
   save_percentage: number | null;
   shutouts: number | null;
+  goals_saved_above_expected_per_60?: number | null;
 };
 
 type TeamIdentityRow = {
@@ -268,6 +271,10 @@ export async function getTeamSeasonDetail(
   rosterGameType = 2,
   scope: "all" | "overview" | "skaters" | "goalies" = "all",
 ): Promise<TeamSeasonDetail | null> {
+  // The official split remains authoritative even without MoneyPuck coverage.
+  // Only the regular-season roster tabs display these three extra fields.
+  const skaterMetrics = scope === "skaters" && rosterGameType === 2;
+  const goalieMetrics = scope === "goalies" && rosterGameType === 2;
   const [statsRows, skaterRows, goalieRows] = await Promise.all([
     query<TeamStatsRow>(
       `
@@ -292,10 +299,14 @@ export async function getTeamSeasonDetail(
           split.penalty_minutes,
           split.power_play_points,
           split.shots,
+          ${skaterMetrics ? "mp.on_ice_x_goals_percentage, mp.individual_x_goals," : ""}
           ${scope === "overview" ? "NULL::integer" : `CASE WHEN totals.games = split.games_played
                  AND totals.reported = split.games_played
                THEN totals.hits END`} AS hits
         FROM official_skater_season_stats AS split
+        ${skaterMetrics ? `LEFT JOIN moneypuck_skater_season_stats AS mp
+          ON mp.team_id = split.team_id AND mp.player_id = split.player_id
+         AND mp.season_id = split.season_id AND mp.situation = '5on5'` : ""}
         ${scope === "overview" ? "" : `LEFT JOIN (
           SELECT appearance.player_id, appearance.team_id,
                  COUNT(*) AS games, COUNT(appearance.hits) AS reported,
@@ -333,8 +344,14 @@ export async function getTeamSeasonDetail(
           split.overtime_losses,
           split.goals_against_average,
           split.save_percentage,
+          ${goalieMetrics ? `CASE WHEN mp.ice_time_seconds > 0
+            THEN (mp.expected_goals_against - mp.goals_against) * 3600 / mp.ice_time_seconds
+            END AS goals_saved_above_expected_per_60,` : ""}
           split.shutouts
         FROM official_goalie_season_stats AS split
+        ${goalieMetrics ? `LEFT JOIN moneypuck_goalie_season_stats AS mp
+          ON mp.team_id = split.team_id AND mp.player_id = split.player_id
+         AND mp.season_id = split.season_id AND mp.situation = 'all'` : ""}
         JOIN players AS player
           ON player.id = split.player_id
         JOIN teams AS team
@@ -447,6 +464,10 @@ function mapTeamSkater(row: TeamSkaterRow): TeamSkaterSplit {
     hits: row.hits ?? null,
     powerPlayPoints: row.power_play_points ?? null,
     shots: row.shots ?? null,
+    ...(row.individual_x_goals !== undefined && {
+      individualExpectedGoals5on5: row.individual_x_goals,
+      onIceExpectedGoalsPercentage5on5: row.on_ice_x_goals_percentage,
+    }),
   };
 }
 
@@ -462,5 +483,8 @@ function mapTeamGoalie(row: TeamGoalieRow): TeamGoalieSplit {
     goalsAgainstAverage: row.goals_against_average,
     savePercentage: row.save_percentage,
     shutouts: row.shutouts,
+    ...(row.goals_saved_above_expected_per_60 !== undefined && {
+      goalsSavedAboveExpectedPer60: row.goals_saved_above_expected_per_60,
+    }),
   };
 }
