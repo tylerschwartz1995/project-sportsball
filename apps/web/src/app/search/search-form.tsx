@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useGetFormNavigation } from "@/components/ui/use-get-form-navigation";
 
 export function SearchForm({ term, season, phase }: {
@@ -11,10 +11,20 @@ export function SearchForm({ term, season, phase }: {
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastIssued = useRef(term);
+  const composing = useRef(false);
   const { isPending, navigate } = useGetFormNavigation();
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // A server-rendered field accepts typing before React attaches its listeners.
+  // Recover that edit once without replaying later URL updates or IME input.
+  const recoverEdit = useEffectEvent(() => {
+    const field = input.current;
+    if (field && field.value !== term && !composing.current) schedule(field);
+  });
   useEffect(() => {
-    if (input.current && input.current !== document.activeElement) {
+    recoverEdit();
+    return () => clearTimeout(timer.current);
+  }, []);
+  useEffect(() => {
+    if (input.current && input.current !== document.activeElement && lastIssued.current !== term) {
       input.current.value = term;
       lastIssued.current = term;
     }
@@ -26,6 +36,15 @@ export function SearchForm({ term, season, phase }: {
     if (value === lastIssued.current) return;
     lastIssued.current = value;
     navigate(form, started);
+  }
+
+  function schedule({ form, value }: HTMLInputElement) {
+    clearTimeout(timer.current);
+    // Skip initial single characters, but clear older results immediately.
+    const short = value.trim().length < 2;
+    if (!form || (short && !lastIssued.current)) return;
+    const started = performance.now();
+    timer.current = setTimeout(() => submit(form, started), short ? 0 : 150);
   }
 
   return (
@@ -51,20 +70,15 @@ export function SearchForm({ term, season, phase }: {
         placeholder="Player, team or code"
         onChange={(event) => {
           clearTimeout(timer.current);
-          const { form, value } = event.currentTarget;
-          // A single initial character has no matches. Still clear older results
-          // immediately when deleting a query, even while it is in flight.
-          if (!form || (event.nativeEvent as InputEvent).isComposing) return;
-          const short = value.trim().length < 2;
-          if (short && !lastIssued.current) return;
-          const started = performance.now();
-          timer.current = setTimeout(() => submit(form, started), short ? 0 : 150);
+          if (!composing.current && !(event.nativeEvent as InputEvent).isComposing) schedule(event.currentTarget);
+        }}
+        onCompositionStart={() => {
+          composing.current = true;
+          clearTimeout(timer.current);
         }}
         onCompositionEnd={(event) => {
-          const form = event.currentTarget.form;
-          const started = performance.now();
-          clearTimeout(timer.current);
-          if (form) timer.current = setTimeout(() => submit(form, started), 150);
+          composing.current = false;
+          schedule(event.currentTarget);
         }}
       />
       <button type="submit">Search</button>
