@@ -5,6 +5,15 @@ previous/next week navigation and an optional full-month calendar. It shows all
 teams and game types on the selected date. Old team/phase parameters no longer
 restrict the directory. URL state preserves the selected season and date.
 
+With no date in the URL, Games and the Today link use the previous night's
+schedule until 7 a.m. Pacific, including on daylight-saving changeovers.
+At 7 a.m. the calendar advances even on an off-day. A selected season limits
+the date to its first and last available days. The page checks the clock when
+resumed and once a minute while visible. It refreshes the same URL on a new
+game day, so an explicit calendar date stays selected. The database calendar
+can remain cached across the cutoff. NHL game dates and stored start times
+are unchanged.
+
 Each result shows:
 
 - the historical team name and abbreviation active in that season;

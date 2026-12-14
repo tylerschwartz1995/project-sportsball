@@ -13,6 +13,7 @@ import { GameCard } from "./sections";
 export function GamesPageView({
   selectedSeason,
   selectedDate,
+  today,
   gameDates,
   seasons,
   visibleGames,
@@ -22,12 +23,6 @@ export function GamesPageView({
       ? nearbyGameDates(gameDates, selectedDate)
       : null;
   const latest = latestResultsDate(gameDates);
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
   const inSeason =
     gameDates.some((day) => day.date <= today) &&
     gameDates.some((day) => day.date >= today);
@@ -51,7 +46,7 @@ export function GamesPageView({
               )}
               {inSeason && (
                 <Link
-                  href={`/games?season=${selectedSeason.id}&date=${today}`}
+                  href={`/games?season=${selectedSeason.id}`}
                   aria-current={selectedDate === today ? "date" : undefined}
                 >
                   Today
@@ -69,6 +64,7 @@ export function GamesPageView({
               selectedSeasonId={selectedSeason.id}
               gameDates={gameDates}
               selectedDate={selectedDate}
+              today={today}
               gameCount={visibleGames.length}
             />
 

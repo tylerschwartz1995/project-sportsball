@@ -10,11 +10,15 @@ const options: Intl.DateTimeFormatOptions = {
   minute: "2-digit",
   timeZoneName: "short",
 };
-const utcTime = new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" });
 const localTime = new Intl.DateTimeFormat("en-CA", options);
 
 export function LocalGameTime({ value }: { value: string }) {
-  // The initial browser render must match the server before switching zones.
+  // Safari and Node disagree on localized AM/PM punctuation during hydration.
   const ready = useSyncExternalStore(subscribe, local, server);
-  return <time dateTime={value}>{(ready ? localTime : utcTime).format(new Date(value))}</time>;
+  const date = new Date(value);
+  return (
+    <time dateTime={value}>
+      {ready ? localTime.format(date) : `${date.toISOString().slice(11, 16)} UTC`}
+    </time>
+  );
 }

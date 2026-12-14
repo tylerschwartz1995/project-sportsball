@@ -202,10 +202,7 @@ export async function listGameDates(
           OR home_team_id = (SELECT id FROM teams WHERE nhl_id = $3)
         )
       GROUP BY game_date
-      ORDER BY
-        CASE WHEN game_date >= CURRENT_DATE THEN 0 ELSE 1 END,
-        CASE WHEN game_date >= CURRENT_DATE THEN game_date END,
-        CASE WHEN game_date < CURRENT_DATE THEN game_date END DESC
+      ORDER BY game_date DESC
     `,
     [seasonId, gameType ?? null, teamNhlId ?? null],
   );

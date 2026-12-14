@@ -2,8 +2,9 @@
 
 import Link from "@/components/ui/exploration-link";
 import { useGetFormNavigation } from "@/components/ui/use-get-form-navigation";
+import { useRouter } from "next/navigation";
 import type { ChangeEvent } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CalendarIcon } from "@/components/ui/sizing-icons";
 import type { GameDateSummary } from "@/contracts/game";
@@ -12,6 +13,7 @@ import {
   formatScheduleMonth,
   formatScheduleDay,
   formatScheduleMonthDay,
+  scheduleDay,
   scheduleMonth,
   scheduleMonthKey,
   scheduleWeek,
@@ -26,6 +28,7 @@ type GamePickerProps = {
   selectedSeasonId: number;
   gameDates: GameDateSummary[];
   selectedDate: string;
+  today: string;
   gameCount: number;
 };
 
@@ -34,9 +37,32 @@ export function GamePicker({
   selectedSeasonId,
   gameDates,
   selectedDate,
+  today,
   gameCount: selectedCount,
 }: GamePickerProps) {
   const { navigate, isPending } = useGetFormNavigation();
+  const router = useRouter();
+  useEffect(() => {
+    // A Home Screen app can resume yesterday's rendered page without a request.
+    // Refresh the same URL so a deliberately chosen date stays selected.
+    let lastDay = today;
+    function checkDay() {
+      if (document.visibilityState !== "visible") return;
+      const current = scheduleDay(new Date());
+      if (current <= lastDay) return;
+      lastDay = current;
+      router.refresh();
+    }
+    checkDay();
+    const timer = window.setInterval(checkDay, 60_000);
+    document.addEventListener("visibilitychange", checkDay);
+    window.addEventListener("pageshow", checkDay);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", checkDay);
+      window.removeEventListener("pageshow", checkDay);
+    };
+  }, [router, today]);
   const calendarButton = useRef<HTMLButtonElement>(null);
   function closeCalendar() {
     setIsCalendarOpen(false);
