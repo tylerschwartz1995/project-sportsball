@@ -362,8 +362,8 @@ test("Game detail keeps selections and handles gaps in coverage", async ({ page 
   await expect(history).toContainText("leads 2–0");
   await expect(history).toContainText("won the last 2 meetings");
   await expect(history.getByRole("button")).toHaveCount(0);
-  await expect(history.getByRole("link")).toHaveCount(2);
-  await expect(history.getByRole("link").first()).toHaveAttribute("href", /games\/2025020001/);
+  await expect(history.getByRole("link")).toHaveCount(0);
+  await expect(history.getByRole("table")).toHaveCount(1);
   await expect(page.getByText(/Scheduled rest/)).toHaveCount(0);
   await expect(views).toHaveCount(0);
   await expect(page.locator(".game-side[data-winner]")).toHaveCount(0);

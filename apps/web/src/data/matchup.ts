@@ -18,11 +18,7 @@ type Result = {
 
 export type Meeting = {
   game: number;
-  date: string;
   period: string | null;
-  reversed: boolean;
-  aCode: string;
-  bCode: string;
   aGoals: number;
   bGoals: number;
   aShots: number | null;
@@ -96,20 +92,13 @@ export async function getMatchup(game: GameSummary) {
     // Keep a and b in preview order even when the earlier venue was reversed.
     query<Meeting>(
       `
-      SELECT g.nhl_id::int AS game, g.game_date::text AS date,
-        g.last_period_type AS period, a.is_home AS reversed,
-        COALESCE(sa.abbreviation, ta.abbreviation) AS "aCode",
-        COALESCE(sb.abbreviation, tb.abbreviation) AS "bCode",
+      SELECT g.nhl_id::int AS game, g.last_period_type AS period,
         a.score AS "aGoals", b.score AS "bGoals",
         a.shots_on_goal AS "aShots", b.shots_on_goal AS "bShots",
         m.x_goals_for::float8 AS "aXg", m.x_goals_against::float8 AS "bXg"
       FROM games g
       JOIN team_game_stats a ON a.game_id = g.id AND a.team_id = $1
       JOIN team_game_stats b ON b.game_id = g.id AND b.team_id = $2
-      JOIN teams ta ON ta.id = a.team_id
-      JOIN teams tb ON tb.id = b.team_id
-      LEFT JOIN team_seasons sa ON sa.team_id = a.team_id AND sa.season_id = g.season_id
-      LEFT JOIN team_seasons sb ON sb.team_id = b.team_id AND sb.season_id = g.season_id
       LEFT JOIN moneypuck_team_game_stats m ON m.game_id = g.id AND m.team_id = a.team_id AND m.situation = '5on5'
       WHERE g.game_type = $3 AND g.start_time_utc < $4 AND g.state IN ('FINAL','OFF')
         AND a.score IS NOT NULL AND b.score IS NOT NULL

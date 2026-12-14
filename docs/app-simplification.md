@@ -50,8 +50,8 @@ Open a completed or live matchup from its scorecard and a team from its crest.
 Scheduled games show the local start time. Open Preview from the card or
 the date or time on a team schedule. Crests still open the team profile.
 The preview compares the teams and links to their last five results in the
-selected season and phase. Head-to-Head shows previous meetings in that phase
-and links to each result. The game URL stays the same once play begins.
+selected season and phase. Head-to-Head summarizes the last ten meetings in
+that phase and the current winning streak. The game URL stays the same once play begins.
 
 Games focuses on schedules, scores and results. Open Players for individual
 leaders and Standings for league positions. Neither summary appears on Games.

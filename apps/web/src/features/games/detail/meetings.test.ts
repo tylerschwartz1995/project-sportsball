@@ -4,10 +4,6 @@ import { summarizeMeetings } from "./meetings";
 
 const game: Meeting = {
   game: 1,
-  date: "2025-10-15",
-  reversed: false,
-  aCode: "MTL",
-  bCode: "TOR",
   period: "SO",
   aGoals: 3,
   bGoals: 2,
@@ -17,12 +13,11 @@ const game: Meeting = {
   bXg: 1,
 };
 
-it("keeps preview order across venues and weights expected goals by volume", () => {
+it("keeps preview order and weights expected goals by volume", () => {
   const rows = [
     game,
     {
       ...game,
-      reversed: true,
       period: "REG",
       aGoals: 1,
       bGoals: 4,
@@ -63,11 +58,12 @@ it("suppresses incomplete metrics without losing covered values", () => {
   });
 });
 
-it("counts only consecutive wins from the most recent meeting across venues", () => {
+it("counts only consecutive wins from the most recent meeting", () => {
   const loss = { ...game, aGoals: 1, bGoals: 3 };
-  expect(
-    summarizeMeetings([loss, { ...loss, reversed: true }, game, loss], false),
-  ).toMatchObject({ latestWinner: "b", streak: 2 });
+  expect(summarizeMeetings([loss, loss, game, loss], false)).toMatchObject({
+    latestWinner: "b",
+    streak: 2,
+  });
   expect(summarizeMeetings([game, loss], false)).toMatchObject({
     latestWinner: "a",
     streak: 1,

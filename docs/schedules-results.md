@@ -31,9 +31,8 @@ A back-to-back shows zero. Missing history shows a dash.
 
 Head-to-Head shows up to ten previous meetings across seasons for the same
 team IDs and phase. The streak counts consecutive wins from the latest result
-within those meetings. A bold team abbreviation marks each winner.
-Only scored finals before the preview start count. The list shows away then
-home with historical abbreviations, newest first. The comparison keeps the
+within those meetings. Only scored finals before the preview start count.
+The comparison keeps the
 preview team order. Regular-season records separate overtime and shootout
 losses. Playoff records use wins and losses. Shots per game and pooled 5v5
 xG% require complete coverage for the selected games. Game-level power-play
