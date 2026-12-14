@@ -1,19 +1,74 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useOptimistic, useRef, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  startTransition, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, type ReactNode,
+} from "react";
 import { ScrollNavigation } from "@/components/shell/scroll-navigation";
 import { SearchPanel } from "./search/search-panel";
 import { matchesDirectory, PendingTab, TabIntent, type TabLocation, type TeamDirectory } from "@/components/shell/tab-intent";
 
 type Preview = TabLocation & { directory?: ReactNode };
 
+// Replacing an anchor between pointerdown and pointerup cancels the native
+// click. Keep that same element only while the matching directory is pressed.
+function useVisibleTab(pending: Preview | null, path: string) {
+  const search = useSearchParams();
+  const [pressed, setPressed] = useState<Preview | null>(null);
+  const matches = pressed?.pathname === path && pressed.search === search.toString();
+  const visible = pending ?? (matches ? pressed : null);
+
+  useLayoutEffect(() => {
+    if (!visible?.directory) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const options = { capture: true, signal };
+    let pointer: number | undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    const finish = () => {
+      if (pointer === undefined) return;
+      pointer = undefined;
+      clearTimeout(timer);
+      setPressed(null);
+    };
+    document.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || !(event.target instanceof Element)) return;
+      if (!event.target.closest("#main-content a")) return;
+      pointer = event.pointerId;
+      clearTimeout(timer);
+      setPressed(visible);
+    }, options);
+    // Release after the link handler, in the same transition as its destination.
+    // Otherwise the intermediate Teams page can consume the new navigation timing.
+    window.addEventListener("click", () => startTransition(finish), { signal });
+    window.addEventListener("auxclick", finish, { signal });
+    document.addEventListener("pointerup", event => {
+      if (event.pointerId !== pointer) return;
+      // A drag can end without a click. Give delayed touch clicks time to arrive.
+      timer = setTimeout(finish, event.pointerType === "touch" ? 500 : 0);
+    }, options);
+    document.addEventListener("pointercancel", event => {
+      if (event.pointerId === pointer) finish();
+    }, options);
+    // WebKit ends a dragged link without pointerup or pointercancel.
+    document.addEventListener("dragend", finish, options);
+    document.addEventListener("visibilitychange", finish, options);
+    window.addEventListener("blur", finish, { signal });
+    return () => {
+      controller.abort();
+      finish();
+    };
+  }, [visible]);
+  return visible;
+}
+
 // Keep the normal Next navigation, including the session check and fresh data.
 // React discards the immediate view when that navigation commits or is superseded.
 export function TabNavigation({ children }: { children: ReactNode }) {
   const path = usePathname();
   const recent = useRef<(TeamDirectory & { until: number }) | undefined>(undefined);
-  const [pending, preview] = useOptimistic<Preview | null>(null);
+  const [requested, preview] = useOptimistic<Preview | null>(null);
+  const pending = useVisibleTab(requested, path);
   const intent = useMemo(() => ({
     remember(directory: TeamDirectory | undefined) {
       recent.current = directory && { ...directory, until: performance.now() + 30_000 };
