@@ -44,7 +44,11 @@ type EventPlayerRow = {
 
 export async function getGamePlayByPlay(
   nhlGameId: number,
+  scope: "all" | "scoring" = "all",
 ): Promise<GamePlayByPlay> {
+  // One timing marker per period keeps goalless headings, shootouts and the
+  // end time used by Game Flow without transferring hundreds of other events.
+  const goalsOnly = scope === "scoring";
   const [eventRows, playerRows] = await Promise.all([
     query<EventRow>(
       `
@@ -82,6 +86,13 @@ export async function getGamePlayByPlay(
           ON owner_season.team_id = owner.id
          AND owner_season.season_id = game.season_id
         WHERE game.nhl_id = $1
+        ${goalsOnly ? `AND (event.type_desc_key = 'goal' OR event.id IN (
+          SELECT DISTINCT ON (marker.period_number) marker.id
+          FROM game_events AS marker
+          WHERE marker.game_id = (SELECT id FROM games WHERE nhl_id = $1)
+          ORDER BY marker.period_number, marker.time_in_period_seconds DESC NULLS LAST,
+                   marker.sort_order DESC
+        ))` : ""}
         ORDER BY event.sort_order
       `,
       [nhlGameId],
@@ -102,6 +113,8 @@ export async function getGamePlayByPlay(
         LEFT JOIN players AS player
           ON player.id = participant.player_id
         WHERE game.nhl_id = $1
+        ${goalsOnly ? `AND event.type_desc_key = 'goal'
+          AND participant.role IN ('scorer', 'primary_assist', 'secondary_assist')` : ""}
         ORDER BY event.sort_order, participant.id
       `,
       [nhlGameId],

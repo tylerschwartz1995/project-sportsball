@@ -1,13 +1,9 @@
-import { getMatchup } from "@/data/matchup";
 import { withReadContext } from "@/data/read-context";
 import { parseNhlId } from "@/contracts/entity";
 import {
-  type GameBoxScore,
-  type GameSummary
-} from "@/contracts/game";
-import { getMoneyPuckGameAnalytics } from "@/data/performance-cache";
-import { getGameBoxScore, getGameSummary, getGameViewAvailability } from "@/data/performance-cache";
-import { getGamePlayByPlay } from "@/data/performance-cache";
+  getGameHeader, getGameBoxScore, getGameTeamTotals, getGamePlayByPlay,
+  getMatchup, getMoneyPuckGameAnalytics,
+} from "@/data/performance-cache";
 import { notFound } from "next/navigation";
 import "server-only";
 import { GamePageProps, firstValue, normalizeGameView, parseGameView } from './logic';
@@ -22,42 +18,15 @@ async function loadGamePageData({
   }
   const parsedView = parseGameView(firstValue(pageParams.view));
   const requestedView = parsedView === "advanced" ? (firstValue(pageParams.advancedView) === "shots" ? "shot-map" : firstValue(pageParams.advancedView) === "combinations" ? "lines" : firstValue(pageParams.advancedView) === "players" ? "box-score" : "team-stats") : parsedView;
-  const [initialGame, availability] = await Promise.all([
-    (requestedView === "box-score" || requestedView === "team-stats")
-      ? getGameBoxScore(nhlGameId)
-      : getGameSummary(nhlGameId),
-    getGameViewAvailability(nhlGameId),
-  ]);
-  if (!initialGame) {
-    notFound();
-  }
-  let game: GameSummary = initialGame;
-  let boxScore: GameBoxScore | null =
-    (requestedView === "box-score" || requestedView === "team-stats") ? (initialGame as GameBoxScore) : null;
+  const header = await getGameHeader(nhlGameId);
+  if (!header) notFound();
+  const { game, availability } = header;
   const completed = game.state === "FINAL" || game.state === "OFF";
-  const view = normalizeGameView(requestedView, {
-    scoring: availability.scoring,
-    boxScore: availability.boxScore,
-    advanced: availability.advanced,
-  });
-  if ((view === "box-score" || view === "team-stats") && !boxScore && availability.boxScore) {
-    const loadedBoxScore = await getGameBoxScore(nhlGameId);
-    if (!loadedBoxScore) notFound();
-    boxScore = loadedBoxScore;
-    game = loadedBoxScore;
-  }
-  const content = Promise.all([
-    (view === "team-stats" && availability.advanced) || view === "lines" || view === "shot-map" || view === "game-flow"
-      ? getMoneyPuckGameAnalytics(nhlGameId, view === "game-flow" ? "scoring" : view === "lines" ? "combinations" : view === "shot-map" ? "shots" : "teams")
-      : view === "box-score"
-        ? getMoneyPuckGameAnalytics(nhlGameId, "players")
-        : Promise.resolve(null),
-    availability.scoring && (view === "scoring" || view === "game-flow" || view === "team-stats")
-      ? getGamePlayByPlay(nhlGameId)
-      : Promise.resolve({ nhlGameId, events: [] }),
-  ]);
+  const view = normalizeGameView(requestedView, availability);
   const hasBoxScore = availability.boxScore;
-  const matchup = game.state === "FUT" || game.state === "PRE" ? await getMatchup(game) : null;
+  const matchup = game.state === "FUT" || game.state === "PRE"
+    ? withReadContext("games/preview", () => getMatchup(game))
+    : null;
   const tabs = matchup ? [] : [
     availability.scoring
       ? {
@@ -82,6 +51,18 @@ async function loadGamePageData({
     availability.advanced
       ? { id: "lines" as const, label: "Lines", href: `/games/${game.nhlGameId}?view=lines` } : null,
   ].filter((tab): tab is NonNullable<typeof tab> => tab !== null);
+  // Let the score and tabs stream before the selected panel. Both shot views
+  // reuse one read, as do the scoring summary and game-flow goal annotations.
+  const content = tabs.length ? withReadContext("games/" + view, () => Promise.all([
+    view === "scoring" ? null : getMoneyPuckGameAnalytics(game,
+      view === "lines" ? "combinations" : view === "team-stats" ? "teams" :
+      view === "box-score" ? "players" : "shots"),
+    availability.scoring && (view === "scoring" || view === "game-flow")
+      ? getGamePlayByPlay(nhlGameId, "scoring")
+      : { nhlGameId, events: [] },
+    view === "box-score" && hasBoxScore ? getGameBoxScore(game) : null,
+    view === "team-stats" ? getGameTeamTotals(nhlGameId) : [],
+  ])) : null;
   return {
     game,
     matchup,
@@ -89,8 +70,6 @@ async function loadGamePageData({
     tabs,
     view,
     hasBoxScore,
-    boxScore,
-    availability,
     content,
   } as const;
 }

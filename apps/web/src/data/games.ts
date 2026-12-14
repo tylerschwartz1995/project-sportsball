@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { GameBoxScore, GameDateSummary, GameGoalieStats, GameSkaterStats, GameSummary } from "@/contracts/game";
+import type { GameBoxScore, GameDateSummary, GameGoalieStats, GameSkaterStats, GameSummary, GameTeamTotals } from "@/contracts/game";
 
 import { query } from "@/data/database";
 
@@ -84,12 +84,6 @@ type GameGoalieRow = {
 type GameViewAvailabilityRow = {
   scoring: boolean;
   box_score: boolean;
-  advanced: boolean;
-};
-
-export type GameViewAvailability = {
-  scoring: boolean;
-  boxScore: boolean;
   advanced: boolean;
 };
 
@@ -246,12 +240,11 @@ export async function getGameSummary(
   return rows[0] ? mapGame(rows[0]) : null;
 }
 
-export async function getGameViewAvailability(
-  nhlGameId: number,
-): Promise<GameViewAvailability> {
-  const rows = await query<GameViewAvailabilityRow>(
+/** Header and available tabs share one snapshot on every game subview. */
+export async function getGameHeader(nhlGameId: number) {
+  const [row] = await query<GameRow & GameViewAvailabilityRow>(
     `
-      SELECT
+      SELECT game.*,
         EXISTS (
           SELECT 1
           FROM game_events AS event
@@ -273,17 +266,48 @@ export async function getGameViewAvailability(
           FROM moneypuck_team_game_stats AS advanced
           WHERE advanced.game_id = game.id
         ) AS advanced
-      FROM games AS game
-      WHERE game.nhl_id = $1
+      FROM (${gameSelect} WHERE game.nhl_id = $1) AS game
     `,
     [nhlGameId],
   );
-  const row = rows[0];
+  if (!row) return null;
   return {
-    scoring: row?.scoring ?? false,
-    boxScore: row?.box_score ?? false,
-    advanced: row?.advanced ?? false,
+    game: mapGame(row),
+    availability: { scoring: row.scoring, boxScore: row.box_score, advanced: row.advanced },
   };
+}
+
+/** One row per side in away/home order. Preserve missing box or faceoff coverage. */
+export async function getGameTeamTotals(nhlGameId: number) {
+  return query<GameTeamTotals>(
+    `
+      SELECT skaters.*, goalies.saves, draws.total AS "totalFaceoffs",
+        CASE WHEN draws.total > 0 THEN draws.won END AS "faceoffsWon"
+      FROM games AS game
+      CROSS JOIN LATERAL (VALUES (game.away_team_id, false), (game.home_team_id, true)) AS side(id, home)
+      CROSS JOIN LATERAL (
+        SELECT SUM(hits)::int AS hits, SUM(blocked_shots)::int AS "blockedShots",
+               SUM(penalty_minutes)::int AS "penaltyMinutes"
+        FROM player_game_stats
+        WHERE game_id = game.id AND team_id = side.id
+      ) AS skaters
+      CROSS JOIN LATERAL (
+        SELECT SUM(saves)::int AS saves
+        FROM goalie_game_stats
+        WHERE game_id = game.id AND team_id = side.id
+      ) AS goalies
+      CROSS JOIN LATERAL (
+        SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE owner.id = side.id)::int AS won
+        FROM game_events AS event
+        JOIN teams AS owner ON owner.id = event.event_owner_team_id
+        WHERE event.game_id = game.id AND event.type_desc_key = 'faceoff'
+          AND owner.nhl_id IS NOT NULL
+      ) AS draws
+      WHERE game.nhl_id = $1
+      ORDER BY side.home
+    `,
+    [nhlGameId],
+  );
 }
 
 export async function getTeamSchedule(
@@ -350,16 +374,11 @@ export async function listTeamScheduleSeasonIds(
 }
 
 export async function getGameBoxScore(
-  nhlGameId: number,
+  input: number | GameSummary,
 ): Promise<GameBoxScore | null> {
-  const [gameRows, skaterRows, goalieRows] = await Promise.all([
-    query<GameRow>(
-      `
-        ${gameSelect}
-        WHERE game.nhl_id = $1
-      `,
-      [nhlGameId],
-    ),
+  const nhlGameId = typeof input === "number" ? input : input.nhlGameId;
+  const [game, skaterRows, goalieRows] = await Promise.all([
+    typeof input === "number" ? getGameSummary(input) : input,
     query<GameSkaterRow>(
       `
         SELECT
@@ -426,30 +445,25 @@ export async function getGameBoxScore(
     ),
   ]);
 
-  const row = gameRows[0];
-  if (!row) {
-    return null;
-  }
-
-  const game = mapGame(row);
+  if (!game) return null;
   return {
     ...game,
     awayTeam: {
       ...game.awayTeam,
       skaters: skaterRows
-        .filter((player) => player.team_id === row.away_team_id)
+        .filter((player) => player.team_id === game.awayTeam.id)
         .map(mapGameSkater),
       goalies: goalieRows
-        .filter((player) => player.team_id === row.away_team_id)
+        .filter((player) => player.team_id === game.awayTeam.id)
         .map(mapGameGoalie),
     },
     homeTeam: {
       ...game.homeTeam,
       skaters: skaterRows
-        .filter((player) => player.team_id === row.home_team_id)
+        .filter((player) => player.team_id === game.homeTeam.id)
         .map(mapGameSkater),
       goalies: goalieRows
-        .filter((player) => player.team_id === row.home_team_id)
+        .filter((player) => player.team_id === game.homeTeam.id)
         .map(mapGameGoalie),
     },
   };

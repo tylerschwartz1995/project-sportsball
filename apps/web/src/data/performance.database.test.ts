@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDatabasePool } from "./database";
 import { getTeamSeasonDetail, listTeamRecords, listTeamsBySeason } from "./teams";
-import { getGameSummary, getTeamSchedule } from "./games";
+import { getGamePlayByPlay } from "./play-by-play";
+import { buildGameFlow } from "@/lib/game-flow";
+import { getGameBoxScore, getGameHeader, getGameSummary, getGameTeamTotals, getTeamSchedule } from "./games";
 import { getMoneyPuckGameAnalytics } from "./advanced-game";
 
 describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performance query semantics", () => {
@@ -32,6 +34,40 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performa
       for (const game of [schedule[0], schedule[Math.floor(schedule.length / 2)], schedule.at(-1)].filter(Boolean)) {
         expect(await getGameSummary(game!.nhlGameId)).toEqual(game);
       }
+    }
+  });
+
+  it("preserves scoring periods, goal credits and Game Flow with bounded reads", async () => {
+    for (const id of [2025020003, 2025030416]) {
+      const header = await getGameHeader(id);
+      expect(header?.game).toEqual(await getGameSummary(id));
+      expect(header?.availability.scoring).toBe(true);
+      const game = header!.game;
+      const { events } = await getGamePlayByPlay(id);
+      const { events: scoring } = await getGamePlayByPlay(id, "scoring");
+      const goals = events.filter(e => e.typeDescription === "goal");
+      const periods = new Set(events.map(e => e.periodNumber));
+      expect(new Set(scoring.map(e => e.periodNumber))).toEqual(periods);
+      expect(scoring.length).toBeLessThanOrEqual(goals.length + periods.size);
+      expect(scoring.filter(e => e.typeDescription === "goal")).toEqual(
+        goals.map(e => ({ ...e, players: e.players.filter(p =>
+          ["scorer", "primary_assist", "secondary_assist"].includes(p.role)) })),
+      );
+      const shots = (await getMoneyPuckGameAnalytics(game, "shots"))!.shots;
+      const flow = (source: typeof events) => buildGameFlow({
+        shots, events: source, awayTeam: game.awayTeam, homeTeam: game.homeTeam,
+      });
+      expect(flow(scoring)).toEqual(flow(events));
+      const faceoffs = events.filter(e => e.typeDescription === "faceoff" && e.ownerTeam);
+      const box = (await getGameBoxScore(game))!;
+      expect(await getGameTeamTotals(id)).toEqual([box.awayTeam, box.homeTeam].map(team => ({
+        hits: team.skaters.reduce((sum, row) => sum + row.hits, 0),
+        blockedShots: team.skaters.reduce((sum, row) => sum + row.blockedShots, 0),
+        penaltyMinutes: team.skaters.reduce((sum, row) => sum + row.penaltyMinutes, 0),
+        saves: team.goalies.reduce((sum, row) => sum + row.saves, 0),
+        totalFaceoffs: faceoffs.length,
+        faceoffsWon: faceoffs.filter(e => e.ownerTeam!.nhlTeamId === team.nhlTeamId).length,
+      })));
     }
   });
 

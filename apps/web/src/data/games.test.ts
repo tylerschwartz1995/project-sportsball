@@ -9,7 +9,7 @@ vi.mock("@/data/database", () => ({
 import {
   getGameBoxScore,
   getGameSummary,
-  getGameViewAvailability,
+  getGameHeader,
   getGamesByDate,
   getTeamSchedule,
   listGameDates,
@@ -313,11 +313,11 @@ describe("game queries", () => {
       { scoring: true, box_score: true, advanced: false },
     ]);
 
-    await expect(getGameViewAvailability(2025030416)).resolves.toEqual({
+    await expect(getGameHeader(2025030416)).resolves.toMatchObject({ availability: {
       scoring: true,
       boxScore: true,
       advanced: false,
-    });
+    } });
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("FROM game_events AS event"),
       [2025030416],
