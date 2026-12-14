@@ -45,11 +45,15 @@ export function MatchupOverview({
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">{game.awayTeam.abbreviation}</th>
+                <th scope="col" data-team-code={game.awayTeam.abbreviation}>
+                  {game.awayTeam.abbreviation}
+                </th>
                 <th scope="col">
                   <span className="sr-only">Metric</span>
                 </th>
-                <th scope="col">{game.homeTeam.abbreviation}</th>
+                <th scope="col" data-team-code={game.homeTeam.abbreviation}>
+                  {game.homeTeam.abbreviation}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -82,7 +86,12 @@ export function MatchupOverview({
                           <td colSpan={3}>
                             <div>
                               <span
+                                data-team-code={game.awayTeam.abbreviation}
                                 style={{ width: `${(100 * a) / (a + b)}%` }}
+                              />
+                              <span
+                                data-team-code={game.homeTeam.abbreviation}
+                                style={{ width: `${(100 * b) / (a + b)}%` }}
                               />
                             </div>
                           </td>
