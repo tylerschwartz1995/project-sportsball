@@ -11,7 +11,7 @@ export function useGetFormNavigation() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  function navigate(form: HTMLFormElement) {
+  function navigate(form: HTMLFormElement, searchStarted?: number) {
     const action = form.getAttribute("action");
     const target = new URL(action || pathname, window.location.origin);
     const search = new URLSearchParams();
@@ -25,12 +25,13 @@ export function useGetFormNavigation() {
     }
     target.search = search.toString();
 
-    startNavigation(target, "filter");
+    const searching = searchStarted !== undefined;
+    startNavigation(target, searching ? "search" : "filter", searchStarted);
     prepareScrollNavigation(`${target.pathname}${target.search}${target.hash}`, "preserve", form);
     startTransition(() => {
-      router.push(`${target.pathname}${target.search}${target.hash}`, {
-        scroll: false,
-      });
+      const href = `${target.pathname}${target.search}${target.hash}`;
+      if (searching) router.replace(href, { scroll: false });
+      else router.push(href, { scroll: false });
     });
   }
 

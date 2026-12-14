@@ -33,7 +33,7 @@ export function FilterForm({
         clearTimeout(timer.current);
         const target = event.target;
         const delay = target instanceof HTMLInputElement &&
-          ["text", "search", "number"].includes(target.type) ? 350 : 0;
+          ["text", "search", "number"].includes(target.type) ? 200 : 0;
         timer.current = setTimeout(() => {
           if (ref.current) navigate(ref.current);
         }, delay);

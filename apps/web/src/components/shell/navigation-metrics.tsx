@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { reportVital } from "./report-vital";
 
@@ -12,7 +12,18 @@ type Navigation = {
 };
 
 let pending: Navigation | undefined;
-let documentReady = false;
+let lastReady: string | undefined;
+let setProgress: ((busy: boolean) => void) | undefined;
+let delay: ReturnType<typeof setTimeout>;
+let expiry: ReturnType<typeof setTimeout>;
+
+function finishNavigation() {
+  clearTimeout(delay);
+  clearTimeout(expiry);
+  pending = undefined;
+  setProgress?.(false);
+}
+
 function key(url: URL) {
   const params = url.searchParams.toString();
   return url.pathname + (params ? `?${params}` : "");
@@ -20,11 +31,19 @@ function key(url: URL) {
 
 export function startNavigation(url: URL, type: Navigation["type"], started = performance.now()) {
   if (url.origin !== location.origin) return;
-  pending = { href: key(url), started, type, submitted: performance.now() };
+  const href = key(url);
+  finishNavigation();
+  if (href === lastReady) return;
+  pending = { href, started, type, submitted: performance.now() };
+  delay = setTimeout(() => setProgress?.(true), 120);
+  // A prevented click or a redirect may have no matching completion marker.
+  expiry = setTimeout(finishNavigation, 15_000);
 }
 
 export function NavigationMetrics() {
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
+    setProgress = setBusy;
     const click = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = (event.target as Element).closest?.("a");
@@ -36,11 +55,17 @@ export function NavigationMetrics() {
     document.addEventListener("click", click, true);
     window.addEventListener("popstate", pop);
     return () => {
+      setProgress = undefined;
+      finishNavigation();
       document.removeEventListener("click", click, true);
       window.removeEventListener("popstate", pop);
     };
   }, []);
-  return null;
+  return (
+    <div aria-live="polite" aria-atomic="true" className="navigation-progress">
+      {busy && <span className="sr-only">Loading…</span>}
+    </div>
+  );
 }
 
 // Only use a matching response that completed during this navigation. A client
@@ -70,13 +95,24 @@ export function NavigationComplete() {
   const href = path + (search ? `?${search}` : "");
   useEffect(() => {
     const navigation = pending;
-    if (navigation ? navigation.href !== href : documentReady) return;
+    if (navigation && navigation.href !== href) {
+      // A new page may redirect. Never attribute that timing to the original link.
+      if (key(new URL(location.href)) === href && href !== lastReady) {
+        lastReady = href;
+        finishNavigation();
+      }
+      return;
+    }
+    if (!navigation && lastReady) {
+      lastReady = href;
+      return;
+    }
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
-        if (pending !== navigation || (!navigation && documentReady) || key(new URL(location.href)) !== href) return;
-        documentReady = true;
-        pending = undefined;
+        if (pending !== navigation || (!navigation && lastReady) || key(new URL(location.href)) !== href) return;
+        lastReady = href;
+        finishNavigation();
         const end = performance.now();
         const start = navigation?.started ?? 0;
         const duration = end - start;

@@ -389,3 +389,39 @@ test("Player profile preserves season, phase and originating search", async ({ p
   await page.getByRole("link", { name: "Playoffs", exact: true }).click();
   await expect(page.getByText("No playoff statistics available.")).toBeVisible();
 });
+
+test("fast typing issues only the latest search and slow navigation shows progress", async ({ page }) => {
+  await page.goto("/search?season=20252026");
+  const field = page.getByRole("searchbox");
+  await expect.poll(() => page.evaluate(() =>
+    performance.getEntriesByName("sportsball-document-content").length,
+  )).toBe(1);
+  const requests: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/search?**", async route => {
+    const term = new URL(route.request().url()).searchParams.get("q");
+    if (term) {
+      requests.push(term);
+      await gate;
+    }
+    await route.continue();
+  });
+  await field.fill("S");
+  await field.fill("Sk");
+  await field.fill("Skater");
+  const progress = page.locator(".navigation-progress");
+  try {
+    await expect(progress).toHaveText("Loading…");
+    await expect(field).toBeFocused();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("link", { name: /Fixture Skater/ }).first()).toBeVisible();
+  await expect(progress).toBeEmpty();
+  expect(requests).toEqual(["Skater"]);
+  await field.fill("S");
+  await expect(page.getByRole("region", { name: "Player search results" })).toHaveCount(0);
+  await expect(page).toHaveURL(/q=S$/);
+  await expect(progress).toBeEmpty();
+});
