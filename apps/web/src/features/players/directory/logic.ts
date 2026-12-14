@@ -1,6 +1,3 @@
-import type {
-  PlayerLocation
-} from "@/contracts/player";
 import {
   type PlayerDirectoryPage
 } from "@/data/players";
@@ -15,15 +12,6 @@ export type PlayersPageProps = {
     dir?: string | string[];
     page?: string | string[];
     phase?: string | string[];
-    minGames?: string | string[];
-    minGoals?: string | string[];
-    minAssists?: string | string[];
-    minPoints?: string | string[];
-    minWins?: string | string[];
-    minSavePercentage?: string | string[];
-    country?: string | string[];
-    region?: string | string[];
-    city?: string | string[];
     position?: string | string[];
   }>;
 };
@@ -58,11 +46,6 @@ export function formatSavePercentage(value: number | null): string {
   return value === null ? "—" : value.toFixed(3).replace(/^0/, "");
 }
 
-export function parseMinimum(value: string): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-}
-
 export function emptyDirectoryPage<Player>(): PlayerDirectoryPage<Player> {
   return {
     items: [],
@@ -71,6 +54,5 @@ export function emptyDirectoryPage<Player>(): PlayerDirectoryPage<Player> {
     totalItems: 0,
     firstItem: 0,
     lastItem: 0,
-    locations: [] satisfies PlayerLocation[],
   };
 }

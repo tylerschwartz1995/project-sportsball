@@ -147,12 +147,9 @@ describe("listPlayersBySeason", () => {
 
   it("filters and paginates skaters in PostgreSQL", async () => {
     queryMock
-      .mockResolvedValueOnce([{ total: "51" }])
-      .mockResolvedValueOnce([
-        { country: "CAN", region: "Ontario", city: "Toronto" },
-      ])
       .mockResolvedValueOnce([
         {
+          total: "51",
           nhl_player_id: 8478402,
           player_name: "Connor McDavid",
           position: "C",
@@ -197,18 +194,17 @@ describe("listPlayersBySeason", () => {
       totalItems: 51,
       firstItem: 51,
       lastItem: 51,
-      locations: [{ country: "CAN", region: "Ontario", city: "Toronto" }],
       items: [{ kind: "skater", nhlPlayerId: 8478402 }],
     });
-    expect(queryMock).toHaveBeenCalledTimes(3);
+    expect(queryMock).toHaveBeenCalledTimes(1);
     expect(queryMock.mock.calls[0]?.[0]).toContain("COUNT(*)");
     expect(queryMock.mock.calls[0]?.[0]).toContain("= ANY(");
-    expect(queryMock.mock.calls[1]?.[1]).toEqual([20252026, 2]);
-    expect(queryMock.mock.calls[2]?.[0]).toContain(
+    expect(queryMock.mock.calls[0]?.[0]).not.toContain("SELECT DISTINCT");
+    expect(queryMock.mock.calls[0]?.[0]).toContain(
       "ORDER BY stats.points DESC NULLS LAST, stats.goals DESC NULLS LAST",
     );
-    expect(queryMock.mock.calls[2]?.[0]).toContain("LIMIT $12");
-    expect(queryMock.mock.calls[2]?.[1]).toEqual([
+    expect(queryMock.mock.calls[0]?.[0]).toContain("LIMIT $12");
+    expect(queryMock.mock.calls[0]?.[1]).toEqual([
       20252026,
       2,
       "center",
@@ -221,15 +217,13 @@ describe("listPlayersBySeason", () => {
       2,
       3,
       50,
-      50,
+      1,
     ]);
   });
 
   it("clamps an out-of-range goalie page and allowlists sort SQL", async () => {
     queryMock
-      .mockResolvedValueOnce([{ total: "1" }])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValueOnce([{ total: "1", teams: [] }]);
 
     const result = await listGoalieDirectoryPage({
       seasonId: 20252026,
@@ -247,10 +241,11 @@ describe("listPlayersBySeason", () => {
     });
 
     expect(result.currentPage).toBe(1);
-    expect(queryMock.mock.calls[2]?.[0]).toContain(
+    expect(queryMock.mock.calls[0]?.[0]).toContain(
       "ORDER BY stats.save_percentage ASC NULLS LAST",
     );
-    expect(queryMock.mock.calls[2]?.[0]).not.toContain("DROP TABLE");
-    expect(queryMock.mock.calls[2]?.[1]).toEqual([20252026, 3, 50, 0]);
+    expect(queryMock.mock.calls[0]?.[0]).not.toContain("DROP TABLE");
+    expect(queryMock.mock.calls[0]?.[0]).toContain("OFFSET LEAST(");
+    expect(queryMock.mock.calls[0]?.[1]).toEqual([20252026, 3, 50, 98]);
   });
 });
