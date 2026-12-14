@@ -186,22 +186,45 @@ const leagueStatsSelect = `${detailedTotals}
   ) AS faceoffs ON faceoffs.team_id = stats.team_id
 `;
 
-export function listTeamRecords(seasonId: number, gameType: number) {
-  return readTeams(seasonId, gameType, teamSummarySelect);
+// Both directories use the latest regular-season groupings. Only the record
+// switches to playoff games. Leave teams without an official grouping visible.
+export async function listTeamRecords(seasonId: number, gameType: number) {
+  const rows = await query<TeamStatsRow & {
+    conference_name: string | null;
+    division_name: string | null;
+    has_snapshot: boolean;
+  }>(
+    `
+      ${teamSeasonColumns},
+        standing.conference_name, standing.division_name,
+        latest.snapshot_date IS NOT NULL AS has_snapshot
+      ${teamSeasonFrom}
+      CROSS JOIN (
+        SELECT MAX(snapshot_date) AS snapshot_date
+        FROM official_standings_snapshots
+        WHERE season_id = $1 AND game_type = 2
+      ) AS latest
+      LEFT JOIN official_standings_snapshots AS standing
+        ON standing.season_id = stats.season_id AND standing.game_type = 2
+       AND standing.snapshot_date = latest.snapshot_date AND standing.team_id = stats.team_id
+      WHERE stats.season_id = $1 AND stats.game_type = $2
+      ORDER BY stats.standings_points DESC, stats.wins DESC, team_name
+    `,
+    [seasonId, gameType],
+  );
+
+  return rows.map((row) => ({
+    team: mapTeamIdentity(row),
+    stats: mapTeamStats(row),
+    conference: row.conference_name,
+    division: row.division_name ?? row.conference_name ?? (row.has_snapshot ? "Other teams" : "All teams"),
+  }));
 }
 
-export function listTeamsBySeason(seasonId: number, gameType = 2) {
-  return readTeams(seasonId, gameType, leagueStatsSelect);
-}
-
-async function readTeams(
-  seasonId: number,
-  gameType: number,
-  select: string,
-): Promise<TeamSeasonSummary[]> {
+export async function listTeamsBySeason(seasonId: number, gameType = 2): Promise<TeamSeasonSummary[]> {
   const rows = await query<TeamStatsRow>(
     `
-      ${select}
+      ${leagueStatsSelect}
       WHERE stats.season_id = $1
         AND stats.game_type = $2
       ORDER BY stats.standings_points DESC, stats.wins DESC, team_name

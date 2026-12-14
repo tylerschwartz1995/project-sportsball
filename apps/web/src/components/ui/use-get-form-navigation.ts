@@ -30,7 +30,9 @@ export function useGetFormNavigation() {
     prepareScrollNavigation(`${target.pathname}${target.search}${target.hash}`, "preserve", form);
     startTransition(() => {
       const href = `${target.pathname}${target.search}${target.hash}`;
-      if (searching) router.replace(href, { scroll: false });
+      // An early submission can supersede the initial trip to Search. Keep the
+      // originating page in history and replace only subsequent search terms.
+      if (searching && target.pathname === pathname) router.replace(href, { scroll: false });
       else router.push(href, { scroll: false });
     });
   }

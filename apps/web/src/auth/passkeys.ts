@@ -24,6 +24,9 @@ function createPasskeyAuth() {
   const pool = new Pool({ ...connectionOptions(databaseUrl, false), max: 2 });
   pool.on("error", () => console.warn("Authentication database connection failed"));
   return betterAuth({
+    // Fetch the session and its current user in one PostgreSQL round trip.
+    // Keep cookie caching disabled so revocation and verification stay live.
+    experimental: { joins: true },
     appName: "Sportsball", baseURL: config.origin, basePath: "/api/passkey", secret,
     database: pool, trustedOrigins: [config.origin],
     advanced: { cookiePrefix: "sportsball", useSecureCookies: true },

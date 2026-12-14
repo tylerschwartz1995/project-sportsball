@@ -9,7 +9,7 @@ vi.mock("@/data/seasons", () => ({
   listSeasons: vi.fn(),
 }));
 vi.mock("@/data/standings", () => ({
-  getStandings: vi.fn(),
+  getStandingsSnapshot: vi.fn(),
 }));
 vi.mock("@/data/game-logs", () => ({ getTeamGameLog: vi.fn() }));
 vi.mock("@/data/teams", () => ({
@@ -32,10 +32,10 @@ describe("page cache policy", () => {
       { revalidate: 3_600, tags: ["ingestion", "seasons"] },
     );
     for (const key of [
-      "page-standings-v3",
+      "page-standings-v4",
       "page-teams-by-season-v3",
       "page-team-seasons-v2",
-      "page-team-records-v1",
+      "page-team-records-v2",
       "page-team-season-profile-v3",
       "page-team-season-detail-v5",
       "page-team-identity-v1",

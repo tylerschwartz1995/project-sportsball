@@ -7,6 +7,7 @@ import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
 import { ViewTabs } from "@/components/ui/view-tabs";
 import { SeasonPicker } from "@/features/league/season-picker";
+import { useStandingsDirectory } from "@/features/teams/directory/remember";
 import type { loadStandingsPage } from "./loader";
 import {
   buildGroups,
@@ -30,7 +31,9 @@ export function StandingsPageView({
   selectedSeason,
   seasons,
   standings,
+  matchesDirectory,
 }: Awaited<ReturnType<typeof loadStandingsPage>>) {
+  useStandingsDirectory(selectedSeason?.id, seasons, standings, matchesDirectory);
   const params = useSearchParams();
   const leader = standings[0];
   const available = useMemo(() => ({

@@ -1,7 +1,7 @@
 "use client";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { startTransition, Suspense, useContext } from "react";
 import { IntentLink as Link } from "@/components/ui/intent-link";
+import { TabIntent, useDisplayedLocation } from "./tab-intent";
 
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 
@@ -37,17 +37,17 @@ export function SiteHeader(props: SiteHeaderProps) {
   );
 }
 function SiteNavigation(props: SiteHeaderProps) {
-  const search = useSearchParams();
-  const pathname = usePathname();
+  const { pathname, search } = useDisplayedLocation();
   const section = pathname.split("/")[1];
   const active = props.active ?? links.find((link) => link.id === section)?.id;
-  return <HeaderContent active={active} pathname={pathname} searchQuery={search.toString()} />;
+  return <HeaderContent active={active} pathname={pathname} searchQuery={search} />;
 }
 
 function HeaderContent({ active, pathname, searchQuery = "" }: SiteHeaderProps & {
   pathname?: string;
   searchQuery?: string;
 }) {
+  const tabs = useContext(TabIntent);
   const search = new URLSearchParams(searchQuery);
   function destination(href: string) {
     if (href === pathname && searchQuery) return href + "?" + searchQuery;
@@ -83,6 +83,9 @@ function HeaderContent({ active, pathname, searchQuery = "" }: SiteHeaderProps &
           <Link
             key={link.id}
             href={destination(`/${link.id}`)}
+            onNavigate={tabs && (link.id === "teams" || link.id === "search") && pathname !== `/${link.id}`
+              ? () => startTransition(() => tabs.open(destination(`/${link.id}`)))
+              : undefined}
             navigation="top"
             prefetch={active === link.id ? false : undefined}
             aria-current={active === link.id ? "page" : undefined}

@@ -20,6 +20,8 @@ test("the local performance report works offline with separate sources and no ap
   };
   const input = [
     reading, { ...reading, run: prior, recordedAt: prior, value: 100 },
+    { ...reading, name: "TAB_CONTENT", value: 20 },
+    { ...reading, name: "TAB_CONTENT", run: prior, recordedAt: prior, value: 80 },
     { ...reading, value: 30, route: "players/directory" },
     { ...reading, device: "mobile", value: 150 },
     { source: "fixture", run: recordedAt, recordedAt, device: "desktop",
@@ -41,6 +43,9 @@ test("the local performance report works offline with separate sources and no ap
   await expect(page.locator("#latencies tbody tr").first()).toContainText("-50%");
   await page.locator("#latencies").getByRole("button", { name: "Destination" }).click();
   await expect(page.locator("#latencies tbody tr").first()).toContainText("Players");
+  await page.getByLabel("Measurement").selectOption("TAB_CONTENT");
+  await expect(page.locator("#latencies tbody tr")).toHaveCount(1);
+  await expect(page.locator("#latencies tbody tr")).toContainText("-75%");
   await page.getByLabel("Measurement").selectOption("requests");
   await expect(page.locator("#latencies tbody tr").first()).toContainText("-100%");
   await page.getByLabel("Measurement").selectOption("nodes");

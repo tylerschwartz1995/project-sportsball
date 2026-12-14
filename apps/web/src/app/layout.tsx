@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { headers } from "next/headers";
 import { NavigationMetrics } from "@/components/shell/navigation-metrics";
-import { ScrollNavigation } from "@/components/shell/scroll-navigation";
+import { TabNavigation } from "./tab-navigation";
 import { WebVitals } from "@/components/shell/web-vitals";
 import "@/styles/index.css";
 import { privateAccessRequired } from "@/auth/access";
@@ -58,7 +58,6 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <WebVitals />
         <NavigationMetrics assets={navigationAssets()} />
-        <ScrollNavigation />
         <a className="workspace-skip-link" href="#main-content">
           Skip to Main Content
         </a>
@@ -70,7 +69,7 @@ export default async function RootLayout({
           {themeBootstrap}
         </Script>
         <div id="main-content" tabIndex={-1}>
-          {children}
+          <TabNavigation>{children}</TabNavigation>
         </div>
         {privateAccessRequired() && (
           <div className="px-4 py-4 text-right text-sm text-[var(--muted)] sm:px-8">

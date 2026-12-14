@@ -68,7 +68,8 @@ for (const theme of ["dark", "light"]) {
     await expect(page.locator(".workspace-schedule-week")).toHaveCount(0);
     await month.getByRole("button", { name: "Next month" }).click();
     await expect(month.getByRole("heading")).toHaveText("November 2025");
-    await page.keyboard.press("Escape");
+    // WebKit can leave keyboard focus outside the calendar after a mouse click.
+    await month.getByRole("button", { name: "Previous month" }).press("Escape");
     await expect(openMonth).toBeFocused();
     await openMonth.click();
     await expect(month.getByRole("heading")).toHaveText("October 2025");
@@ -462,4 +463,125 @@ test("fast typing issues only the latest search and slow navigation shows progre
   await expect(page.getByRole("region", { name: "Player search results" })).toHaveCount(0);
   await expect(page).toHaveURL(/q=S$/);
   await expect(progress).toBeEmpty();
+});
+
+test("Search accepts early typing and keeps the original page in history", async ({ page }) => {
+  await page.goto("/teams?season=20252026&phase=regular");
+  await expect(page.locator('[data-navigation-ready="true"]').first()).toBeAttached();
+  let release!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  const requests: string[] = [];
+  await page.route(url => url.pathname === "/search" && url.searchParams.has("_rsc"), async route => {
+    const term = new URL(route.request().url()).searchParams.get("q") ?? "";
+    requests.push(term);
+    if (!term) await blocked;
+    await route.continue();
+  });
+  try {
+    await page.locator('.site-navigation a[href^="/search"]').click();
+    const field = page.getByRole("searchbox");
+    await expect(field).toBeInViewport();
+    await field.fill("Skater");
+    await expect(page.getByRole("link", { name: /^Fixture Skater\b/ }).first()).toBeVisible();
+    await expect(field).toHaveValue("Skater");
+    await expect(field).toBeFocused();
+    await expect(page).toHaveURL(/\/search\?season=20252026&phase=regular&q=Skater$/);
+    expect(requests).toEqual(["", "Skater"]);
+  } finally {
+    release();
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/teams\?season=20252026&phase=regular$/);
+  await expect(page.locator(".team-groups")).toBeVisible();
+});
+
+test("Teams from matching Standings has usable links before the fresh route arrives", async ({ page }) => {
+  await page.goto("/standings?season=20252026");
+  await expect.poll(() => page.evaluate(() =>
+    performance.getEntriesByName("sportsball-document-content").length,
+  )).toBe(1);
+  let release!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  let visits = 0;
+  await page.route(url => url.pathname === "/teams" && url.searchParams.has("_rsc"), async route => {
+    visits++;
+    await blocked;
+    await route.continue();
+  });
+  try {
+    if ((page.viewportSize()?.width ?? 1280) <= 767) {
+      // The synthetic table is short. Exercise the fixed bottom bar from deep in a page.
+      await page.evaluate(() => {
+        document.body.style.minHeight = "2200px";
+        window.scrollTo(0, 700);
+      });
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    }
+    await page.locator('.site-navigation a[href^="/teams"]').click();
+    const team = page.locator('.team-groups a[href^="/teams/59?"]');
+    await expect(team).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect(team).toHaveAttribute("href", /returnTo=%2Fteams%3Fseason%3D20252026/);
+    await expect.poll(() => visits).toBe(1);
+    await team.click();
+    await expect(page).toHaveURL(/\/teams\/59\?/);
+    await expect(page.locator(".team-match")).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.locator(".navigation-progress")).toBeEmpty();
+});
+
+test("an early Teams selection survives refresh without changing the previous URL", async ({ page }) => {
+  await page.goto("/standings?season=20252026");
+  await expect.poll(() => page.evaluate(() =>
+    performance.getEntriesByName("sportsball-document-content").length,
+  )).toBe(1);
+  let release!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  let requests = 0;
+  await page.route(url => url.pathname === "/teams" && url.searchParams.has("_rsc"), async route => {
+    requests++;
+    await blocked;
+    await route.continue();
+  });
+  const team = page.locator('.team-groups a[href^="/teams/59?"]');
+  const mobile = (page.viewportSize()?.width ?? 1280) <= 767;
+  try {
+    await page.locator('.site-navigation a[href^="/teams"]').click();
+    await expect(team).toBeVisible();
+    if (mobile) await page.locator(".team-jumps a").last().click();
+    else await team.focus();
+    await expect(page).toHaveURL(/\/standings\?season=20252026$/);
+  } finally {
+    release();
+  }
+  await expect(page).toHaveURL(mobile ? /\/teams\?season=20252026#group-1$/ : /\/teams\?season=20252026$/);
+  await expect(mobile ? page.locator("#group-1") : team).toBeFocused();
+  expect(requests).toBe(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/standings\?season=20252026$/);
+  await expect(page.locator(".workspace-standings-table").first()).toBeVisible();
+});
+
+test("opening another tab cancels a search still waiting for typing to finish", async ({ page }) => {
+  await page.goto("/search?season=20252026");
+  await expect.poll(() => page.evaluate(() =>
+    performance.getEntriesByName("sportsball-document-content").length,
+  )).toBe(1);
+  const terms: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname === "/search" && url.searchParams.has("q")) terms.push(url.searchParams.get("q")!);
+  });
+  await page.route("**/players?**", async route => {
+    // Keep Search mounted beyond its 150 ms typing delay.
+    await new Promise(resolve => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await page.getByRole("searchbox").fill("Skater");
+  await page.locator('.site-navigation a[href^="/players"]').click();
+  await expect(page).toHaveURL(/\/players\?season=20252026$/);
+  await expect(page.locator(".player-leaders").first()).toBeVisible();
+  expect(terms).toEqual([]);
 });

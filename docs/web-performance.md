@@ -17,7 +17,9 @@ data. Reloading the browser reads the saved file. Launch the Mac app again to
 fetch a new window. There is no background polling, schedule, website route,
 public asset, read API or separate hosting service.
 
-Select a source, run or UTC day, comparison and device. Change **Measurement**
+Select a source, run or UTC day, comparison and device. For Teams and Search
+choose **Tab ready** in a local benchmark, then check **Page navigation** for
+the full response and render. Change **Measurement**
 to inspect search, page loads, background requests, HTML size, connection waits,
 session checks or other recorded timings. Sort the tables by a column heading.
 The trend shows up to twelve runs. Each comparison uses the same source,
@@ -177,6 +179,21 @@ panel, even when the score or matchup appears first. Optional charts and images
 can finish later. The browser also exposes `sportsball-document-content` and
 `sportsball-navigation-content` in its Performance timeline.
 
+The local benchmark also records `TAB_CONTENT` for Teams from Standings and
+Search from a player profile. It starts at the click and checks for an enabled
+team link or search field in the viewport, allowing a frame for paint. Compare
+that timing with `NAV_CONTENT`, which still waits for the resolved route.
+This extra browser check runs only in the benchmark.
+
+The primary Search link can show the working form immediately. Early typing
+stays in the same field while the route loads. Teams can show the most recent
+matching directory for up to 30 seconds after viewing it in the same tab.
+Standings can supply the regular-season list only after the server confirms
+the membership and every record against the game results. Changes in season
+or phase, incomplete coverage, a hidden tab or signing out prevent reuse.
+The first visit without matching data waits for the server. Every tab still
+uses normal route navigation and access checks. No list is saved to disk.
+
 The response and rendering breakdown appears only when a completed response
 can be matched. A local sort, cached navigation or still-streaming response may
 lack that split. Server data timings, database calls and authentication can
@@ -195,6 +212,7 @@ With three samples, p95 is the slowest sample.
 | Time to primary content | Desktop | Simulated mobile |
 | --- | ---: | ---: |
 | In-app navigation | 250 ms | 475 ms |
+| Tab ready on the matching fixture | 150 ms | 150 ms |
 | Search including typing delay | 450 ms | 750 ms |
 | Initial document | 1,000 ms | 3,000 ms |
 

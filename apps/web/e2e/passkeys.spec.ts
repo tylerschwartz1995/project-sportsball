@@ -4,11 +4,11 @@ const fixtureUrl = process.env.SPORTSBALL_WEB_DATABASE_URL;
 if (process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1" || !fixtureUrl || !new URL(fixtureUrl).pathname.endsWith("_test") || !["localhost", "127.0.0.1"].includes(new URL(fixtureUrl).hostname)) {
   throw new Error("Passkey tests require an isolated local fixture database ending in _test");
 }
-async function emailLogin(page: Page) {
+async function emailLogin(page: Page, email = "one@example.com") {
   await page.goto("/login");
   await page.screenshot({ path: "/tmp/sportsball-passkey-login.png" });
   await page.getByRole("button", { name: "First Visit or Use Email" }).click();
-  await page.getByLabel("Email Address").fill("one@example.com");
+  await page.getByLabel("Email Address").fill(email);
   await page.getByRole("button", { name: "Send Code", exact: true }).click();
   await page.getByLabel("Email Code").fill("123456");
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
@@ -80,6 +80,32 @@ test("enroll, use a passkey, reopen browser, revoke, recover, and remove", async
       await expect(removeButtons).toHaveCount(remaining - 1);
     }
   } finally { await reopened.close(); }
+});
+
+test("each request checks the current verification of the session's own user", async ({ page, browser }) => {
+  const other = await browser.newContext({ baseURL: "http://localhost:3100" });
+  const pool = new Pool({ connectionString: fixtureUrl });
+  const verify = (value: boolean) => pool.query(
+    'UPDATE auth_user SET "emailVerified" = $1 WHERE email = $2',
+    [value, "two@example.com"],
+  );
+  try {
+    await emailLogin(page, "two@example.com");
+    await emailLogin(await other.newPage());
+    await page.goto("/standings?season=20252026");
+    await expect(page.locator('[data-navigation-ready="true"]').first()).toBeAttached();
+    expect((await page.request.get("/api/seasons")).status()).toBe(200);
+    expect((await verify(false)).rowCount).toBe(1);
+    expect((await page.request.get("/api/seasons")).status()).toBe(401);
+    expect((await other.request.get("/api/seasons")).status()).toBe(200);
+    await page.locator('.site-navigation a[href^="/teams"]').click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator(".team-groups")).toHaveCount(0);
+  } finally {
+    await verify(true);
+    await pool.end();
+    await other.close();
+  }
 });
 
 test("rejects anonymous management, outsiders, cross-origin login and unused auth routes", async ({ request }) => {

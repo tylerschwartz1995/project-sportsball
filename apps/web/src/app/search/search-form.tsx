@@ -21,7 +21,21 @@ export function SearchForm({ term, season, phase }: {
   });
   useEffect(() => {
     recoverEdit();
-    return () => clearTimeout(timer.current);
+    // Next keeps the form mounted while another destination loads. A delayed
+    // search from that form must never overtake the visitor's newer selection.
+    const cancel = () => clearTimeout(timer.current);
+    const follow = (event: MouseEvent) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element && event.target.closest("a[href]");
+      if (link instanceof HTMLAnchorElement && !link.target && !link.hasAttribute("download")) cancel();
+    };
+    document.addEventListener("click", follow, true);
+    window.addEventListener("popstate", cancel);
+    return () => {
+      cancel();
+      document.removeEventListener("click", follow, true);
+      window.removeEventListener("popstate", cancel);
+    };
   }, []);
   useEffect(() => {
     if (input.current && input.current !== document.activeElement && lastIssued.current !== term) {

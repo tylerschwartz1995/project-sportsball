@@ -6,6 +6,7 @@ import { useGetFormNavigation } from "@/components/ui/use-get-form-navigation";
 import type { SeasonSummary } from "@/contracts/season";
 
 type SeasonPickerProps = {
+  action?: string;
   seasons: SeasonSummary[];
   selectedSeasonId: number | undefined;
   className?: string;
@@ -13,6 +14,7 @@ type SeasonPickerProps = {
 };
 
 export function SeasonPicker({
+  action,
   seasons,
   selectedSeasonId,
   className = "",
@@ -27,6 +29,7 @@ export function SeasonPicker({
 
   return (
     <form
+      action={action}
       ref={formRef}
       method="get"
       aria-busy={isPending || undefined}

@@ -47,15 +47,35 @@ type StandingsRow = {
   outcomes: Result[] | null;
   home_record: StandingsRecord | null;
   away_record: StandingsRecord | null;
+  matches_directory: boolean | null;
+  directory_size: number;
 };
 
 export async function getStandings(seasonId: number): Promise<StandingsEntry[]> {
+  return (await getStandingsSnapshot(seasonId)).standings;
+}
+
+// Read the season's results once, including the cutoff for historical snapshots.
+// The Teams directory uses game-derived records, which can differ from NHL
+// standings. Only reuse a snapshot when the entire membership and W-L-OTL agree.
+export async function getStandingsSnapshot(seasonId: number) {
   const rows = await query<StandingsRow>(
     `
       WITH latest_snapshot AS (
         SELECT MAX(snapshot_date) AS snapshot_date
         FROM official_standings_snapshots
         WHERE season_id = $1 AND game_type = 2
+      ), results AS MATERIALIZED (
+        SELECT stats.team_id, game.start_time_utc, game.nhl_id, game.home_team_id = stats.team_id AS is_home,
+          stats.score > opponent.score AS won,
+          stats.score < opponent.score AS lost,
+          COALESCE(game.last_period_type IN ('OT', 'SO'), false) AS overtime
+        FROM games AS game
+        JOIN team_game_stats AS stats ON stats.game_id = game.id
+        JOIN team_game_stats AS opponent ON opponent.game_id = game.id AND opponent.team_id <> stats.team_id
+        WHERE game.season_id = $1 AND game.game_type = 2
+          AND game.state IN ('FINAL', 'OFF') AND game.game_date <= (SELECT snapshot_date FROM latest_snapshot)
+          AND stats.score IS NOT NULL AND opponent.score IS NOT NULL
       )
       SELECT
         standings.snapshot_date::text AS snapshot_date,
@@ -82,6 +102,11 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
         standings.division_rank,
         standings.wildcard_rank,
         standings.clinch_indicator,
+        (SELECT COUNT(*)::integer FROM team_season_stats
+          WHERE season_id = $1 AND game_type = 2) AS directory_size,
+        (standings.wins, standings.losses, standings.overtime_losses) =
+          (season.wins, season.regulation_losses, season.overtime_losses + season.shootout_losses)
+          AS matches_directory,
         CASE WHEN verified.complete THEN records.home_record END AS home_record,
         CASE WHEN verified.complete THEN records.away_record END AS away_record,
         CASE WHEN verified.complete THEN records.outcomes END AS outcomes
@@ -93,6 +118,10 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
       LEFT JOIN team_seasons AS team_season
         ON team_season.team_id = team.id
        AND team_season.season_id = standings.season_id
+      LEFT JOIN team_season_stats AS season
+        ON season.team_id = team.id
+       AND season.season_id = standings.season_id
+       AND season.game_type = 2
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::integer AS games,
           COUNT(*) FILTER (WHERE won)::integer AS wins,
@@ -110,18 +139,8 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
             'losses', COUNT(*) FILTER (WHERE NOT is_home AND lost AND NOT overtime),
             'overtimeLosses', COUNT(*) FILTER (WHERE NOT is_home AND lost AND overtime)
           ) AS away_record
-        FROM (
-          SELECT game.start_time_utc, game.nhl_id, game.home_team_id = team.id AS is_home,
-            stats.score > opponent.score AS won,
-            stats.score < opponent.score AS lost,
-            COALESCE(game.last_period_type IN ('OT', 'SO'), false) AS overtime
-          FROM games AS game
-          JOIN team_game_stats AS stats ON stats.game_id = game.id AND stats.team_id = team.id
-          JOIN team_game_stats AS opponent ON opponent.game_id = game.id AND opponent.team_id <> stats.team_id
-          WHERE game.season_id = standings.season_id AND game.game_type = 2
-            AND game.state IN ('FINAL', 'OFF') AND game.game_date <= standings.snapshot_date
-            AND stats.score IS NOT NULL AND opponent.score IS NOT NULL
-        ) AS results
+        FROM results
+        WHERE results.team_id = team.id
       ) AS records ON true
       CROSS JOIN LATERAL (
         SELECT records.games = standings.games_played
@@ -136,7 +155,7 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
     [seasonId],
   );
 
-  return rows.map((row) => ({
+  const standings: StandingsEntry[] = rows.map((row) => ({
     snapshotDate: row.snapshot_date,
     seasonId: row.season_id,
     teamId: row.team_id,
@@ -165,4 +184,7 @@ export async function getStandings(seasonId: number): Promise<StandingsEntry[]> 
     homeRecord: row.home_record ?? null,
     awayRecord: row.away_record ?? null,
   }));
+  const matchesDirectory = rows.length === rows[0]?.directory_size &&
+    rows.every(row => row.matches_directory === true);
+  return { standings, matchesDirectory };
 }

@@ -71,7 +71,10 @@ export function NavigationMetrics({ assets }: { assets: Assets }) {
       const link = (event.target as Element).closest?.("a");
       if (!link || link.target || link.hasAttribute("download")) return;
       const url = new URL(link.href, location.href);
+      // A division jump during a Teams navigation is part of the same visit.
+      if (url.hash && key(url) === pending?.href) return;
       if (key(url) !== key(new URL(location.href))) startNavigation(url, "soft");
+      else if (pending && !url.hash && url.origin === location.origin) finishNavigation();
     };
     const pop = () => startNavigation(new URL(location.href), "history");
     document.addEventListener("click", click, true);

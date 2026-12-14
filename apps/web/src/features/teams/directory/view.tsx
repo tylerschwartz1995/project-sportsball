@@ -1,30 +1,43 @@
-import { NavigationComplete } from "@/components/shell/navigation-metrics";
+import type { MouseEventHandler, ReactNode } from "react";
+import type { SeasonSummary } from "@/contracts/season";
+import type { SeasonPhase } from "@/contracts/season-phase";
 import { SiteHeader } from "@/components/shell/site-header";
 import { WorkspacePageHeader } from "@/components/ui/workspace-primitives";
 import { StatsTabs } from "@/components/ui/stats-tabs";
 import Link from "@/components/ui/exploration-link";
 import { SeasonPicker } from "@/features/league/season-picker";
 import { SeasonPhaseFilter } from "@/features/league/season-phase-filter";
-import { TeamStatsTable } from "@/features/teams/team-stats-table";
 import { TeamLogo } from "../team-logo";
-import type { loadTeamsPage } from "./loader";
 
-type Directory = Awaited<ReturnType<typeof loadTeamsPage>>;
+type Directory = {
+  seasonId: number | undefined;
+  seasons: SeasonSummary[];
+  phase: SeasonPhase;
+};
+export type BrowseProps = Directory & {
+  seasonId: number;
+  teams: {
+    nhlTeamId: number;
+    name: string;
+    abbreviation: string;
+    division: string;
+    conference?: string | null;
+    record: string;
+  }[];
+};
 
-function TeamDirectory({ sortedTeams, ranks, phase }: Directory) {
-  const groups = new Map<string, typeof sortedTeams>();
-  for (const row of sortedTeams) {
-    const standing = ranks.get(row.team.nhlTeamId);
-    const label =
-      standing?.divisionName ??
-      standing?.conferenceName ??
-      (ranks.size ? "Other teams" : "All teams");
-    const group = groups.get(label) ?? [];
-    group.push(row);
-    groups.set(label, group);
+type BrowseView = BrowseProps & {
+  jump?: { href: string; onClick: MouseEventHandler<HTMLAnchorElement> };
+};
+
+function TeamDirectory({ teams, seasonId, phase, jump }: BrowseView) {
+  const groups = new Map<string, typeof teams>();
+  for (const team of teams) {
+    const group = groups.get(team.division) ?? [];
+    group.push(team);
+    groups.set(team.division, group);
   }
-  const conference = (rows: typeof sortedTeams) =>
-    ranks.get(rows[0].team.nhlTeamId)?.conferenceName;
+  const conference = (rows: typeof teams) => rows[0].conference;
   const ordered = [...groups].sort(
     ([left, a], [right, b]) =>
       (conference(a) ?? "Z").localeCompare(conference(b) ?? "Z") ||
@@ -35,7 +48,7 @@ function TeamDirectory({ sortedTeams, ranks, phase }: Directory) {
       {ordered.length > 1 && (
         <nav className="team-jumps" aria-label="Jump to group">
           {ordered.map(([label], index) => (
-            <a key={label} href={`#group-${index}`}>
+            <a key={label} href={`${jump?.href ?? ""}#group-${index}`} onClick={jump?.onClick}>
               {label}
             </a>
           ))}
@@ -51,20 +64,16 @@ function TeamDirectory({ sortedTeams, ranks, phase }: Directory) {
               )}
             </h2>
             <ul>
-              {rows.map(({ team, stats }) => (
+              {rows.map(team => (
                 <li key={team.nhlTeamId}>
                   <Link
-                    href={`/teams/${team.nhlTeamId}?season=${stats.seasonId}&phase=${phase}`}
+                    href={`/teams/${team.nhlTeamId}?season=${seasonId}&phase=${phase}`}
                     data-team-code={team.abbreviation}
                     aria-label={team.name}
                   >
                     <TeamLogo {...team} size="compact" decorative />
                     <strong>{team.name}</strong>
-                    <span>
-                      {phase === "regular"
-                        ? `${stats.wins}–${stats.regulationLosses}–${stats.overtimeLosses + stats.shootoutLosses}`
-                        : `${stats.wins}–${stats.losses}`}
-                    </span>
+                    <span>{team.record}</span>
                     <span aria-hidden="true">›</span>
                   </Link>
                 </li>
@@ -77,8 +86,12 @@ function TeamDirectory({ sortedTeams, ranks, phase }: Directory) {
   );
 }
 
-export function TeamsPageView(props: Directory) {
-  const { selectedSeason, seasons, sortedTeams, phase, browse } = props;
+export function TeamsPageView(props: BrowseView | (Directory & { children?: ReactNode })) {
+  const { seasonId, seasons, phase } = props;
+  const browse = "teams" in props;
+  const content = browse
+    ? (props.teams.length ? <TeamDirectory {...props} /> : null)
+    : props.children;
   const view = browse ? undefined : "basic";
   return (
     <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
@@ -90,38 +103,29 @@ export function TeamsPageView(props: Directory) {
           description=""
           action={
             <SeasonPicker
+              action="/teams"
               seasons={seasons}
-              selectedSeasonId={selectedSeason?.id}
+              selectedSeasonId={seasonId}
               params={{ phase, view }}
             />
           }
         />
-        {selectedSeason ? (
+        {seasonId ? (
           <>
             <div className="workspace-context-navs">
               <StatsTabs
                 subject="teams"
                 browse={browse}
-                seasonId={selectedSeason.id}
+                seasonId={seasonId}
                 phase={phase}
               />
               <SeasonPhaseFilter
                 active={phase}
                 path="/teams"
-                params={{ season: selectedSeason.id, view }}
+                params={{ season: seasonId, view }}
               />
             </div>
-            {sortedTeams.length ? (
-              browse ? (
-                <TeamDirectory {...props} />
-              ) : (
-                <TeamStatsTable
-                  rows={sortedTeams}
-                  seasonId={selectedSeason.id}
-                  phase={phase}
-                />
-              )
-            ) : (
+            {content ?? (
               <p className="workspace-empty-state">
                 No team results are available for this season and phase.
               </p>
@@ -132,7 +136,6 @@ export function TeamsPageView(props: Directory) {
           <p className="workspace-empty-state">No team stats are available.</p>
         )}
       </section>
-      <NavigationComplete />
     </main>
   );
 }

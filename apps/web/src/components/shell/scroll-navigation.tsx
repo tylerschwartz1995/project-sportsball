@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useContext, useEffect, useLayoutEffect } from "react";
+import { PendingTab } from "./tab-intent";
 
 export type ScrollIntent = "preserve" | "results" | "restore" | "top" | "tabs";
 type Position = {
@@ -95,6 +96,13 @@ function capture(): Position {
 
 /** One scroll owner for URL transitions, streamed content, refresh and history. */
 export function ScrollNavigation() {
+  const tab = useContext(PendingTab);
+  // The outgoing offset has already been saved by prepareScrollNavigation.
+  // A primary tab can paint before its URL and resolved marker are available.
+  useLayoutEffect(() => {
+    if (tab) window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+  }, [tab]);
+
   useEffect(() => {
     const positions: Record<string, Position> = {};
     try {
