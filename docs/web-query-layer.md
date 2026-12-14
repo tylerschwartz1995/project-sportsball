@@ -47,8 +47,10 @@ same session checks and private, no-store response policy. The JSON endpoints
 retain independent response contracts. Free-text searches bypass shared caches.
 The public-facing UI has no performance report or log reader.
 
-Games retrieves season choices and the selected calendar in one query. A day
-with games needs one more read for scores. An off-day needs none. The Teams
+Games reads season choices, the calendar and the selected scores in one
+database snapshot. The home address serves the same protected page and
+normalizes the URL to `/games` in the browser without a second session check.
+An unavailable season falls back to the current season's cache key. The Teams
 directory joins season records to the latest official division and conference
 in one query. Playoff teams keep their regular-season groupings. Opening Teams
 alone skips the form, streak and split calculations. The separate Standings

@@ -4,7 +4,7 @@ import { getPlayerProfile as readPlayerProfile } from "./players";
 import { getPlayerCareerAdvanced as readCareerAdvanced } from "./player-career";
 import { getPlayerGameLog as getPlayerGameLogRead, listPlayerGameSeasonIds as listPlayerGameSeasonIdsRead } from "./game-logs";
 import { getMatchup as getMatchupRead } from "./matchup";
-import { getGameHeader as readHeader, getGameBoxScore as getGameBoxScoreRead, getGameTeamTotals as readTeamTotals, getTeamSchedule as getTeamScheduleRead, getGamesByDate as getGamesByDateRead, getGameCalendar as readCalendar } from "./games";
+import { getGameHeader as readHeader, getGameBoxScore as getGameBoxScoreRead, getGameTeamTotals as readTeamTotals, getTeamSchedule as getTeamScheduleRead, getGamesByDate as getGamesByDateRead, getGameSlate as readSlate } from "./games";
 import { getMoneyPuckTeamSeason as getMoneyPuckTeamSeasonRead } from "./advanced";
 import { getMoneyPuckGameAnalytics as getMoneyPuckGameAnalyticsRead } from "./advanced-game";
 import { getGamePlayByPlay as getGamePlayByPlayRead } from "./play-by-play";
@@ -24,7 +24,7 @@ export const getGameTeamTotals = seasonRead("game-totals-v1", readTeamTotals, ga
 export const getMatchup = seasonRead("game-matchup-v1", getMatchupRead, game => game.seasonId, ["games"]);
 export const getTeamSchedule = seasonRead("getTeamSchedule-v1", getTeamScheduleRead, (_, season) => season);
 export const getGamesByDate = seasonRead("getGamesByDate-v1", getGamesByDateRead, season => season);
-export const getGameCalendar = seasonRead("game-calendar-v1", readCalendar, season => season ?? 0, ["games", "seasons"]);
+export const getGameSlate = seasonRead("game-slate-v1", readSlate, season => season ?? 0, ["games", "seasons", "statistics"]);
 export const getMoneyPuckTeamSeason = seasonRead("getMoneyPuckTeamSeason-v3", getMoneyPuckTeamSeasonRead, (_, season) => season);
 export const getMoneyPuckGameAnalytics = seasonRead("getMoneyPuckGameAnalytics-v2", getMoneyPuckGameAnalyticsRead, seasonOfGame);
 export const getGamePlayByPlay = seasonRead("getGamePlayByPlay-v2", getGamePlayByPlayRead, gameSeasonId);

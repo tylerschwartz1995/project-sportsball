@@ -32,6 +32,26 @@ test("both approved users can read statistics", async () => {
   }
 });
 
+test("opening a home link serves the protected slate in one document", async ({ page }) => {
+  await page.context().addCookies([{
+    url: "https://localhost:3100", name: "__Secure-neon-auth.session_token", value: "fixture", secure: true,
+  }]);
+  const documents: string[] = [];
+  page.on("request", request => {
+    if (request.isNavigationRequest() || new URL(request.url()).searchParams.has("_rsc")) documents.push(request.url());
+  });
+  const address = "/?season=20252026&date=2025-10-10&other=ignored";
+  const response = await page.goto(address);
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+  expect(response?.headers()["server-timing"]).toContain("session;dur=");
+  await expect(page).toHaveURL("/games?season=20252026&date=2025-10-10");
+  await expect(page.locator(".slate-game")).toHaveCount(1);
+  await expect(page.locator(".slate-status a")).toHaveAttribute("href", /returnTo=%2Fgames%3F/);
+  await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length === 1);
+  expect(documents).toEqual([new URL(address, page.url()).href]);
+});
+
 test("email code login and logout work through the actual SDK", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email Address").fill("one@example.com");

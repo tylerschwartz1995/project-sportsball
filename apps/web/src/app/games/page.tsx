@@ -6,5 +6,7 @@ import { GamesPageView } from '@/features/games/directory/view';
 export const dynamic = "force-dynamic";
 
 export default async function GamesPage(props: GamesPageProps) {
-  return renderPage(loadGamesPage(props), data => <GamesPageView {...data} />);
+  // Let a cache hit paint once, but start the shell and its assets early
+  // when a fresh schedule is still being read on the first visit.
+  return renderPage(loadGamesPage(props), data => <GamesPageView {...data} />, 24);
 }

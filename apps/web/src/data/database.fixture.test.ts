@@ -2,7 +2,7 @@ import { getPlayerDetail, getPlayerProfile, listDirectoryPlayers, listGoalieDire
 import { getMoneyPuckGameAnalytics } from "@/data/advanced-game";
 import { closeDatabasePool } from "@/data/database";
 import { getServiceHealth } from "@/data/health";
-import { getGameBoxScore, getGameCalendar, getGameHeader, getGamesByDate, getGameTeamTotals } from "@/data/games";
+import { getGameBoxScore, getGameCalendar, getGameHeader, getGameSlate, getGamesByDate, getGameTeamTotals } from "@/data/games";
 import { getGamePlayByPlay } from "@/data/play-by-play";
 import { getPlayerCareer } from "@/data/player-career";
 import { searchDirectory } from "@/data/player-search";
@@ -86,6 +86,9 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
       { season: { id: 20242025 }, hasStats: true, hasSchedule: true },
     ]);
     const future = await getGamesByDate(20262027, "2026-10-10");
+    expect(await getGameSlate(null, "2026-12-14")).toEqual({ ...current, games: future });
+    expect(await getGameSlate(19001901, "2026-12-14")).toMatchObject({ gameDates: [], games: [] });
+    expect((await getGameSlate(20252026, "2026-01-01")).games).toEqual([]);
     expect(future[0].awayTeam.score).toBeNull();
     expect(future[0].homeTeam.score).toBeNull();
   });

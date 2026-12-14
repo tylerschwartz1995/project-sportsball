@@ -174,17 +174,9 @@ const gameSelect = `
   ${gameRecordJoin("home")}
 `;
 
-/** Read the season choices and the requested calendar in the same snapshot.
- * An unavailable explicit season returns no dates, so the loader can use the
- * default cache key without storing the live calendar as an archived season.
- */
-export async function getGameCalendar(
-  seasonId: number | null,
-  gameType?: number,
-  teamNhlId?: number,
-) {
-  const [row] = await query<{ seasons: SeasonRow[]; days: GameDateRow[] }>(
-    `
+type CalendarRow = { seasons: SeasonRow[]; days: GameDateRow[] };
+
+const calendarSelect = `
     WITH available AS (
       SELECT id, start_year, end_year FROM seasons
       WHERE EXISTS (SELECT 1 FROM games WHERE season_id = seasons.id)
@@ -210,16 +202,46 @@ export async function getGameCalendar(
     SELECT
       COALESCE((SELECT json_agg(available ORDER BY id DESC) FROM available), '[]') AS seasons,
       COALESCE((SELECT json_agg(days ORDER BY game_date DESC) FROM days), '[]') AS days
-    `,
-    [seasonId, gameType ?? null, teamNhlId ?? null],
-  );
+`;
 
+function mapCalendar(row: CalendarRow) {
   const gameDates: GameDateSummary[] = row.days.map(day => ({
     date: day.game_date,
     gameCount: day.game_count,
     hasResults: day.has_results,
   }));
   return { seasons: row.seasons.map(seasonSummary), gameDates };
+}
+
+export async function getGameCalendar(
+  seasonId: number | null,
+  gameType?: number,
+  teamNhlId?: number,
+) {
+  const [row] = await query<CalendarRow>(calendarSelect, [seasonId, gameType ?? null, teamNhlId ?? null]);
+  return mapCalendar(row);
+}
+
+/** One trip and snapshot for the opening calendar and its games. Clamp to
+ * season boundaries only, including empty dates inside the season. Never
+ * put current data under an unavailable historical season's cache key. */
+export async function getGameSlate(seasonId: number | null, date: string) {
+  const [row] = await query<CalendarRow & { games: GameRow[] }>(
+    `${calendarSelect},
+      COALESCE((
+        SELECT json_agg(slate) FROM (
+          ${gameSelect}
+          WHERE game.season_id = COALESCE($1, (SELECT MAX(id) FROM available))
+            AND game.game_date = (
+              SELECT GREATEST(MIN(game_date)::date, LEAST($4::date, MAX(game_date)::date))
+              FROM days
+            )
+          ORDER BY game.start_time_utc, game.nhl_id
+        ) AS slate
+      ), '[]') AS games`,
+    [seasonId, null, null, date],
+  );
+  return { ...mapCalendar(row), games: row.games.map(mapGame) };
 }
 
 export async function getGamesByDate(

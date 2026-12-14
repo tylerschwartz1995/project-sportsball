@@ -10,6 +10,7 @@ import {
   getGameSummary,
   getGameBoxScore,
   getGamesByDate,
+  getGameSlate,
   getGameCalendar,
 } from "@/data/games";
 import {
@@ -155,6 +156,8 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
     });
 
     const games = await getGamesByDate(historicalSeasons[0].id, gameDates[0].date);
+    expect(await getGameSlate(historicalSeasons[0].id, gameDates[0].date))
+      .toMatchObject({ gameDates, games });
     expect(games).toHaveLength(1);
     expect(games[0]).toMatchObject({
       nhlGameId: 2025030416,
