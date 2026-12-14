@@ -138,6 +138,9 @@ jobs:
       - name: Passkey browser tests
         run: npm run test:browser:passkeys --prefix apps/web
 
+      - name: Check signed-in navigation, search and database budgets
+        run: npm run performance:benchmark --prefix apps/web
+
       - name: Save browser failure diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

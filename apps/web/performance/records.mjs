@@ -1,0 +1,121 @@
+import { performanceRoute, validRouteContext } from "../src/lib/performance-route-context.ts";
+
+// Only template names are retained. Vercel envelopes can include cookies,
+// request IDs, URLs, names and free text. Never save the original object.
+export const routes = {
+  home: "Home",
+  "games/directory": "Games",
+  "games/detail": "Game detail",
+  "games/preview": "Game preview",
+  "games/scoring": "Scoring",
+  "games/team-stats": "Game team stats",
+  "games/game-flow": "Game flow",
+  "games/shot-map": "Shot map",
+  "games/box-score": "Box score",
+  "games/lines": "Game lines",
+  "standings/directory": "Standings",
+  "teams/directory": "Teams",
+  "teams/profile": "Team profile",
+  "teams/game-log": "Team game log",
+  "teams/lines": "Team lines",
+  "players/directory": "Players",
+  "players/profile": "Player profile",
+  "players/game-log": "Player game log",
+  "analytics/directory": "Advanced stats",
+  "analytics/filters": "Advanced filters",
+  "analytics/guide": "Stats guide",
+  search: "Search",
+  unknown: "Other reads",
+};
+
+const names = new Set(["PAGE_CONTENT", "NAV_CONTENT", "SEARCH_CONTENT", "TTFB", "FCP", "LCP", "INP", "FID", "CLS"]);
+const fields = {
+  "web-vital": ["value", "debounceMs", "responseMs", "renderMs", "sessionMs"],
+  "session-check": ["durationMs"],
+  "page-read": ["durationMs", "queries", "cacheHits", "cacheFills", "sharedReads", "maxPoolWaitMs", "maxExecutionMs", "maxQueued"],
+  "page-budget": ["nodes", "bytes", "requests", "queries", "maxQueries"],
+  "database-query": ["durationMs", "poolWaitMs", "executionMs", "queued", "rowCount"],
+  "slow-database-query": ["durationMs", "poolWaitMs", "executionMs", "queued", "rowCount"],
+  "database-query-error": ["durationMs", "poolWaitMs", "executionMs", "queued"],
+  "database-pool-error": [],
+};
+
+function timestamp(value) {
+  if (typeof value !== "number" && typeof value !== "string") return;
+  const date = new Date(typeof value === "string" && /^\d{13}$/.test(value) ? Number(value) : value);
+  if (date.getUTCFullYear() >= 2000 && date.getUTCFullYear() < 2100) return date.toISOString();
+}
+
+function clean(raw, production, time) {
+  if (typeof raw.event !== "string" || !Object.hasOwn(fields, raw.event)) return;
+  if (production && (raw.source === "archive" || raw.source === "fixture")) return;
+  const source = production ? "production" : raw.source;
+  if (!["archive", "fixture", "production"].includes(source)) return;
+  const recordedAt = timestamp(raw.recordedAt) ?? time;
+  if (!recordedAt) return;
+  const run = source === "production" ? recordedAt.slice(0, 10) : timestamp(raw.run);
+  if (!run) return;
+  const route = typeof raw.route === "string" && Object.hasOwn(routes, raw.route) ? raw.route
+    : typeof raw.path === "string" ? performanceRoute(raw.path.split(/[?#]/, 1)[0]) : undefined;
+  if ((!route || !Object.hasOwn(routes, route)) && !raw.event.includes("database")) return;
+  const result = { source, recordedAt, run, route: route ?? "unknown", event: raw.event };
+  if (raw.device === "desktop" || raw.device === "mobile") result.device = raw.device;
+  if (raw.event === "web-vital") {
+    if (!names.has(raw.name)) return;
+    result.name = raw.name;
+    if (validRouteContext(raw)) {
+      for (const field of ["routeView", "routeSubView", "routePhase"]) {
+        if (raw[field]) result[field] = raw[field];
+      }
+    }
+  }
+  for (const field of fields[raw.event]) {
+    const value = raw[field];
+    if (Number.isFinite(value) && value >= 0 && value <= 1_000_000_000) {
+      result[field] = Math.round(value * 1000) / 1000;
+    }
+  }
+  const primary = fields[raw.event][0];
+  if (primary && result[primary] === undefined) return;
+  return result;
+}
+
+function parseJson(text) {
+  try { return JSON.parse(text); } catch { return undefined; }
+}
+
+/** Accept JSON, JSONL, Vercel message envelopes and the connector's log text. */
+export function readRecords(text, production = false) {
+  const rows = [];
+  function visit(entry, time, depth = 0) {
+    if (depth > 6 || !entry) return;
+    if (Array.isArray(entry)) {
+      for (const child of entry) visit(child, time, depth + 1);
+    } else if (typeof entry === "string") {
+      for (const line of entry.split("\n")) {
+        const header = /^### (\S+)/.exec(line);
+        if (header) time = timestamp(header[1]);
+        const start = line.indexOf("{");
+        if (start >= 0) visit(parseJson(line.slice(start)), time, depth + 1);
+      }
+    } else if (typeof entry === "object") {
+      const when = timestamp(entry.timestamp ?? entry.createdAt ?? entry.time) ?? time;
+      const row = clean(entry, production, when);
+      if (row) rows.push(row);
+      else if (production) {
+        for (const field of ["message", "logs", "result", "text"]) visit(entry[field], when, depth + 1);
+      }
+    }
+  }
+  visit(parseJson(text) ?? text);
+  return rows;
+}
+
+// Imported windows can overlap. Stable normalized values make re-imports safe.
+export function mergeRecords(...batches) {
+  const seen = new Map();
+  for (const batch of batches) {
+    for (const row of batch) seen.set(JSON.stringify(row), row);
+  }
+  return Array.from(seen.values()).sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+}
