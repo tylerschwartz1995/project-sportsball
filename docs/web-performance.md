@@ -296,7 +296,39 @@ The suite also checks the following.
   trace it into the server package. Recheck the manifest parser when upgrading
   Next.js. The app can still navigate without those optional hints.
 
-## December 2026 local comparison
+## December 2026 Games comparison
+
+These are median milliseconds to visible content on the local archive, over
+three visits per device. The same journey ran against `832af4c` and the
+optimized build. Mobile uses the network and CPU limits above. The Open app
+row starts at `/` with a populated week already in the server cache.
+
+| Action | Desktop before | Desktop after | Mobile before | Mobile after |
+| --- | ---: | ---: | ---: | ---: |
+| Open app from the root link | 42 | 38 | 683 | 552 |
+| Change day in the displayed week | 22 | 12 | 181 | 23 |
+| Change week | 24 | 24 | 182 | 187 |
+| See the selected game's scoreboard | 29 | 11 | 219 | 21 |
+| See the first scoring panel | 29 | 29 | 219 | 222 |
+| Open Game Flow | 373 | 23 | 707 | 183 |
+| Return to Box Score | 23 | 15 | 179 | 25 |
+| Return to the schedule | 23 | 16 | 171 | 19 |
+| Reopen the game | 24 | 16 | 161 | 16 |
+
+The installed Home Screen app starts at `/games`. It already skipped the
+root redirect. With cached server data its full mobile page timing was
+essentially unchanged (841 to 842 ms). A cold schedule now requires one
+database statement. Production session checks and database wake-up time
+can still dominate a launch after inactivity.
+
+The first scoring panel, other first tab visits and a week change still
+need a server response. Hovering a game now prepares static files only.
+After a long desktop hover this can mean waiting longer for details after
+the click. It avoids duplicate protected reads while moving over a schedule.
+Recent returns can display existing content during the server check. Use
+the navigation measurement to see when that check and rendering finish.
+
+## December 2026 initial local comparison
 
 The same machine and archive were used for the original production build
 (`99cf12e`) and the optimized build. These are local medians in milliseconds.
