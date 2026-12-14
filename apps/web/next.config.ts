@@ -16,16 +16,21 @@ function writeNavigationAssets(distDir: string, projectDir: string) {
     if (!/^\/(games|players|teams|standings|search|analytics)(\/|$)/.test(route)) continue;
     try {
       const contents = readFileSync(join(app, file), "utf8");
+      const assignment = /globalThis\.__RSC_MANIFEST\[[^\n]+?\]\s*=\s*(?=\{)/.exec(contents);
+      if (!assignment) continue;
       const manifest: {
         entryJSFiles: Record<string, string[]>;
         entryCSSFiles: Record<string, { path: string }[]>;
-      } = JSON.parse(contents.slice(contents.indexOf('{"moduleLoading"'), contents.lastIndexOf("}") + 1));
+      } = JSON.parse(contents.slice(assignment.index + assignment[0].length, contents.lastIndexOf("}") + 1));
+      const page = Object.keys(manifest.entryJSFiles).find(name => name.endsWith("/src/app" + route + "/page"));
+      if (!page) continue;
+      const layout = page.slice(0, -(route + "/page").length) + "/layout";
       const files = (key: string) => [
         ...(manifest.entryJSFiles[key] ?? []),
         ...(manifest.entryCSSFiles[key] ?? []).map(entry => entry.path),
       ];
-      const shared = new Set(files("[project]/src/app/layout"));
-      routes[route] = files("[project]/src/app" + route + "/page")
+      const shared = new Set(files(layout));
+      routes[route] = files(page)
         .filter(path => !shared.has(path) && /^static\/chunks\/[\w.-]+\.(js|css)$/.test(path));
     } catch {
       console.warn("No navigation asset hints for", route);

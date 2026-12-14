@@ -63,6 +63,17 @@ async function loadGamePageData({
     view === "box-score" && hasBoxScore ? getGameBoxScore(game) : null,
     view === "team-stats" ? getGameTeamTotals(nhlGameId) : [],
   ])) : null;
+  if (content) {
+    // A separately committed fallback can hold even a fast panel for ~300 ms.
+    // Give immediately available panels a frame to join the header response.
+    // Previews never wait, and slower queries still stream independently.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([content, new Promise(resolve => { timer = setTimeout(resolve, 16); })]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   return {
     game,
     matchup,
