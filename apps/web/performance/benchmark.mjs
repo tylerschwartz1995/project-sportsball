@@ -83,9 +83,9 @@ function checkBudgets() {
     const delay = delays.sort((a, b) => a - b)[Math.floor(rounds / 2)];
     if (delay < 100 || delay >= 290) failures.push(`Unexpected median search delay on ${device}`);
     for (const [name, desktop, mobile] of [
-      ["NAV_CONTENT", 250, 900],
-      ["SEARCH_CONTENT", 600, 1100],
-      ["PAGE_CONTENT", 2200, 6000],
+      ["NAV_CONTENT", 250, 475],
+      ["SEARCH_CONTENT", 450, 750],
+      ["PAGE_CONTENT", 1000, 3000],
     ]) {
       const group = times.filter(r => r.name === name);
       assert.ok(group.length, `Missing ${name} measurements`);
@@ -110,7 +110,7 @@ function checkBudgets() {
   }
   const queued = records.filter(row => row.event === "page-read");
   assert.ok(queued.length, "No server read measurements");
-  assert.ok(queued.every(row => row.maxPoolWaitMs < 1000 && row.maxQueued <= 4),
+  assert.ok(queued.every(row => row.maxPoolWaitMs < 500 && row.maxQueued <= 2),
     "Server requests are overwhelming the two-connection pool");
   assert.ok(records.some(r => r.event === "database-query"), "No SQL measurements");
   assert.ok(records.some(r => r.event === "page-read" && r.cacheHits > 0), "No cache hits");

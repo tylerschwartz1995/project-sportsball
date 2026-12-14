@@ -32,8 +32,9 @@ revalidation, and web-vitals handlers have separate access/validation rules.
 
 ## Caching and navigation
 
-Season indexes refresh hourly. Active statistics and careers refresh every five
-minutes. A valid season moves to 24-hour entries on October 1 UTC of its end
+The statistical season index refreshes hourly. Active statistics, careers,
+team season choices and the default Games calendar refresh every five minutes.
+An explicitly selected season moves to 24-hour entries on October 1 UTC of its end
 year, after the playoffs and summer. Game IDs resolve to the same season
 boundary. Reads spanning multiple seasons keep the shorter interval. Production
 and fixture data use separate keys. All shared entries retain the `ingestion`
@@ -46,9 +47,12 @@ same session checks and private, no-store response policy. The JSON endpoints
 retain independent response contracts. Free-text searches bypass shared caches.
 The public-facing UI has no performance report or log reader.
 
-The Teams directory uses season records and an existing standings snapshot.
-The detailed table counts eligible faceoffs once per game for both teams.
-Profiles limit their roster reads to the chosen tab. Player profiles combine
+Games retrieves season choices and the selected calendar in one query. A day
+with games needs one more read for scores. An off-day needs none. The Teams
+directory uses season records and an existing standings snapshot. The detailed
+table counts eligible faceoffs once per game for both teams. Profiles and game
+logs share one query for scheduled and statistical seasons. The roster query
+loads only the selected tab. Player profiles combine
 identity, basic seasons and career history in a single read plus a separate
 cached regular-season advanced read. Search resolves both kinds of matches in
 one parameterized statement, keeping Unicode folding and the player result cap.

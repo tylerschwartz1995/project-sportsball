@@ -3,7 +3,9 @@
 The Games directory has season/date controls and week/calendar navigation.
 Upcoming matchups link to a preview. The teams and local start time can
 appear while the cached comparison, recent results and head-to-head history
-load. Live and completed games use the same `/games/{nhlGameId}` address.
+load. A cache miss uses one database call for the header and a second for
+the full matchup. Live and completed games use the same `/games/{nhlGameId}`
+address.
 
 The detail page has a compact two-row scoreboard followed by Scoring, Team Stats,
 Box Score, Game Flow, Shot Map, and Lines. See [App scope](app-simplification.md)
@@ -30,7 +32,8 @@ can select subsets of team, player, shot, and unit data. Box scores request
 all-situations player analytics to populate their advanced columns. Team Stats
 reads two team totals alongside all-situations team analytics. Scoring and Game
 Flow reuse normalized goals, scorers, assists and a timing marker for each period.
-This keeps goalless periods, shootouts and the final clock. The full event read
+Credits arrive with their goal in the same query. This keeps goalless periods,
+shootouts and the final clock. The full event read
 remains available. Game Flow and Shot Map also share a single shot dataset.
 
 Game Flow uses stored shots and play-by-play. Its expected goals are descriptive

@@ -4,7 +4,10 @@ import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 
 test("the local performance report works offline with separate sources and no app route", async ({ page }, testInfo) => {
-  for (const url of ["/performance", "/performance/index.html", "/api/performance"]) {
+  for (const url of [
+    "/performance", "/performance/index.html", "/performance/dashboard.html",
+    "/performance/history.jsonl", "/api/performance",
+  ]) {
     expect((await page.request.get(url)).status(), url).toBe(404);
   }
   expect((await page.request.get("/api/web-vitals")).status()).toBe(405);

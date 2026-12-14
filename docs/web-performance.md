@@ -125,9 +125,9 @@ With three samples, p95 is the slowest sample.
 
 | Time to primary content | Desktop | Simulated mobile |
 | --- | ---: | ---: |
-| In-app navigation | 250 ms | 900 ms |
-| Search including typing delay | 600 ms | 1,100 ms |
-| Initial document | 2,200 ms | 6,000 ms |
+| In-app navigation | 250 ms | 475 ms |
+| Search including typing delay | 450 ms | 750 ms |
+| Initial document | 1,000 ms | 3,000 ms |
 
 The suite also checks the following.
 
@@ -138,7 +138,7 @@ The suite also checks the following.
   cached results. A submitted name search uses one SQL call. Changing the
   workload filter reuses the ranking. A median typing delay of at least 100 ms
   and below 290 ms catches both unbounded typing requests and the old delay.
-- Loader waits must stay below one second with at most four queued requests.
+- Loader waits must stay below 500 ms with at most two queued requests.
   The test requires SQL, cache and session observations. Database errors and
   uncaught page errors fail the check.
 - A signed-in fixture opens an upcoming game twice. An invalid ingestion token
@@ -162,13 +162,13 @@ content markers. The mobile numbers include the network and CPU simulation.
 | Action | Desktop before | Desktop after | Mobile before | Mobile after |
 | --- | ---: | ---: | ---: | ---: |
 | Open a finished game | 330 | 56 | 495 | 249 |
-| Open a team profile | 324 | 24 | 467 | 212 |
-| Open a player profile | 324 | 24 | 472 | 211 |
-| Type a search and see results | 332 | 187 | 462 | 304 |
-| Open Standings | 33 | 36 | 129 | 299 |
-| Open Teams | 23 | 25 | 57 | 217 |
-| Open Players | 24 | 24 | 51 | 215 |
-| Open the Search tab | 23 | 24 | 27 | 177 |
+| Open a team profile | 324 | 24 | 467 | 220 |
+| Open a player profile | 324 | 24 | 472 | 219 |
+| Type a search and see results | 332 | 186 | 462 | 311 |
+| Open Standings | 33 | 35 | 129 | 302 |
+| Open Teams | 23 | 25 | 57 | 222 |
+| Open Players | 24 | 32 | 51 | 218 |
+| Open the Search tab | 23 | 23 | 27 | 178 |
 
 Some top-level mobile links took longer after idle time. Previously the browser
 had fetched those destinations before the click. On desktop the Games, team
@@ -185,6 +185,16 @@ Across 112 games the reduced read returned 1,100 events instead of 33,567 and
 totals and player results. Archive comparisons also covered season records,
 rosters, career history, player directories, leaderboards and search results.
 
+The final schedule comparison covered 1,052 schedules and 57,150 game entries.
+The median regular-season query took 5.4 ms, down from 8.2 ms. The calendar
+and season choices together took 2.1 ms, down from 5.3 ms. A cold Games
+document including background work used two SQL calls, down from seven.
+The preview query matched the previous output across 264 games. In a separate
+66-game sample with 25 ms of simulated database delay per call and two
+connections, the median matchup lookup fell from 58 ms to 31 ms. With no
+added delay, the combined query cost about 1 ms more locally. It leaves the
+second connection available to other requests.
+
 ### Connection limit decision
 
 The pool test rotates limits across four rounds, starts a fresh server for each
@@ -194,10 +204,10 @@ results.
 
 | Connections per instance | Page median | Page p95 | Connection wait p95 |
 | ---: | ---: | ---: | ---: |
-| 1 | 65 ms | 181 ms | 86.5 ms |
-| 2 | 52 ms | 146 ms | 17.4 ms |
-| 3 | 46 ms | 146 ms | 17.3 ms |
-| 4 | 45 ms | 145 ms | 14.9 ms |
+| 1 | 64 ms | 163 ms | 45.9 ms |
+| 2 | 50 ms | 141 ms | 13.8 ms |
+| 3 | 44 ms | 142 ms | 17.4 ms |
+| 4 | 44 ms | 142 ms | 17.1 ms |
 
 Keep the existing hosted default of two. More connections did little for the
 slowest pages in this test and multiply across server instances. After an
