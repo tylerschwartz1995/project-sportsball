@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useLayoutEffect } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { PendingTab } from "./tab-intent";
 
 export type ScrollIntent = "preserve" | "results" | "restore" | "top" | "tabs";
@@ -97,10 +97,13 @@ function capture(): Position {
 /** One scroll owner for URL transitions, streamed content, refresh and history. */
 export function ScrollNavigation() {
   const tab = useContext(PendingTab);
+  const openedTab = useRef<string | null>(null);
   // The outgoing offset has already been saved by prepareScrollNavigation.
   // A primary tab can paint before its URL and resolved marker are available.
   useLayoutEffect(() => {
-    if (tab) window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    if (!tab) return;
+    openedTab.current = routeKey(tab.pathname + "?" + tab.search);
+    window.scrollTo({ left: 0, top: 0, behavior: "instant" });
   }, [tab]);
 
   useEffect(() => {
@@ -170,6 +173,7 @@ export function ScrollNavigation() {
     function begin(request: Request) {
       clearTimeout(settleTimer);
       clearTimeout(expiryTimer);
+      openedTab.current = null;
       pending = request;
       // Recovery for errors or destinations without resolved-content markers.
       expiryTimer = setTimeout(finish, 5000);
@@ -197,6 +201,12 @@ export function ScrollNavigation() {
             routeKey(location.href),
       );
       if (!ready) return;
+      // The preview already moved to the top. Repeating that scroll here can
+      // move a different row under the pointer or undo a keyboard selection.
+      if (request.mode === "top" && openedTab.current === routeKey(request.href)) {
+        finish();
+        return;
+      }
       if (document.fonts.status === "loading") {
         void document.fonts.ready.then(schedule);
         return;
