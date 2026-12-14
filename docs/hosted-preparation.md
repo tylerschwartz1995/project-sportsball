@@ -168,12 +168,14 @@ can run in a different region from the deployed functions.
 
 Keep both region entries in [vercel.json](../apps/web/vercel.json) aligned
 with Neon in Oregon. [Routing Middleware has its own placement defaults](https://vercel.com/docs/functions/configuring-functions/region).
-The per-function `**` rule includes the Node proxy. The Vercel build adapter
-can emit it as `_middleware` without matching the source name `src/proxy.ts`.
-After an adapter change, check `functions/_middleware.func/.vc-config.json`
-in the build output and confirm the runtime region in the private session
-report after release. Only the already public `/_next/static/` build files
-skip proxy execution. The proxy still sets a new CSP nonce on each document.
+The Vercel build adapter emits the Node proxy as `_middleware`. Its
+per-function region mapping currently resolves `src/middleware.ts` and
+misses `src/proxy.ts`. The former triggers a Next.js 16 deprecation warning.
+Return to `proxy.ts` when the adapter can apply the same placement there.
+Check `functions/_middleware.func/.vc-config.json` in the build output and
+confirm the runtime region in the private session report after release.
+Only the already public `/_next/static/` build files skip proxy execution.
+The proxy still sets a new CSP nonce on each document.
 
 Hosted checks passed:
 

@@ -5,7 +5,7 @@ import { passkeysEnabled, publicPasskeyPaths } from "./auth/passkeys";
 import { checkSession, privateResponse } from "./auth/server";
 import { measureSession } from "./auth/session-database";
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const development = process.env.NODE_ENV === "development";
   const policy = [
@@ -78,4 +78,6 @@ async function authorize(request: NextRequest, next: () => NextResponse) {
 
 // Only skip the public build assets already exempt above. Keep the nonce and
 // access checks on documents, RSC, data requests, images and every API.
-export const config = { matcher: "/((?!_next/static/).*)" };
+// The hosting adapter still resolves the Node function as src/middleware.ts.
+// Switch back to proxy.ts once it also supports per-function regions there.
+export const config = { runtime: "nodejs", matcher: "/((?!_next/static/).*)" };

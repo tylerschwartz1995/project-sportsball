@@ -4,7 +4,7 @@
     "pdx1"
   ],
   "functions": {
-    "**": {
+    "src/middleware.ts": {
       "regions": ["pdx1"]
     }
   }
