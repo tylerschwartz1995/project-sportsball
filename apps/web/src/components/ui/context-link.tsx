@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink as Link } from "@/components/ui/intent-link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useDisplayedLocation } from "@/components/shell/tab-intent";
 import type { ComponentProps } from "react";
 import { explorationHref } from "@/lib/exploration-context";
 import { preservePresentation } from "@/lib/filter-context";
@@ -12,8 +12,7 @@ export function ContextLink({
   preserveDisplay = false,
   ...props
 }: ComponentProps<typeof Link> & { preserveDisplay?: boolean }) {
-  const pathname = usePathname();
-  const search = useSearchParams();
+  const { pathname, search } = useDisplayedLocation();
   let resolved = href;
   if (typeof href === "string" && href.startsWith("/")) {
     const target = new URL(href, "http://local");
@@ -21,7 +20,7 @@ export function ContextLink({
       const display = target.searchParams.get("display");
       preservePresentation(
         target.searchParams,
-        new URLSearchParams(search.toString()),
+        new URLSearchParams(search),
       );
       // A display tab explicitly chooses its destination; resets keep the current display.
       if (!preserveDisplay) {
@@ -36,7 +35,7 @@ export function ContextLink({
       {...props}
       href={
         typeof resolved === "string"
-          ? explorationHref(resolved, pathname, search.toString())
+          ? explorationHref(resolved, pathname, search)
           : resolved
       }
     />

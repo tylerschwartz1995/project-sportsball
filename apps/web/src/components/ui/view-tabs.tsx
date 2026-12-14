@@ -27,7 +27,7 @@ export function ViewTabs<T extends string>({
   active: T;
   ariaLabel: string;
   tabs: ViewTab<T>[];
-  local?: boolean;
+  local?: boolean | ((target: URL) => boolean);
   secondary?: boolean;
   width?: WorkspaceWidth;
   label?: string;
@@ -63,7 +63,7 @@ function ViewTabLink<T extends string>({
   active,
 }: {
   tab: ViewTab<T>;
-  local: boolean;
+  local: boolean | ((target: URL) => boolean);
   active: boolean;
 }) {
   return (

@@ -7,7 +7,7 @@ import {
 } from "@/data/performance-cache";
 import { notFound } from "next/navigation";
 import "server-only";
-import { GamePageProps, firstValue, normalizeGameView, parseGameView } from './logic';
+import { GamePageProps, firstValue, normalizeGameView, requestedGameView } from './logic';
 async function loadGamePageData({
   params,
   searchParams,
@@ -17,8 +17,7 @@ async function loadGamePageData({
   if (nhlGameId === null) {
     notFound();
   }
-  const parsedView = parseGameView(firstValue(pageParams.view));
-  const requestedView = parsedView === "advanced" ? (firstValue(pageParams.advancedView) === "shots" ? "shot-map" : firstValue(pageParams.advancedView) === "combinations" ? "lines" : firstValue(pageParams.advancedView) === "players" ? "box-score" : "team-stats") : parsedView;
+  const requestedView = requestedGameView(firstValue(pageParams.view), firstValue(pageParams.advancedView));
   const header = await getGameHeader(nhlGameId);
   if (!header) notFound();
   const { game, availability } = header;

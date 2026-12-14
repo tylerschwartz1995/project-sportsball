@@ -1,31 +1,33 @@
 "use client";
 import { IntentLink as Link } from "@/components/ui/intent-link";
-import { useSearchParams } from "next/navigation";
-import type { ComponentProps } from "react";
-import { useDisplayedLocation } from "@/components/shell/tab-intent";
+import { startTransition, useContext, type ComponentProps } from "react";
+import { TabIntent, useDisplayedLocation } from "@/components/shell/tab-intent";
 import { explorationHref, returnLabel, safeReturnPath } from "@/lib/exploration-context";
 export default function ExplorationLink({
   href,
   ...props
 }: ComponentProps<typeof Link>) {
   const { pathname, search } = useDisplayedLocation();
+  const intent = useContext(TabIntent);
+  const destination = typeof href === "string" ? explorationHref(href, pathname, search) : href;
   return (
     <Link
+      onNavigate={intent && typeof destination === "string" && destination.startsWith("/games/")
+        ? () => startTransition(() => intent.open(destination))
+        : undefined}
       {...props}
-      href={
-        typeof href === "string"
-          ? explorationHref(href, pathname, search)
-          : href
-      }
+      href={destination}
     />
   );
 }
 export function ReturnLink({ fallback }: { fallback?: string }) {
-  const search = useSearchParams();
+  const intent = useContext(TabIntent);
+  const search = new URLSearchParams(useDisplayedLocation().search);
   const href = safeReturnPath(search.get("returnTo")) ?? fallback;
   if (!href) return null;
   return (
-    <Link className="workspace-return-link" navigation="restore" href={href}>
+    <Link className="workspace-return-link" navigation="restore" href={href}
+      onNavigate={intent && href.startsWith("/games") ? () => startTransition(() => intent.open(href)) : undefined}>
       ← Back to {returnLabel(href)}
     </Link>
   );

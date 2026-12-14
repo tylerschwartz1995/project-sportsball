@@ -116,7 +116,7 @@ export function GamePicker({
       }}
     >
       <div className="workspace-schedule-toolbar">
-        <form onSubmit={event => { event.preventDefault(); navigate(event.currentTarget); }} aria-busy={isPending || undefined} method="get">
+        <form action="/games" onSubmit={event => { event.preventDefault(); navigate(event.currentTarget); }} aria-busy={isPending || undefined} method="get">
           <label>
             Season
             <select
@@ -135,7 +135,7 @@ export function GamePicker({
           </label>
         </form>
 
-        <form onSubmit={event => { event.preventDefault(); navigate(event.currentTarget); }} aria-busy={isPending || undefined} method="get" className="workspace-schedule-calendar">
+        <form action="/games" onSubmit={event => { event.preventDefault(); navigate(event.currentTarget); }} aria-busy={isPending || undefined} method="get" className="workspace-schedule-calendar">
           <input type="hidden" name="season" value={selectedSeasonId} />
           <label>
             Jump to Date

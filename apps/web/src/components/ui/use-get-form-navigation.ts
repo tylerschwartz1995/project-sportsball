@@ -30,7 +30,7 @@ export function useGetFormNavigation(local?: (target: URL) => boolean) {
     prepareScrollNavigation(`${target.pathname}${target.search}${target.hash}`, "preserve", form);
     startTransition(() => {
       const href = `${target.pathname}${target.search}${target.hash}`;
-      if (target.pathname === pathname && local?.(target)) {
+      if (target.pathname === pathname && target.pathname === location.pathname && local?.(target)) {
         if (location.href !== target.href) history.pushState(null, "", href);
         return;
       }

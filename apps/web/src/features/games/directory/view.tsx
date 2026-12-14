@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
-import { NavigationComplete } from "@/components/shell/navigation-metrics";
+import { useDisplayedLocation } from "@/components/shell/tab-intent";
+import { GamesReady } from "../recent-page";
 import { SiteHeader } from "@/components/shell/site-header";
 import Link from "@/components/ui/exploration-link";
 import {
@@ -23,7 +23,7 @@ export function GamesPageView({
   seasons,
   weekGames,
 }: Awaited<ReturnType<typeof loadGamesPage>>) {
-  const search = useSearchParams();
+  const search = new URLSearchParams(useDisplayedLocation().search);
   const week = initialDate ? scheduleWeek(initialDate) : [];
   function loaded(day: string) {
     // The calendar is sorted newest first. Boundary weeks can include
@@ -147,7 +147,7 @@ export function GamesPageView({
           </>
         )}
       </section>
-      <NavigationComplete />
+      <GamesReady />
     </main>
   );
 }

@@ -3,10 +3,10 @@ import { GameAnalysisPanel } from "../game-analysis-panels";
 import { Suspense } from "react";
 import { GameFlowChart } from "@/features/charts/lazy-charts";
 import { buildGameFlow } from "@/lib/game-flow";
-import { NavigationComplete } from "@/components/shell/navigation-metrics";
+import { GamesReady } from "../recent-page";
 import { SiteHeader } from "@/components/shell/site-header";
 import { ReturnLink } from "@/components/ui/exploration-link";
-import { ViewTabs } from "@/components/ui/view-tabs";
+import { GamePanels, GamePanelReady } from "./game-panels";
 import {
   formatGameState
 } from "@/contracts/game";
@@ -24,6 +24,11 @@ export function GamePageView(data: PageData) {
   const decided = completed && away !== null && home !== null;
   const { matchup } = data;
   const panel = matchup ? <Preview game={game} matchup={matchup} /> : <GameContent {...data} />;
+  const details = data.streamPanel ? (
+    <Suspense fallback={<p role="status" className="workspace-empty-state">Loading game details…</p>}>
+      {panel}
+    </Suspense>
+  ) : panel;
   function division(side: "home" | "away") {
     if (!matchup) return null;
     const label = <Division matchup={matchup} side={side} />;
@@ -63,19 +68,11 @@ export function GamePageView(data: PageData) {
           </p>
         ) : null}
         {tabs.length > 0 ? (
-          <ViewTabs
-            active={view}
-            ariaLabel="Game views"
-            label="Game view"
-            tabs={tabs}
-          />
-        ) : null}
-
-        {data.streamPanel ? (
-          <Suspense fallback={<p role="status" className="workspace-empty-state">Loading game details…</p>}>
-            {panel}
-          </Suspense>
-        ) : panel}
+          <GamePanels tabs={tabs} view={view}
+            revision={[game.nhlGameId, game.state, away, home, game.lastPeriodType, ...tabs.map(tab => tab.id)].join(":")}>
+            {details}
+          </GamePanels>
+        ) : details}
       </section>
     </main>
   );
@@ -89,11 +86,11 @@ async function Division({ matchup, side }: PreviewData & { side: "away" | "home"
 }
 
 async function Preview({ game, matchup }: PreviewData & Pick<PageData, "game">) {
-  return <><MatchupOverview game={game} matchup={await matchup} /><NavigationComplete /></>;
+  return <><MatchupOverview game={game} matchup={await matchup} /><GamesReady /></>;
 }
 
 async function GameContent({ content, game, view, hasBoxScore }: PageData) {
-  if (!content) return <NavigationComplete />;
+  if (!content) return <GamesReady />;
   const [advanced, playByPlay, boxScore, teamTotals] = await content;
   const gameFlow = view === "game-flow" ? buildGameFlow({ shots: advanced?.shots ?? [], events: playByPlay.events,
     awayTeam: game.awayTeam, homeTeam: game.homeTeam }) : null;
@@ -127,6 +124,6 @@ async function GameContent({ content, game, view, hasBoxScore }: PageData) {
         {(view === "team-stats" || view === "lines" || view === "shot-map") ? (
           advanced ? <GameAnalysisPanel data={advanced} view={view} teamTotals={teamTotals} /> : <p className="mt-6 text-[var(--muted)]">Data is unavailable for this game.</p>
         ) : null}
-    <NavigationComplete />
+    <GamePanelReady />
   </>;
 }

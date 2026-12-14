@@ -53,7 +53,18 @@ by team and phase. For 30 seconds, the open page can switch days within
 that week without a request. Leaving the app invalidates this shortcut.
 The home address serves the same protected page and
 normalizes the URL to `/games` in the browser without a second session check.
-An unavailable season falls back to the current season's cache key. The Teams
+An unavailable season falls back to the current season's cache key.
+
+A resolved game panel can be reused for 30 seconds within the same game.
+The game ID, score, state, period type and available tabs must still agree.
+View links keep the browser's Back and Forward history and preserve controls
+in the URL. Opening a recently visited schedule or game can show its last
+resolved page while the normal authenticated navigation gets fresh data.
+These previews are limited to four exact return addresses in this tab.
+Neither shortcut survives hiding the app for a subsequent click. No game
+data goes into persistent browser storage.
+
+The Teams
 directory joins season records to the latest official division and conference
 in one query. Playoff teams keep their regular-season groupings. Opening Teams
 alone skips the form, streak and split calculations. The separate Standings

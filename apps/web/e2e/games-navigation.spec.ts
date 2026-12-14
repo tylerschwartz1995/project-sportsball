@@ -1,0 +1,108 @@
+import { expect, test, type Page } from "@playwright/test";
+
+test.skip(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1", "Requires synthetic database fixtures");
+
+test("the displayed week switches locally with real links and expires on hide", async ({ page, isMobile }) => {
+  await page.goto("/games?season=20252026&date=2025-10-10");
+  await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);
+  const schedule = page.locator(".workspace-schedule-week");
+  const day = (date: string) => schedule.locator(`a[href*="date=${date}"]`);
+  const off = page.getByRole("heading", { name: "No games on Oct 11" });
+  const game = page.locator(".slate-status a");
+  let trips = 0;
+  page.on("request", request => {
+    if (request.isNavigationRequest() || new URL(request.url()).searchParams.has("_rsc")) trips++;
+  });
+  await day("2025-10-11").click();
+  await expect(off).toBeVisible();
+  await expect(day("2025-10-11")).toHaveAttribute("aria-current", "date");
+  await expect(page).toHaveURL(/date=2025-10-11$/);
+  await page.goBack();
+  await expect(game).toHaveAttribute("href", /returnTo=.*2025-10-10/);
+  await page.goForward();
+  await expect(off).toBeVisible();
+  if (isMobile) await day("2025-10-10").click();
+  else await page.getByLabel("Jump to Date", { exact: true }).fill("2025-10-10");
+  await expect(game).toBeVisible();
+  await expect(page.locator(".slate-game strong")).toHaveText(["3", "0"]);
+  expect(trips).toBe(0);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await day("2025-10-11").click();
+  await expect(off).toBeVisible();
+  expect(trips).toBe(1);
+  await page.getByRole("link", { name: "Next Week →" }).click();
+  await expect(page).toHaveURL(/date=2025-10-18$/);
+  await expect(page.getByRole("heading", { name: "No games on Oct 18" })).toBeVisible();
+  expect(trips).toBe(2);
+});
+
+test("repeat game panels keep filters and browser history without reloading", async ({ page }) => {
+  await page.goto("/games/2024020001?view=lines");
+  const views = page.getByRole("navigation", { name: "Game views" });
+  const tab = (name: string) => views.getByRole("link", { name });
+  const minimum = page.getByRole("button", { name: "5 min" });
+  const empty = page.getByText("Shot locations are unavailable for this game.");
+  await expect(views).toHaveAttribute("data-navigation-ready", "true");
+  await minimum.click();
+  await tab("Shot Map").click();
+  await expect(empty).toBeVisible();
+  let trips = 0;
+  page.on("request", request => {
+    if (request.isNavigationRequest() || new URL(request.url()).searchParams.has("_rsc")) trips++;
+  });
+  await tab("Lines").click();
+  await expect(minimum).toHaveAttribute("aria-pressed", "true");
+  await expect(tab("Lines")).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/view=lines.*lineMin=300/);
+  await page.goBack();
+  await expect(empty).toBeVisible();
+  await page.goForward();
+  await expect(minimum).toHaveAttribute("aria-pressed", "true");
+  await tab("Shot Map").click();
+  await expect(empty).toBeVisible();
+  expect(trips).toBe(0);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await tab("Lines").click();
+  await expect(minimum).toHaveAttribute("aria-pressed", "true");
+  expect(trips).toBe(1);
+});
+
+const slate = "/games?season=20252026&date=2025-10-10";
+
+// Pause the fresh read. A recent page should be usable even on a slow link.
+async function holdGame(page: Page) {
+  const gate = Promise.withResolvers<void>();
+  await page.route("**/games/2025020001?*", async route => {
+    await gate.promise;
+    await route.continue();
+  });
+  return () => gate.resolve();
+}
+
+test("a recent game opens while revalidating and early controls target the game", async ({ page }) => {
+  await page.goto(slate);
+  await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);
+  const game = page.locator(".slate-status a");
+  const back = page.locator("a.workspace-return-link");
+  const goalies = page.getByRole("button", { name: "Goalies" });
+  await game.click();
+  await expect(goalies).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(slate);
+  const release = await holdGame(page);
+  try {
+    await game.click();
+    await expect(goalies).toBeVisible();
+    await expect(back).toHaveAttribute("href", slate);
+    await expect(page).toHaveURL(slate);
+    await goalies.click();
+  } finally {
+    release();
+  }
+  await expect(page).toHaveURL(/games\/2025020001\?.*boxType=goalies/);
+  await expect(goalies).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/No goalies recorded/)).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(slate);
+  await expect(game).toBeVisible();
+});
