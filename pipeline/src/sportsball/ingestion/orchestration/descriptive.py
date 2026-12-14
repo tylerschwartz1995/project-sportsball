@@ -9,7 +9,9 @@ from sportsball.persistence.models import IngestionRun
 from sportsball.persistence.repositories.descriptive import refresh_history, refresh_schedule
 
 
-def build_descriptive_analytics(*, history: bool = True, schedule: bool = True) -> int:
+def build_descriptive_analytics(
+    *, history: bool = True, schedule: bool = True, schedule_season: int | None = None
+) -> int:
     """Atomically publish derived data, retaining old output if a build fails."""
     if not history and not schedule:
         raise ValueError("select at least one descriptive dataset")
@@ -17,7 +19,11 @@ def build_descriptive_analytics(*, history: bool = True, schedule: bool = True) 
         run = IngestionRun(
             job_name="build_descriptive_analytics",
             status="running",
-            parameters={"history": history, "schedule": schedule},
+            parameters={
+                "history": history,
+                "schedule": schedule,
+                "schedule_season": schedule_season,
+            },
         )
         session.add(run)
         session.flush()
@@ -25,7 +31,8 @@ def build_descriptive_analytics(*, history: bool = True, schedule: bool = True) 
     try:
         with session_scope() as session:
             count = refresh_history(session, run_id) if history else 0
-            count += refresh_schedule(session, run_id) if schedule else 0
+            if schedule:
+                count += refresh_schedule(session, run_id, schedule_season)
             session.execute(
                 update(IngestionRun)
                 .where(IngestionRun.id == run_id)

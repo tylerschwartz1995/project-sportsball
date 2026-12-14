@@ -1,7 +1,10 @@
-import {
-  SiteHeader,
-  type SiteSection,
-} from "@/components/shell/site-header";
+import dynamic from "next/dynamic";
+import type { SiteSection } from "@/components/shell/site-header";
+
+// Keep the loading header on the framework's dynamic script loading path.
+const SiteHeader = dynamic(() =>
+  import("@/components/shell/site-header").then((module) => module.SiteHeader),
+);
 
 export function RouteLoading({
   active,

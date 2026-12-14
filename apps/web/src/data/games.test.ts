@@ -21,7 +21,7 @@ describe("game queries", () => {
     queryMock.mockReset();
   });
 
-  it("lists schedule dates using the query's upcoming-first order", async () => {
+  it("lists dates in a stable order independent of the database clock", async () => {
     queryMock.mockResolvedValue([
       { game_date: "2026-06-14", game_count: 1, has_results: false },
       { game_date: "2026-06-11", game_count: 1, has_results: true },
@@ -32,9 +32,10 @@ describe("game queries", () => {
       { date: "2026-06-11", gameCount: 1, hasResults: true },
     ]);
     expect(queryMock).toHaveBeenCalledWith(
-      expect.stringContaining("game_date >= CURRENT_DATE"),
+      expect.stringContaining("ORDER BY game_date DESC"),
       [20252026, null, null],
     );
+    expect(queryMock.mock.calls[0][0]).not.toContain("CURRENT_DATE");
   });
 
   it("maps both teams and nullable result fields for one game", async () => {

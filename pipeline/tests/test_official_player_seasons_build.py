@@ -41,6 +41,12 @@ def test_official_player_season_build_is_idempotent() -> None:
         assert first.skaters_processed == 1
         assert first.goalies_processed == 1
         assert second.records_processed == 2
+        subset = build_official_player_seasons(
+            TEST_SEASON_ID, TEST_SEASON_ID, player_ids=[TEST_PLAYER_IDS[0]]
+        )
+        assert subset.skaters_processed == 1 and subset.goalies_processed == 0
+        with pytest.raises(ValueError, match="all requested profiles"):
+            build_official_player_seasons(TEST_SEASON_ID, TEST_SEASON_ID, player_ids=[99999999])
         with session_scope() as session:
             assert _count(session, OfficialSkaterSeasonStats) == 1
             assert _count(session, OfficialGoalieSeasonStats) == 1

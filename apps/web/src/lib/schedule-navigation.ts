@@ -2,8 +2,25 @@ import type { GameDateSummary } from "@/contracts/game";
 
 const DAY_IN_MILLISECONDS = 86_400_000;
 
+const pacificClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Keep the previous night's games through 6:59 a.m. Pacific, even across DST. */
+export function scheduleDay(now: Date): string {
+  const { year, month, day, hour } = Object.fromEntries(
+    pacificClock.formatToParts(now).map(({ type, value }) => [type, value]),
+  );
+  const date = `${year}-${month}-${day}`;
+  return Number(hour) < 7 ? shiftScheduleDate(date, -1) : date;
+}
+
 export function latestResultsDate(dates: GameDateSummary[]) {
-  // Calendar dates are ordered upcoming first, then past games in reverse.
   return dates.filter(day => day.hasResults).map(day => day.date).sort().at(-1);
 }
 
@@ -16,24 +33,15 @@ export function nearbyGameDates(dates: GameDateSummary[], selected: string) {
 }
 
 export function resolveScheduleDate(
-  requestedDate: string | null,
+  requestedDate: string,
   gameDates: GameDateSummary[],
 ): string | undefined {
-  const defaultDate = gameDates[0]?.date;
-  if (!requestedDate || gameDates.length === 0) return defaultDate;
-
-  const chronological = gameDates
-    .map((entry) => entry.date)
-    .toSorted((left, right) => left.localeCompare(right));
+  const chronological = gameDates.map((entry) => entry.date).sort();
   const firstDate = chronological[0];
   const lastDate = chronological.at(-1);
 
-  if (!firstDate || !lastDate) return defaultDate;
-  if (requestedDate >= firstDate && requestedDate <= lastDate) {
-    return requestedDate;
-  }
-
-  return requestedDate < firstDate ? firstDate : lastDate;
+  if (!firstDate || !lastDate) return undefined;
+  return clampScheduleDate(requestedDate, firstDate, lastDate);
 }
 
 export function scheduleWeek(date: string): string[] {

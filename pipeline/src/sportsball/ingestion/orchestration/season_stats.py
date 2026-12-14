@@ -108,6 +108,7 @@ def _load_game_stats(
     game_filters = (
         Game.season_id.in_(season_ids),
         Game.game_type.in_(NHL_SEASON_GAME_TYPES),
+        Game.state.in_(("FINAL", "OFF")),
     )
     skater_query = (
         select(

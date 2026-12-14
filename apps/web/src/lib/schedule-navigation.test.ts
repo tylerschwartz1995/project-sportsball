@@ -6,6 +6,7 @@ import {
   clampScheduleDate,
   formatScheduleMonth,
   resolveScheduleDate,
+  scheduleDay,
   scheduleMonth,
   scheduleMonthKey,
   scheduleWeek,
@@ -43,8 +44,25 @@ describe("schedule navigation", () => {
     expect(resolveScheduleDate("2026-06-20", dates)).toBe("2026-06-14");
   });
 
-  it("uses the query-defined default when no date is requested", () => {
-    expect(resolveScheduleDate(null, dates)).toBe("2026-06-14");
+  it("does not invent a date for an empty season", () => {
+    expect(resolveScheduleDate("2026-05-01", [])).toBeUndefined();
+  });
+
+  it.each([
+    ["2026-12-14T00:00:00Z", "2026-12-13"], // UTC midnight
+    ["2026-12-14T08:00:00Z", "2026-12-13"], // Pacific midnight
+    ["2026-12-14T14:59:59.999Z", "2026-12-13"],
+    ["2026-12-14T15:00:00Z", "2026-12-14"],
+    ["2026-07-02T13:59:59Z", "2026-07-01"],
+    ["2026-07-02T14:00:00Z", "2026-07-02"],
+    ["2026-03-08T13:59:59Z", "2026-03-07"], // spring forward
+    ["2026-03-08T14:00:00Z", "2026-03-08"],
+    ["2026-11-01T14:59:59Z", "2026-10-31"], // fall back
+    ["2026-11-01T15:00:00Z", "2026-11-01"],
+    ["2027-01-01T12:00:00Z", "2026-12-31"],
+    ["2024-03-01T12:00:00Z", "2024-02-29"],
+  ])("uses the 7 a.m. Pacific game day at %s", (instant, expected) => {
+    expect(scheduleDay(new Date(instant))).toBe(expected);
   });
 
   it("builds a Monday-through-Sunday week", () => {

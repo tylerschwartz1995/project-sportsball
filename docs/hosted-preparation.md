@@ -4,6 +4,10 @@
 > scheduling remains disabled. Dated rollout sections below preserve the state
 > at each rehearsal, including earlier disabled flags. See [daily operations](daily-ingestion.md).
 
+The [Fargate cutover guide](completed-games.md) covers the replacement
+scheduler, time windows, release and rollback. The earlier storage-only
+provisioning and activation records below describe the GitHub fallback.
+
 ## Selected setup and status
 
 This replaces the Lightsail/CodeBuild/EventBridge proposal. The approved Neon
@@ -25,7 +29,8 @@ storage/role policies. Keep the old AWS stack unapplied.
 | --- | --- |
 | Neon Launch, PostgreSQL 18 | Managed database; compute can sleep between requests |
 | Vercel Hobby | Personal Next.js website, including preview deployments |
-| GitHub Actions | Once-daily Python ingestion; monthly backup retaining one successful copy |
+| EventBridge Scheduler and Fargate | Completed-game checks and overnight and morning ingestion |
+| GitHub Actions | Manual recovery, fallback ingestion and optional monthly backup |
 | S3 archives/backups | Private versioned original files and independent logical backups |
 | S3 Terraform state | Small record of which AWS resources Terraform owns; reuse bootstrap module |
 | GitHub OIDC roles | Temporary credentials scoped separately to archive and backup uploads |
@@ -386,7 +391,7 @@ Repository variables (schedules remain false during manual rehearsal):
 | Variable | Value / purpose |
 | --- | --- |
 | `HOSTED_JOBS_ENABLED` | `true` only after approval for manual hosted rehearsal |
-| `DAILY_INGESTION_ENABLED` | `true` only after scheduled ingestion approval |
+| `DAILY_INGESTION_ENABLED` | `false` while Fargate is scheduled. Enable only for GitHub fallback |
 | `DATABASE_BACKUP_ENABLED` | `true` only after scheduled backup approval |
 | `SPORTSBALL_ARCHIVE_BUCKET` | Private archives bucket from Terraform output |
 | `SPORTSBALL_BACKUP_BUCKET` | Private backups bucket from Terraform output |
@@ -412,7 +417,7 @@ Any trusted workflow on main could request that identity, so protect review of
 workflow changes. No permanent AWS keys are stored in GitHub. These roles have
 object-prefix permissions only, no bucket deletion or infrastructure creation.
 
-Ingestion targets 1 a.m. Vancouver time (`America/Vancouver`) once daily with a
+GitHub fallback ingestion targets 1 a.m. Vancouver time (`America/Vancouver`) once daily with a
 90-minute timeout. Manual reruns remain available for recovery or delayed source updates. The adapter
 verifies schema, runs the existing daily coordinator, checks health even after
 an ingestion exit failure, and optionally revalidates website caches. The core

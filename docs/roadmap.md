@@ -10,8 +10,10 @@ NHL/MoneyPuck ingestion, historical records, source provenance, health checks,
 and local recovery tooling are implemented. Daily production ingestion has been
 active since September 30, 2026. Monthly backup scheduling remains disabled.
 
-The repository cleanup removes retired web features and the superseded,
-unapplied AWS server deployment. Active hosted storage and operations remain.
+[Completed-game ingestion](completed-games.md) checks for new NHL finals and
+publishes them independently of full corrections and MoneyPuck. The Fargate
+release uses separate approval gates for provisioning and schedule activation.
+Live scores remain deferred.
 
 ## Next: database dependency review
 
