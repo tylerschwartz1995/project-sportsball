@@ -218,6 +218,7 @@ operational procedures, and historical audit/decision records.
 - [Visual design system](docs/design-system.md)
 - [Visual direction exploration](docs/design-exploration.md)
 - [Web query layer](docs/web-query-layer.md)
+- [Speed benchmarks and private performance dashboard](docs/web-performance.md)
 - [Data-completeness audit](docs/data-completeness-audit.md)
 - [Historical box-score backfill](docs/boxscore-backfill.md)
 - [Player statistics data dictionary](docs/player-statistics.md)

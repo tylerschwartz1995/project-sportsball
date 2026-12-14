@@ -32,64 +32,73 @@ revalidation, and web-vitals handlers have separate access/validation rules.
 
 ## Caching and navigation
 
-Reference season lists use one-hour entries. Active page reads use five-minute
-entries keyed by complete arguments. `page-cache.ts` and `performance-cache.ts`
-wrap only active consumers. Shared reads coalesce concurrent identical work and
-remove in-flight entries on success or failure. Ingestion invalidates tagged
-entries through the authenticated revalidation endpoint.
+Season indexes refresh hourly. Active statistics and careers refresh every five
+minutes. A valid season moves to 24-hour entries on October 1 UTC of its end
+year, after the playoffs and summer. Game IDs resolve to the same season
+boundary. Reads spanning multiple seasons keep the shorter interval. Production
+and fixture data use separate keys. All shared entries retain the `ingestion`
+tag, so the authenticated refresh expires both active and historical reads.
+Concurrent requests with identical arguments share work until completion or
+failure. A cache hit may include a stale value while Next refreshes it.
 
-HTTP cache headers are distinct from server data-cache policies. Next cache
-revalidation can serve stale data while refreshing; these periods are targets,
-not hard maximum ages during failures. Main navigation and Basic/Advanced links
-preload inactive destinations in production. Development compilation is not a
-production navigation measurement.
+These are server data-cache lifetimes. Every private request still follows the
+same session checks and private, no-store response policy. The JSON endpoints
+retain independent response contracts. Free-text searches bypass shared caches.
+The public-facing UI has no performance report or log reader.
 
-Game loaders fetch only the selected view's required data and retain availability
-flags. Player career and team roster analytics use grouped reads. See
-[game pages](game-box-scores.md) and [advanced analytics](advanced-analytics.md).
+The Teams directory uses season records and an existing standings snapshot.
+The detailed table counts eligible faceoffs once per game for both teams.
+Profiles limit their roster reads to the chosen tab. Player profiles combine
+identity, basic seasons and career history in a single read plus a separate
+cached regular-season advanced read. Search resolves both kinds of matches in
+one parameterized statement, keeping Unicode folding and the player result cap.
+For detail behavior see [games](game-box-scores.md), [teams and players](team-player-pages.md)
+and [advanced analytics](advanced-analytics.md).
+
+A visible link alone does not load its destination. Deliberate hover and
+keyboard focus can warm a link after 100 ms. A click requests the destination's
+static chunks alongside its route response. The production build generates an
+optional local chunk map from Next's client reference manifests. Missing hints
+leave normal navigation intact. CI checks the generated map and server tracing
+so framework changes to that internal format become visible.
 
 ## Performance telemetry
 
-The root layout samples 10% of browser sessions by default and sends TTFB, FCP, LCP,
-CLS, INP, FID, and soft-navigation `NAV_CONTENT` measurements to `POST /api/web-vitals`. The route emits one
-structured `web-vital` JSON log entry per accepted metric. Paths exclude query
-parameters, while bounded `routeView`, `routeSubView`, and `routePhase`
-dimensions distinguish known application views without logging searches,
-identifiers, or arbitrary query values. Set `NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE`
-between `0` and `1` at build time to disable or tune sampling.
+The browser samples 10% of document loads by default. Set
+`NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE` between 0 and 1 at build time to adjust it.
+Document Web Vitals, initial content, client transitions and search timings use
+the existing `POST /api/web-vitals` endpoint. It accepts one measurement or a
+batch of up to four, validates every item before logging and returns an empty
+204 response. The browser queues a burst for at most two seconds and flushes
+on page exit. A refused beacon falls back to a keepalive fetch.
 
-The endpoint limits the actual request stream to 2 KiB even without a trustworthy
-`Content-Length`, rejects query strings and fragments in paths, and logs only
-validated fields. Browser delivery falls back to `fetch` if a beacon cannot be
-queued, and delivery failures do not become unhandled application errors.
+The endpoint limits the actual stream to 2 KiB even without trustworthy length
+headers. Paths are reduced to route templates. Only fixed view, subview, phase,
+device and timing labels are accepted. Searches, entity IDs and session data
+are excluded from these events. Browser timings are also readable locally in
+the Performance timeline independent of sampling.
 
-Database reads emit structured `slow-database-query` warnings when they take at
-least 250 milliseconds and `database-query-error` warnings when they fail. Logs
-include duration, pool-wait time, execution time, route context, row count,
-operation, and a stable SQL fingerprint, never SQL
-parameters or connection details. Set `SPORTSBALL_SLOW_QUERY_MS` to tune the
-threshold. A log drain or hosting log query can aggregate these events into
-p50/p95 latency and Core Web Vitals dashboards without changing application
-code.
+The server emits `page-read` for successful production loaders and
+`session-check` for authorized page checks. Session duration is also available
+in the response's `Server-Timing` header. Loader timings include counts of SQL
+calls, hits, fills, shared in-flight reads and peak wait, execution and queue
+depth. Parallel work overlaps. Game panels can finish separately.
 
-Set `SPORTSBALL_READ_TELEMETRY=1` to log every query and cache read for an
-investigation. Cache logs distinguish a fill from a hit, and include route,
-cache name, and elapsed time. This verbose mode defaults off. Queries have a
-10-second PostgreSQL statement deadline; `SPORTSBALL_QUERY_TIMEOUT_MS` accepts
-100–60,000 ms. Connection acquisition retains its separate five-second timeout.
-Connections are released on both successful and failed queries.
+Queries taking at least 250 ms emit `slow-database-query`. Set
+`SPORTSBALL_SLOW_QUERY_MS` to tune this threshold. Failed calls emit
+`database-query-error`, and idle pool failures emit `database-pool-error`.
+Query logs include a stable SQL fingerprint and timing fields without parameter
+values or connection details. For short investigations,
+`SPORTSBALL_READ_TELEMETRY=1` also logs fast queries and individual cache reads.
+Leave verbose logging off for normal operation.
 
-`NAV_CONTENT` measures an in-app link click or back/forward navigation through
-the resolved primary content's hydration and two animation frames. It excludes
-closed/on-demand charts and separately streamed optional sections. It is a
-content-readiness metric, not a substitute for browser LCP or INP. Measurements
-are also available as `sportsball-navigation-content` Performance entries for
-local inspection. Reloads continue to use document Web Vitals.
-
-Idle pool failures emit a generic `database-pool-error` warning. The pool removes
-the failed connection and can establish a replacement for later requests;
-background connection failures do not escape as unhandled error events.
-
+Local pools default to 10 connections and a five-second connection timeout.
+The local statement timeout defaults to 10 seconds and accepts
+`SPORTSBALL_QUERY_TIMEOUT_MS` values from 100 to 60,000 ms. Neon uses two
+connections per web instance, a 15-second connection timeout and its existing
+provider statement settings. The optional `SPORTSBALL_WEB_POOL_MAX` experiment
+accepts 1–4 per web instance. The authentication pool stays separate. See
+[benchmarks and private reporting](web-performance.md) before changing limits.
 
 ## Validation
 

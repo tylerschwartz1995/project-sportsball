@@ -18,6 +18,7 @@ with a clone or a guarantee of current source freshness.
 - [Product backlog and implemented boundaries](product-ideas.md)
 - [Current visual design system](design-system.md)
 - [Web queries, API contracts, caching, and telemetry](web-query-layer.md)
+- [Speed benchmarks and private performance dashboard](web-performance.md)
 
 ## Data setup, definitions, and operations
 

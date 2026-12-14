@@ -1,8 +1,9 @@
 # Game pages
 
 The Games directory has season/date controls and week/calendar navigation.
-Upcoming matchups show teams and start time without a preview link. Live and
-completed games link to `/games/{nhlGameId}`.
+Upcoming matchups link to a preview. The teams and local start time can
+appear while the cached comparison, recent results and head-to-head history
+load. Live and completed games use the same `/games/{nhlGameId}` address.
 
 The detail page has a compact two-row scoreboard followed by Scoring, Team Stats,
 Box Score, Game Flow, Shot Map, and Lines. See [App scope](app-simplification.md)
@@ -26,8 +27,11 @@ The loader retrieves identity and view availability, then only the selected
 view's required package. `getGameBoxScore` groups traditional team totals,
 skaters, and goalies under the canonical home and away teams. Advanced queries
 can select subsets of team, player, shot, and unit data. Box scores request
-player analytics to populate their advanced columns. Scoring uses normalized
-NHL play-by-play; the retired expandable event timeline is not rendered.
+all-situations player analytics to populate their advanced columns. Team Stats
+reads two team totals alongside all-situations team analytics. Scoring and Game
+Flow reuse normalized goals, scorers, assists and a timing marker for each period.
+This keeps goalless periods, shootouts and the final clock. The full event read
+remains available. Game Flow and Shot Map also share a single shot dataset.
 
 Game Flow uses stored shots and play-by-play. Its expected goals are descriptive
 chance quality, not win probability. Shot maps exclude unmodeled or unlocated

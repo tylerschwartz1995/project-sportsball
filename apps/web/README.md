@@ -62,6 +62,22 @@ their old general Playwright config have been removed.
 caching, telemetry, and access boundaries. [Design rules](../../docs/design-system.md)
 and the [regression checklist](../../docs/desktop-ux-regression.md) cover visual review.
 
+## Performance
+
+After the production build and Chromium setup above, run a signed-in benchmark
+against the same disposable fixture database.
+
+```bash
+SPORTSBALL_RUN_WEB_FIXTURE_TESTS=1 \
+SPORTSBALL_WEB_DATABASE_URL=postgresql://sportsball:sportsball@localhost:5432/sportsball_web_test \
+  npm run performance:benchmark --prefix apps/web
+npm run performance:report --prefix apps/web
+```
+
+Open `~/.sportsball/performance/index.html` locally. The report has no hosted
+route. [Web performance](../../docs/web-performance.md) covers the populated
+archive benchmark, pool comparison, importing production logs and CI budgets.
+
 ## Passkey login
 
 Passkey login is active in production; other environments default to disabled.

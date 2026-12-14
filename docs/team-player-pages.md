@@ -4,11 +4,12 @@ The current feature inventory is maintained in [App scope](app-simplification.md
 
 ## Routes and controls
 
-- `/teams`: sortable basic season totals, alphabetical by default, with season
-  and phase controls and an adjacent Advanced Stats tab.
-- `/standings`: official regular-season standings; League, Conference, and
-  Division views show one selected group at a time.
-- `/teams/{id}`: Games, Players, Lines, Advanced Stats, with Games selected by default.
+- `/teams` opens on Browse. Basic Stats and Advanced Stats show sortable
+  comparisons with season and phase controls.
+- `/standings` uses one official regular-season snapshot per season. Grouping
+  and sorting reuse it locally and keep shareable URLs.
+- `/teams/{id}` opens on Overview with Schedule, Roster, Lines and Advanced tabs.
+  Lines sorts the full filtered sample before showing 50 combinations per page.
 - `/players`: season leaders and paginated basic statistics with name, player-type, and position
   controls, plus Advanced Stats. Filters apply automatically.
 - `/players/{id}`: identity, compact biography, and a single season-history
@@ -21,8 +22,11 @@ are no player comparison builders, profile trend charts, or card/table modes.
 
 ## Statistical grains
 
-Team rosters use official team splits: a traded player's contribution stays
-with the selected club. Player directory totals combine teams within a season
+Team rosters use official team splits. A traded player's contribution stays
+with the selected club. Regular-season roster reads join the matching club,
+season and player at 5-on-5 for skaters or all situations for goalies.
+Missing advanced data leaves the official row intact.
+Player directory totals combine teams within a season
 and phase. Player histories read the all-time NHL summary archive and add
 normalized fallback rows only for missing season/phase/kind keys. Never add
 overlapping historical and detailed totals twice.

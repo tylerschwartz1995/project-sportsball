@@ -5,7 +5,8 @@ approved planning step is a database dependency review after repository cleanup.
 
 Potential future work, not current commitments:
 
-- Measure hosted navigation latency and optimize specific slow reads.
+- Compare [private performance reports](web-performance.md) from comparable
+  production windows after releases and investigate remaining slow destinations.
 - Review independent missed-ingestion alerts without unnecessary database wakeups.
 - Revisit backup activation and recovery testing as a separate operations decision.
 - Consider additional sources, modelling, or another sport only after defining
