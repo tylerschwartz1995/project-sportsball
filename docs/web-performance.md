@@ -2,10 +2,20 @@
 
 ## Open the private dashboard
 
-Open `~/.sportsball/performance/index.html` in a browser. On macOS use
-`open ~/.sportsball/performance/index.html`. The file works offline. It has no
-website route, public asset, read API or hosting service. The report includes
-the measurements it displays. Keep it in the local account.
+On this Mac, double-click **Sportsball Performance** on the Desktop. If prompted,
+choose **Sign In** and complete the Vercel CLI login in your browser. Future
+launches use that login while it remains valid. Each launch checks the team
+and project, requests up to 500 log entries from the last 55 minutes for the
+current production deployment and opens **Production logs → Latest refresh**.
+The report shows the check time and the last measurement. Overlapping imports
+are deduplicated. If the check fails or has no measurements, choose **Open
+Saved Report** to keep working from the last successful snapshot.
+
+For offline use, open `~/.sportsball/performance/index.html` in a browser. On
+macOS use `open ~/.sportsball/performance/index.html`. The report contains its
+data. Reloading the browser reads the saved file. Launch the Mac app again to
+fetch a new window. There is no background polling, schedule, website route,
+public asset, read API or separate hosting service.
 
 Select a source, run or UTC day, comparison and device. Change **Measurement**
 to inspect search, page loads, background requests, HTML size, connection waits,
@@ -21,14 +31,54 @@ device and measurement. Missing observations appear as a dash.
 - **Production logs** shows imported observations only. Select **All devices**
   for server measurements. A log window containing only slow SQL calls can
   identify waiting or expensive work. It cannot establish typical page speed.
+- **Release comparison** shows separately timed visits to the live site.
+  Compare the full visit and the individual steps. Interrupted attempts are
+  counted separately and excluded from timing. The launcher preserves these
+  results. It does not drive a signed-in browser.
 
-The report is a snapshot. Run the reporting command again after a benchmark or
-log import and reload the file. It saves a normalized `history.jsonl` next to
-the report and deduplicates matching observations across overlapping windows.
+The reporting command saves a normalized `history.jsonl` next to the report.
 Only known routes, labels, dates and numeric measurements are retained. The
 report omits SQL text, search terms, entity IDs, request IDs, cookies and
 account details. Raw hosting exports may contain sensitive information. Keep
 them out of Git and the public directory.
+
+### Install or update the Mac app
+
+Use the web dependencies, Apple's command line tools including Swift, and
+Node and npm available from Finder's launcher path (`/opt/homebrew/bin` or
+`/usr/local/bin`). Run this from the repository root.
+
+```bash
+npm run performance:install-mac --prefix apps/web -- --scope tylerschwartz1995s-projects
+```
+
+The installer caches the pinned Vercel CLI through npm and builds a local
+app containing the report tools and icon. The app works across Git branch
+changes. It uses the CLI's own sign-in and stores no credentials in the app
+bundle. For an update, move the old app out of the Desktop directory and run
+the installer again. Saved reports remain in the home directory.
+
+## Check a new feature
+
+1. Pick a user action, the first useful content the user should see, and
+   nearby pages that share queries or components. Check saved timings for
+   context. Use a fresh baseline when the data, device or test changed.
+2. Run the same steps on production builds before and after the change.
+   Match the dataset and cache conditions, and compare desktop and mobile
+   separately. Import each run before another test overwrites the output.
+   For a new screen, measure its first version and recheck existing pages.
+3. Investigate changes in the median, slowest samples and failures. Compare
+   browser timing to page data, session checks, cache hits, query time and
+   connection waits. Check page size and background requests if those times
+   stayed flat. Include the observed effect and any limits in the PR.
+4. Cover important new paths in the signed-in benchmark or browser suite.
+   Add the corresponding route template to the app's
+   [route mapper](../apps/web/src/lib/performance-route-context.ts) and
+   [report labels](../apps/web/performance/records.mjs) where needed.
+   Keep identifiers and raw URLs out of the report.
+5. After an approved release, verify the deployment, repeat a comparable
+   signed-in visit and refresh the report. Compare like sources. Check the
+   sample count, time range and any import limit before drawing conclusions.
 
 ## Run locally
 
@@ -76,8 +126,8 @@ saved runs after `npm run performance:report --prefix apps/web --`.
 
 ### Bring in an existing production log window
 
-Log import is manual. No subscription, hosted dashboard, production polling
-or database write is required. For an existing export use the following.
+For an existing export, run the following and select **Production logs** in
+the saved report. These manual imports are grouped by UTC day.
 
 ```bash
 npm run performance:report --prefix apps/web -- --production /absolute/path/to/export.jsonl
@@ -87,7 +137,8 @@ When the Vercel CLI is already authenticated for the project, pipe a bounded
 window directly to the importer to avoid keeping raw logs on disk.
 
 ```bash
-vercel logs --project sportsball --scope tylerschwartz1995s-projects \
+vercel logs --deployment sportsball-iota.vercel.app --project sportsball \
+  --scope tylerschwartz1995s-projects \
   --environment production --since 55m --limit 500 --json --non-interactive |
   npm run performance:report --prefix apps/web -- --production -
 ```
@@ -97,6 +148,24 @@ truncation affect the result. Compare windows with similar traffic and release
 versions. The dashboard groups production events by UTC date, so a release day
 can contain both versions. Production performance changes require measurements
 from the deployed version.
+
+### Record a signed-in release comparison
+
+Use the same steps, browser and completion criteria on both releases. Save
+one JSON object per completed step in a private JSONL file. Use the same ISO
+timestamp for `run` across all trials on one build and a new one for the next.
+Number trials from 1 to 1,000 within a run. Set `value` to elapsed milliseconds.
+For an interrupted trial, record just one `incomplete-check` at the failed step
+and omit the timing. Example records follow.
+
+```jsonl
+{"source":"check","event":"browser-check","run":"2026-11-01T02:00:00Z","recordedAt":"2026-11-01T02:00:01Z","device":"desktop","route":"games/detail","trial":1,"value":400}
+{"source":"check","event":"incomplete-check","run":"2026-11-01T02:00:00Z","recordedAt":"2026-11-01T02:00:02Z","device":"desktop","route":"games/detail","trial":2}
+```
+
+Pass that file as an absolute path to `performance:report` without the
+`--production` flag. The full-visit median uses the sum of step timings for
+each completed trial. Individual step medians generally do not sum to it.
 
 ## What the checks measure
 
@@ -216,3 +285,41 @@ queueing. If execution dominates, inspect the slow read first. If waiting
 dominates, compare concurrent requests, cache fills and the database's total
 connection capacity before changing the limit. The local test cannot reproduce
 hosted network delays, database wake-ups or production concurrency.
+
+## December 2026 signed-in production check
+
+Five completed desktop visits on `99cf12e` and five on `7dd847d` used the
+same browser and account. Each started on the October 7, 2025 Games slate,
+opened a finished game, visited Standings, checked Toronto's lines and
+searched for a player. These are median milliseconds from a browser action to
+visible content, including automation overhead. Repeated visits can benefit
+from warm caches. This small sample cannot predict the experience of all
+visitors or mobile devices.
+
+| Action | Before | After |
+| --- | ---: | ---: |
+| Open Games | 747 | 426 |
+| Open a finished game | 708 | 389 |
+| Open Standings | 493 | 416 |
+| Open Teams | 61 | 286 |
+| Open a team profile | 703 | 393 |
+| Open team lines | 628 | 492 |
+| Open Search | 59 | 396 |
+| Type a search and see results | 690 | 568 |
+| Open a player profile | 703 | 388 |
+| **Full visit** | **4,756** | **4,205** |
+
+The completed visits were 11.6% faster overall. Teams and Search took longer
+to open after reducing automatic background requests. Three additional
+attempts on the new release were interrupted and excluded from timings. Two
+very early team selections failed to reach the expected profile. This did
+not repeat in 20 simulated runs or three deliberate live checks. One search
+typed immediately failed to run automatically. Delaying page scripts
+reproduced that failure locally on desktop and mobile.
+
+In the initial post-release log window, the 76 measured page reads waited at
+most 41 ms for a connection. The median of 73 session checks was 129 ms, with
+a peak of 988 ms. In a later window, 12 slow queries included connection
+waits up to 1,063 ms even though the 16 page reads finished within 32 ms.
+Check background refreshes separately before attributing those waits to a
+page interaction.

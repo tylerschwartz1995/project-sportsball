@@ -26,6 +26,7 @@ export const routes = {
   "analytics/filters": "Advanced filters",
   "analytics/guide": "Stats guide",
   search: "Search",
+  "search/results": "Search results",
   unknown: "Other reads",
 };
 
@@ -39,6 +40,8 @@ const fields = {
   "slow-database-query": ["durationMs", "poolWaitMs", "executionMs", "queued", "rowCount"],
   "database-query-error": ["durationMs", "poolWaitMs", "executionMs", "queued"],
   "database-pool-error": [],
+  "browser-check": ["value", "trial"],
+  "incomplete-check": ["trial"],
 };
 
 function timestamp(value) {
@@ -49,9 +52,12 @@ function timestamp(value) {
 
 function clean(raw, production, time) {
   if (typeof raw.event !== "string" || !Object.hasOwn(fields, raw.event)) return;
-  if (production && (raw.source === "archive" || raw.source === "fixture")) return;
+  if (production && ["archive", "fixture", "check"].includes(raw.source)) return;
   const source = production ? "production" : raw.source;
-  if (!["archive", "fixture", "production"].includes(source)) return;
+  if (!["archive", "fixture", "production", "check"].includes(source)) return;
+  const check = raw.event === "browser-check" || raw.event === "incomplete-check";
+  if (check !== (source === "check")) return;
+  if (check && (!Number.isInteger(raw.trial) || raw.trial < 1 || raw.trial > 1000)) return;
   const recordedAt = timestamp(raw.recordedAt) ?? time;
   if (!recordedAt) return;
   const run = source === "production" ? recordedAt.slice(0, 10) : timestamp(raw.run);
@@ -100,7 +106,9 @@ export function readRecords(text, production = false) {
         if (start >= 0) visit(parseJson(line.slice(start)), time, depth + 1);
       }
     } else if (typeof entry === "object") {
-      const when = timestamp(entry.timestamp ?? entry.createdAt ?? entry.time) ?? time;
+      // The CLI can group several console entries under the same HTTP request.
+      if (production && entry.environment && entry.environment !== "production") return;
+      const when = timestamp(entry.timestampInMs ?? entry.timestamp ?? entry.createdAt ?? entry.time) ?? time;
       const row = clean(entry, production, when);
       if (row) rows.push(row);
       else if (production) {

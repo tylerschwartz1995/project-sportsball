@@ -1,12 +1,20 @@
 "use strict";
 const byId = id => document.getElementById(id);
-const { rows, routes } = JSON.parse(byId("observations").textContent);
-const sources = { archive: "Local archive", fixture: "Signed-in fixture", production: "Production logs" };
+const { rows, routes, refresh } = JSON.parse(byId("observations").textContent);
+const trialKey = row => [row.run, row.device, row.trial].join("/");
+// A timed step from a partially saved visit cannot count as a full visit.
+const interrupted = new Set(rows.filter(row => row.event === "incomplete-check").map(trialKey));
+const sources = {
+  archive: "Local archive", fixture: "Signed-in fixture",
+  production: "Production logs", check: "Release comparison",
+};
+const recent = refresh?.indices.map(index => rows[index]) ?? [];
 const devices = { desktop: "Desktop", mobile: "Mobile" };
 const source = byId("source"), run = byId("run"), previous = byId("previous");
 const device = byId("device"), metric = byId("metric");
 const byRun = new Map();
 for (const row of rows) {
+  if (row.event === "browser-check" && interrupted.has(trialKey(row))) continue;
   const id = row.source;
   if (!byRun.has(id)) byRun.set(id, new Map());
   const runs = byRun.get(id);
@@ -52,6 +60,7 @@ function groups(items) {
 const byCount = count => `${format(count)} sample${count === 1 ? "" : "s"}`;
 const pageFields = new Set(["requests", "nodes", "bytes", "queries"]);
 const measurements = [
+  ["browser-check", "Browser steps", "Elapsed time from a browser action to visible content, including automation overhead. Only completed runs are timed."],
   ["NAV_CONTENT", "Page navigation", "Click to visible content, including rendering and two animation frames."],
   ["PAGE_CONTENT", "Initial page load", "Start of document request to visible, interactive primary content."],
   ["SEARCH_CONTENT", "Search results", "Last input to visible results, including the typing delay."],
@@ -192,6 +201,9 @@ function panel(title, note, items, summarize, columns, sort) {
 }
 
 const filtered = items => items.filter(row => !device.value || row.device === device.value);
+function currentRows() {
+  return run.value === "recent" ? recent : byRun.get(source.value).get(run.value);
+}
 function showLatency() {
   const runs = byRun.get(source.value);
   const key = metric.value;
@@ -199,9 +211,9 @@ function showLatency() {
   const field = seriesField(key);
   const unit = pageFields.has(key) ? format : key === "CLS" ? v => v == null ? "—" : v.toFixed(3) : ms;
   const earlier = groups(measured(filtered(runs.get(previous.value) ?? []), key));
-  const series = Array.from(runs.keys()).sort().filter(id => id <= run.value).slice(-12)
+  const series = Array.from(runs.keys()).sort().filter(id => run.value !== "recent" && id <= run.value).slice(-12)
     .map(id => ({ run: id, groups: groups(measured(filtered(runs.get(id)), key)) }));
-  const data = Array.from(groups(measured(filtered(runs.get(run.value)), key)), ([route, group]) => {
+  const data = Array.from(groups(measured(filtered(currentRows()), key)), ([route, group]) => {
     const median = percentile(group, field);
     const prior = percentile(earlier.get(route) ?? [], field);
     const points = series.map(s => ({ run: s.run, value: percentile(s.groups.get(route) ?? [], field) }))
@@ -224,9 +236,18 @@ function showLatency() {
   ], "p95"));
 }
 
+function trialTotals(items) {
+  const totals = new Map();
+  for (const item of items) {
+    if (item.event !== "browser-check") continue;
+    const id = trialKey(item);
+    totals.set(id, (totals.get(id) ?? 0) + item.value);
+  }
+  return Array.from(totals.values(), value => ({ value }));
+}
+
 function show() {
-  const all = byRun.get(source.value).get(run.value);
-  const items = filtered(all);
+  const items = filtered(currentRows());
   const queries = items.filter(r => r.event === "database-query" || r.event === "slow-database-query");
   const slow = items.filter(r => r.event === "slow-database-query");
   const reads = measured(items, "page-read");
@@ -234,13 +255,21 @@ function show() {
   const sessions = measured(items, "session-check");
   const budgets = measured(items, "page-budget");
   const production = source.value === "production";
+  const comparison = source.value === "check";
   const onlySlow = slow.length && slow.length === items.length;
   const notice = byId("notice");
   notice.className = onlySlow ? "caution" : "";
-  notice.textContent = onlySlow
+  notice.textContent = comparison
+    ? "Timed visits to the live site, including browser automation time. Compare runs that visited the same destinations in the same order. Interrupted visits are excluded."
+    : onlySlow
     ? "This export only includes slow database calls. The figures below describe those calls. They cannot estimate typical page speed."
-    : production ? "Imported log window. Browser measurements are sampled. Unfiltered devices include server records."
+    : production ? "Browser timings are sampled. Choose All devices for server data. Logged slow queries may include background cache updates."
     : "Three fresh browser contexts per device. Desktop starts with an empty server cache. Mobile uses a warm server, 120 ms of network latency and 4× CPU slowdown.";
+  if (run.value === "recent") {
+    notice.textContent = "Checked " + stamp(refresh.checkedAt) + " local time · Live release at that time · Previous 55 minutes. " +
+      (refresh.limited ? "Reached the 500-request limit. Some earlier activity may be missing. " : "") +
+      notice.textContent;
+  } else if (production) notice.textContent += " A UTC day can include multiple releases.";
   const latest = items.at(-1).recordedAt;
   const when = production ? latest.slice(0, 19).replace("T", " ") + " UTC" : stamp(latest);
   byId("range").textContent = format(items.length) + " measurements · Last recorded " + when;
@@ -251,11 +280,26 @@ function show() {
     block.append(node("b", label), node("strong", value), node("span", detail));
     main.append(block);
   }
-  if (onlySlow) {
+  if (comparison) {
+    const totals = trialTotals(items);
+    const prior = trialTotals(filtered(byRun.get("check").get(previous.value) ?? []));
+    const completed = byCount(totals.length);
+    const interruptions = new Set(items.filter(row => row.event === "incomplete-check").map(trialKey)).size;
+    const median = percentile(totals, "value"), before = percentile(prior, "value");
+    stat("Full visit", ms(median), "Median · " + completed);
+    stat("Prior visit", ms(before), "Median · " + byCount(prior.length));
+    stat("Change", before && median != null ? ratio((median - before) * 100 / before) : "—", "Median visit time");
+    stat("Interrupted", format(interruptions), "Excluded from timing");
+  } else if (onlySlow) {
     stat("Slow calls", format(slow.length), "In the imported window");
     stat("Pool wait", ms(percentile(slow, "poolWaitMs", .95)), "95th percentile");
     stat("SQL execution", ms(percentile(slow, "executionMs", .95)), "95th percentile");
     stat("Slowest call", ms(max(slow, "durationMs")), "Wait and execution");
+  } else if (production && !visits.length && !measured(items, "PAGE_CONTENT").length && (reads.length || sessions.length)) {
+    stat("Page data", ms(percentile(reads, "durationMs")), "Median · " + byCount(reads.length));
+    stat("Session check", ms(percentile(sessions, "durationMs")), "Median · " + byCount(sessions.length));
+    stat("Peak wait", ms(max(reads, "maxPoolWaitMs")), "Inside page reads");
+    stat("Slow calls", format(slow.length), "Including background work");
   } else {
     const cacheHits = sum(reads, "cacheHits"), fills = sum(reads, "cacheFills");
     const nav = visits.length ? visits : measured(items, "PAGE_CONTENT");
@@ -280,7 +324,7 @@ function show() {
       ["Shared", "shared"], ["Peak wait", "wait", ms], ["Peak SQL", "sqlTime", ms], ["Queued", "queue"],
     ], "p95");
   panel(production ? "Recorded database calls" : "Database calls",
-    production ? "Production logs normally contain only calls above the configured slow-query threshold." : "All timed SQL calls in this test. Peak queue counts callers waiting for a connection.",
+    production ? "Includes background updates. Slow calls can finish after the user sees a page. Routine queries below the logging threshold are usually absent." : "All timed SQL calls in this test. Peak queue counts callers waiting for a connection.",
     queries, group => ({
       count: group.length, slow: group.filter(r => r.event === "slow-database-query").length,
       wait: percentile(group, "poolWaitMs", .95), sql: percentile(group, "executionMs", .95),
@@ -302,10 +346,10 @@ function show() {
 
 function pickRun() {
   const runs = byRun.get(source.value);
-  const earlier = Array.from(runs.keys()).filter(id => id < run.value).sort().reverse();
+  const earlier = Array.from(runs.keys()).filter(id => run.value !== "recent" && id < run.value).sort().reverse();
   const baseline = source.value === "archive" ? earlier.at(-1) : earlier[0];
   options(previous, [...earlier.map(id => [id, stamp(id)]), ["", "None"]], baseline ?? "");
-  const choices = Object.entries(devices).filter(([id]) => runs.get(run.value).some(r => r.device === id));
+  const choices = Object.entries(devices).filter(([id]) => currentRows().some(r => r.device === id));
   options(device, [["", "All devices"], ...choices], device.options.length ? device.value :
     source.value === "production" ? "" : "desktop");
   show();
@@ -314,10 +358,13 @@ function pickSource() {
   const ids = Array.from(byRun.get(source.value).keys()).sort().reverse();
   device.replaceChildren();
   metric.replaceChildren();
-  options(run, ids.map(id => [id, stamp(id)]));
+  const choices = ids.map(id => [id, stamp(id)]);
+  if (source.value === "production" && recent.length) choices.unshift(["recent", "Latest refresh"]);
+  options(run, choices);
   pickRun();
 }
-options(source, Object.entries(sources).filter(([id]) => byRun.has(id)));
+options(source, Object.entries(sources).filter(([id]) => byRun.has(id)),
+  location.hash === "#check" ? "check" : refresh || location.hash === "#production" ? "production" : "");
 source.onchange = pickSource;
 run.onchange = pickRun;
 previous.onchange = device.onchange = show;
