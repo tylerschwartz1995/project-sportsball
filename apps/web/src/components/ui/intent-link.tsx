@@ -16,8 +16,9 @@ export function IntentLink({
   onClick,
   scroll,
   navigation,
+  local = false,
   ...props
-}: ComponentProps<typeof Link> & { navigation?: ScrollIntent }) {
+}: ComponentProps<typeof Link> & { navigation?: ScrollIntent; local?: boolean }) {
   const [intent, setIntent] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancel = () => clearTimeout(timer.current);
@@ -25,7 +26,7 @@ export function IntentLink({
   const request = () => {
     cancel();
     const href = props.href;
-    if (prefetch === false || typeof href !== "string" || href === intent) return;
+    if (local || prefetch === false || typeof href !== "string" || href === intent) return;
     // Passing over a row, scrolling on touch, or clicking immediately should
     // never race a prefetch for the same page.
     timer.current = setTimeout(() => setIntent(href), 100);
@@ -34,7 +35,7 @@ export function IntentLink({
     <Link
       {...props}
       scroll={false}
-      prefetch={prefetch !== false && intent === props.href}
+      prefetch={!local && prefetch !== false && intent === props.href}
       onClick={(event) => {
         cancel();
         onClick?.(event);
@@ -54,6 +55,15 @@ export function IntentLink({
           navigation ?? (scroll === false ? "preserve" : undefined),
           event.currentTarget,
         );
+        // Use only when the current page already has the complete data. Keep
+        // real links for keyboard, copy, new-tab and no-JavaScript navigation.
+        if (local && event.currentTarget.origin === location.origin &&
+            event.currentTarget.pathname === location.pathname) {
+          event.preventDefault();
+          if (event.currentTarget.href !== location.href) {
+            history.pushState(null, "", event.currentTarget.href);
+          }
+        }
       }}
       onFocus={(event) => {
         if (event.currentTarget.matches(":focus-visible")) request();

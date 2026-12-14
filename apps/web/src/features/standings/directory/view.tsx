@@ -1,9 +1,17 @@
+"use client";
+
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { parseSortDirection } from "@/lib/directory";
 import { NavigationComplete } from "@/components/shell/navigation-metrics";
 import { SiteHeader } from "@/components/shell/site-header";
 import { ViewTabs } from "@/components/ui/view-tabs";
 import { SeasonPicker } from "@/features/league/season-picker";
 import type { loadStandingsPage } from "./loader";
 import {
+  buildGroups,
+  parseView,
+  standingsColumns,
   formatSnapshotDate,
   positionCode,
   statusLabels,
@@ -21,15 +29,25 @@ const labels = {
 export function StandingsPageView({
   selectedSeason,
   seasons,
-  leader,
-  view,
-  activeSort,
-  direction,
-  groups,
-  selectedGroup,
-  available,
-  requestedView,
+  standings,
 }: Awaited<ReturnType<typeof loadStandingsPage>>) {
+  const params = useSearchParams();
+  const leader = standings[0];
+  const available = useMemo(() => ({
+    overall: buildGroups(standings, "overall"),
+    conference: buildGroups(standings, "conference"),
+    division: buildGroups(standings, "division"),
+    wildcard: buildGroups(standings, "wildcard"),
+  }), [standings]);
+  const requestedView = parseView(params.get("view") ?? undefined);
+  const view = available[requestedView].length ? requestedView : "overall";
+  const groups = available[view];
+  const selectedGroup = groups.find(group => group.label === params.get("group")) ?? groups[0];
+  const activeSort = standingsColumns.find(column => column.key === params.get("sort"))?.key ?? "points";
+  const direction = parseSortDirection(
+    params.get("direction") ?? params.get("dir") ?? undefined,
+    activeSort === "rank" || activeSort === "team" ? "asc" : "desc",
+  );
   const hasRace = available.wildcard.length > 0;
   const group = view === "overall" ? undefined : selectedGroup?.label;
   const sortParams = { sort: activeSort, direction };
@@ -67,12 +85,14 @@ export function StandingsPageView({
           <>
             <div className="standings-controls">
               <ViewTabs
+                local
                 active={view}
                 ariaLabel="Standings grouping"
                 tabs={tabs}
               />
               {groups.length > 1 && (
                 <ViewTabs
+                  local
                   secondary
                   active={selectedGroup.label}
                   ariaLabel={view === "division" ? "Division" : "Conference"}

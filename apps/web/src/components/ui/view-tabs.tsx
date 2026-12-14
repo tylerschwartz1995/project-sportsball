@@ -20,12 +20,14 @@ export function ViewTabs<T extends string>({
   active,
   ariaLabel,
   tabs,
+  local = false,
   secondary = false,
   width = "wide",
 }: {
   active: T;
   ariaLabel: string;
   tabs: ViewTab<T>[];
+  local?: boolean;
   secondary?: boolean;
   width?: WorkspaceWidth;
   label?: string;
@@ -49,7 +51,7 @@ export function ViewTabs<T extends string>({
       className={`workspace-scroll-nav${secondary ? " is-secondary" : ""}${widthClass}`}
     >
       {tabs.map((tab) => (
-        <ViewTabLink key={tab.id} tab={tab} active={active === tab.id} />
+        <ViewTabLink local={local} key={tab.id} tab={tab} active={active === tab.id} />
       ))}
     </nav>
   );
@@ -57,13 +59,16 @@ export function ViewTabs<T extends string>({
 
 function ViewTabLink<T extends string>({
   tab,
+  local,
   active,
 }: {
   tab: ViewTab<T>;
+  local: boolean;
   active: boolean;
 }) {
   return (
     <Link
+      local={local}
       href={tab.href}
       aria-current={active ? "page" : undefined}
       data-preserved-search-parameters={

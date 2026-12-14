@@ -228,11 +228,20 @@ test("standings preserve sort, group and team context", async ({ page }) => {
   await expect(page.locator("tbody tr")).toHaveCount(2);
   await expect(page.locator("tbody tr").first()).toContainText("W1");
   await expect(page.locator("tbody td:nth-child(2)").first()).toHaveCSS("position", "sticky");
+  const reads: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/standings") reads.push(request.url());
+  });
   await link("W").press("Enter");
   await expect(page).toHaveURL(/sort=wins/);
   await link("Conference").click();
   await link("Western").click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.goBack();
+  await expect(link("Western")).not.toHaveAttribute("aria-current", "page");
+  await page.goForward();
+  await expect(link("Western")).toHaveAttribute("aria-current", "page");
+  expect(reads).toEqual([]);
   await link("Utah Mammoth").click();
   await page.getByText(/Back to Standings/).click();
   await expect(link("Western")).toHaveAttribute("aria-current", "page");
