@@ -7,6 +7,7 @@ vi.mock("@/data/database", () => ({
 }));
 
 import {
+  eligibleLeaders,
   listAdvancedGoalieLeaders,
   listAdvancedSkaterLeaders,
   listAdvancedTeamLeaders,
@@ -15,6 +16,19 @@ import {
 describe("advanced leaderboard queries", () => {
   beforeEach(() => {
     queryMock.mockReset();
+  });
+
+  it("applies positions and workload before the sample cap, including wing aliases", () => {
+    const rows = Array.from({ length: 450 }, (_, i) => ({
+      iceTimeSeconds: i,
+      player: { name: "Player", nhlPlayerId: i, position: i % 2 ? "LW" : "RW" },
+    }));
+    const sample = eligibleLeaders(rows, 200, "F");
+    expect(sample).toHaveLength(200);
+    expect(sample[0].player.nhlPlayerId).toBe(200);
+    expect(eligibleLeaders(rows, 200, "R")).toHaveLength(125);
+    expect(eligibleLeaders(rows, 200, "L")[0].player.nhlPlayerId).toBe(201);
+    expect(eligibleLeaders(rows, 0, "D")).toHaveLength(0);
   });
 
   it("maps team five-on-five results with historical identity", async () => {
@@ -85,7 +99,7 @@ describe("advanced leaderboard queries", () => {
 
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("stats.ice_time_seconds >= $3"),
-      [20252026, "5on5", 18000, 200, "", ""],
+      [20252026, "5on5", 18000, 200, "", null],
     );
     expect(result[0]).toMatchObject({
       player: { nhlPlayerId: 8478402, name: "Connor McDavid" },

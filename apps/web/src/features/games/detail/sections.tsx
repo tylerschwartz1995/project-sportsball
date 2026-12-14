@@ -12,7 +12,7 @@ import {
   type GameSkaterStats,
   type GameSummary
 } from "@/contracts/game";
-import type { Matchup } from "@/data/matchup";
+import type { ReactNode } from "react";
 import { TeamGameRecord } from "@/features/teams/team-game-record";
 import { TeamLogo } from "@/features/teams/team-logo";
 import { formatPlayerPosition } from "@/lib/player-position";
@@ -30,7 +30,7 @@ export function ScoreTeam({
   seasonId: number;
   home?: boolean;
   winner: boolean;
-  preview?: Matchup["away"];
+  preview?: ReactNode;
   gameType: number;
 }) {
   return (
@@ -41,7 +41,7 @@ export function ScoreTeam({
         <strong>{team.name}</strong>
         <div className="game-side-meta">
           <span>{home ? "Home" : "Away"}</span>
-          {preview?.division && <span>{preview.division}</span>}
+          {preview}
           {!preview && team.score !== null && <TeamGameRecord record={team.record} />}
           {!preview && team.shotsOnGoal !== null && <span>{team.shotsOnGoal} shots</span>}
         </div>

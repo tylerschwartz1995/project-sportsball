@@ -20,9 +20,10 @@ The remaining lazy chart loader imports Game Flow only.
 
 `styles/index.css` imports theme tokens, foundations, shared and feature styles,
 and the current `reference.css` treatment in a deliberate cascade. Tests cover
-shared behavior and deterministic fixtures. Retired full-archive browser suites
-have been removed; `e2e/fixture-smoke.spec.ts` and `private-access.spec.ts` are the
-maintained desktop/mobile browser checks.
+shared behavior and deterministic fixtures. `apps/web/e2e/` contains the
+desktop, mobile, access, passkey and offline report checks. `apps/web/performance/`
+contains local benchmark tools and report templates. Generated reports and
+history stay outside the repository and the web application.
 
 ## Python organization
 
@@ -157,7 +158,8 @@ SPORTSBALL_WEB_DATABASE_URL=postgresql://sportsball:sportsball@localhost:5432/sp
 The dedicated smoke configuration starts and stops a production server on port
 3100 and runs Chromium at desktop/mobile sizes in both themes. CI uses a fresh
 PostgreSQL service, applies migrations, seeds fixtures, builds descriptive analytics with Python, and runs these queries
-and browser checks in the required Web application job. The opt-in full-archive
+and browser checks in the required Web application job. It also runs the
+[signed-in performance benchmark](web-performance.md). The opt-in full-archive
 query integration suite remains a separate local check.
 
 ## Future consumers

@@ -1,57 +1,34 @@
+import { Suspense, type ReactElement } from "react";
+import { headers } from "next/headers";
+import { readyWithin } from "@/lib/ready-within";
 import dynamic from "next/dynamic";
-import type { SiteSection } from "@/components/shell/site-header";
 
 // Keep the loading header on the framework's dynamic script loading path.
 const SiteHeader = dynamic(() =>
   import("@/components/shell/site-header").then((module) => module.SiteHeader),
 );
 
-export function RouteLoading({
-  active,
-  label,
-  panels = 3,
-  variant = "summary",
-}: {
-  active?: SiteSection;
-  label: string;
-  panels?: number;
-  variant?: "summary" | "cards" | "table";
-}) {
+// Fast document requests should paint once. Committing a fallback for a
+// short read can delay the resolved page by another 300 ms. Client-side
+// navigation already has a progress indicator and keeps the old page usable.
+export async function renderPage<T>(data: Promise<T>, view: (data: T) => ReactElement) {
+  const content = data.then(view);
+  if ((await headers()).get("sec-fetch-dest") !== "document") return content;
+  return (await readyWithin(content, 120)) ?? (
+    <Suspense fallback={<RouteLoading />}>{content}</Suspense>
+  );
+}
+
+function RouteLoading() {
   return (
     <main
       className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10"
       aria-busy="true"
     >
-      <SiteHeader active={active} />
-      <section className="workspace-loading-shell py-10">
-        <p className="workspace-loading-status" role="status">
-          Loading {label}…
-        </p>
-        <div className="workspace-loading-block mt-4 h-12 w-96 max-w-full" />
-        {variant === "table" ? null : (
-          <div
-            className={
-              variant === "cards"
-                ? "slate-grid"
-                : "mt-8 grid gap-4 md:grid-cols-3"
-            }
-            aria-hidden="true"
-          >
-            {Array.from({ length: panels }, (_, index) => (
-              <div
-                key={index}
-                className={`workspace-loading-panel ${variant === "cards" ? "h-28" : "h-32"}`}
-              />
-            ))}
-          </div>
-        )}
-        {variant === "cards" ? null : (
-          <div
-            className="workspace-loading-panel mt-6 h-96"
-            aria-hidden="true"
-          />
-        )}
-      </section>
+      <SiteHeader />
+      <p className="workspace-loading-status py-10" role="status">
+        Loading page…
+      </p>
     </main>
   );
 }

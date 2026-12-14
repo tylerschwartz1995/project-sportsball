@@ -1,4 +1,5 @@
 "use client";
+import { startNavigation } from "@/components/shell/navigation-metrics";
 import { prepareScrollNavigation } from "@/components/shell/scroll-navigation";
 import { useSearchParams } from "next/navigation";
 import type { ComponentProps } from "react";
@@ -36,6 +37,7 @@ export function PagedLeaderboard(
       url.searchParams.set(key, value),
     );
     if (!sorting) url.hash = "advanced-results";
+    startNavigation(url, "filter");
     prepareScrollNavigation(url.href, sorting ? "preserve" : "results");
     window.history.pushState(null, "", url);
   };

@@ -23,6 +23,12 @@ export function GamePageView(data: PageData) {
   const home = game.homeTeam.score;
   const decided = completed && away !== null && home !== null;
   const { matchup } = data;
+  const panel = matchup ? <Preview game={game} matchup={matchup} /> : <GameContent {...data} />;
+  function division(side: "home" | "away") {
+    if (!matchup) return null;
+    const label = <Division matchup={matchup} side={side} />;
+    return data.streamPanel ? <Suspense fallback={null}>{label}</Suspense> : label;
+  }
   return (
     <main className="game-detail mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-8 lg:px-10">
       <SiteHeader active="games" />
@@ -47,11 +53,11 @@ export function GamePageView(data: PageData) {
             </strong>
           </div>
 
-          <ScoreTeam team={game.awayTeam} preview={matchup?.away} gameType={game.gameType} seasonId={game.seasonId} winner={decided && away > home} />
-          <ScoreTeam team={game.homeTeam} preview={matchup?.home} gameType={game.gameType} seasonId={game.seasonId} home winner={decided && home > away} />
+          <ScoreTeam team={game.awayTeam} preview={division("away")} gameType={game.gameType} seasonId={game.seasonId} winner={decided && away > home} />
+          <ScoreTeam team={game.homeTeam} preview={division("home")} gameType={game.gameType} seasonId={game.seasonId} home winner={decided && home > away} />
         </div>
 
-        {matchup ? <MatchupOverview game={game} matchup={matchup} /> : tabs.length === 0 ? (
+        {!matchup && tabs.length === 0 ? (
           <p className="workspace-empty-state">
             Game details are unavailable.
           </p>
@@ -65,16 +71,30 @@ export function GamePageView(data: PageData) {
           />
         ) : null}
 
-        <Suspense fallback={<p role="status" className="workspace-empty-state">Loading game details…</p>}>
-          {tabs.length ? <GameContent {...data} /> : <NavigationComplete />}
-        </Suspense>
+        {data.streamPanel ? (
+          <Suspense fallback={<p role="status" className="workspace-empty-state">Loading game details…</p>}>
+            {panel}
+          </Suspense>
+        ) : panel}
       </section>
     </main>
   );
 }
 
-async function GameContent({ content, game, view, hasBoxScore, boxScore }: PageData) {
-  const [advanced, playByPlay] = await content;
+type PreviewData = { matchup: NonNullable<PageData["matchup"]> };
+
+async function Division({ matchup, side }: PreviewData & { side: "away" | "home" }) {
+  const name = (await matchup)[side].division;
+  return name ? <span>{name}</span> : null;
+}
+
+async function Preview({ game, matchup }: PreviewData & Pick<PageData, "game">) {
+  return <><MatchupOverview game={game} matchup={await matchup} /><NavigationComplete /></>;
+}
+
+async function GameContent({ content, game, view, hasBoxScore }: PageData) {
+  if (!content) return <NavigationComplete />;
+  const [advanced, playByPlay, boxScore, teamTotals] = await content;
   const gameFlow = view === "game-flow" ? buildGameFlow({ shots: advanced?.shots ?? [], events: playByPlay.events,
     awayTeam: game.awayTeam, homeTeam: game.homeTeam }) : null;
   return <>
@@ -105,7 +125,7 @@ async function GameContent({ content, game, view, hasBoxScore, boxScore }: PageD
         ) : null}
 
         {(view === "team-stats" || view === "lines" || view === "shot-map") ? (
-          advanced ? <GameAnalysisPanel data={advanced} view={view} boxScore={boxScore} events={playByPlay.events} /> : <p className="mt-6 text-[var(--muted)]">Data is unavailable for this game.</p>
+          advanced ? <GameAnalysisPanel data={advanced} view={view} teamTotals={teamTotals} /> : <p className="mt-6 text-[var(--muted)]">Data is unavailable for this game.</p>
         ) : null}
     <NavigationComplete />
   </>;

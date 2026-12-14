@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
+import { startNavigation } from "@/components/shell/navigation-metrics";
 import { prepareScrollNavigation } from "@/components/shell/scroll-navigation";
 import { resolveUrlChoice } from "@/lib/shareable-state";
 
@@ -21,13 +22,12 @@ export function useUrlChoice<T extends string>(
       const params = new URLSearchParams(window.location.search);
       if (next === fallback) params.delete(parameter);
       else params.set(parameter, next);
-      const query = params.toString();
-      prepareScrollNavigation(`${pathname}${query ? `?${query}` : ""}${window.location.hash}`, "preserve");
-      window.history.replaceState(
-        null,
-        "",
-        `${pathname}${query ? `?${query}` : ""}${window.location.hash}`,
-      );
+      const url = new URL(pathname, window.location.origin);
+      url.search = params.toString();
+      url.hash = window.location.hash;
+      startNavigation(url, "filter");
+      prepareScrollNavigation(url.href, "preserve");
+      window.history.replaceState(null, "", url);
     },
     [fallback, parameter, pathname],
   );

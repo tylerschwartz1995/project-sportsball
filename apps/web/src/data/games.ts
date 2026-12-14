@@ -1,8 +1,9 @@
 import "server-only";
 
-import type { GameBoxScore, GameDateSummary, GameGoalieStats, GameSkaterStats, GameSummary } from "@/contracts/game";
+import type { GameBoxScore, GameDateSummary, GameGoalieStats, GameSkaterStats, GameSummary, GameTeamTotals } from "@/contracts/game";
 
 import { query } from "@/data/database";
+import { seasonSummary, type SeasonRow } from "@/data/seasons";
 
 type GameDateRow = {
   game_date: string;
@@ -84,12 +85,6 @@ type GameGoalieRow = {
 type GameViewAvailabilityRow = {
   scoring: boolean;
   box_score: boolean;
-  advanced: boolean;
-};
-
-export type GameViewAvailability = {
-  scoring: boolean;
-  boxScore: boolean;
   advanced: boolean;
 };
 
@@ -179,22 +174,31 @@ const gameSelect = `
   ${gameRecordJoin("home")}
 `;
 
-export async function listGameDates(
-  seasonId: number,
+/** Read the season choices and the requested calendar in the same snapshot.
+ * An unavailable explicit season returns no dates, so the loader can use the
+ * default cache key without storing the live calendar as an archived season.
+ */
+export async function getGameCalendar(
+  seasonId: number | null,
   gameType?: number,
   teamNhlId?: number,
-): Promise<GameDateSummary[]> {
-  const rows = await query<GameDateRow>(
+) {
+  const [row] = await query<{ seasons: SeasonRow[]; days: GameDateRow[] }>(
     `
+    WITH available AS (
+      SELECT id, start_year, end_year FROM seasons
+      WHERE EXISTS (SELECT 1 FROM games WHERE season_id = seasons.id)
+    ), days AS (
       SELECT
         game_date::text AS game_date,
         COUNT(*)::integer AS game_count,
-        BOOL_OR(state IN ('FINAL', 'OFF')
-          AND away.score IS NOT NULL AND home.score IS NOT NULL) AS has_results
+        -- The game/team key is unique. Both scores must be present.
+        BOOL_OR(state IN ('FINAL', 'OFF') AND (
+          SELECT COUNT(score) = 2 FROM team_game_stats
+          WHERE game_id = games.id AND team_id IN (games.away_team_id, games.home_team_id)
+        )) AS has_results
       FROM games
-      LEFT JOIN team_game_stats away ON away.game_id = games.id AND away.team_id = games.away_team_id
-      LEFT JOIN team_game_stats home ON home.game_id = games.id AND home.team_id = games.home_team_id
-      WHERE season_id = $1
+      WHERE season_id = COALESCE($1, (SELECT MAX(id) FROM available))
         AND ($2::smallint IS NULL OR game_type = $2)
         AND (
           $3::integer IS NULL
@@ -202,16 +206,20 @@ export async function listGameDates(
           OR home_team_id = (SELECT id FROM teams WHERE nhl_id = $3)
         )
       GROUP BY game_date
-      ORDER BY game_date DESC
+    )
+    SELECT
+      COALESCE((SELECT json_agg(available ORDER BY id DESC) FROM available), '[]') AS seasons,
+      COALESCE((SELECT json_agg(days ORDER BY game_date DESC) FROM days), '[]') AS days
     `,
     [seasonId, gameType ?? null, teamNhlId ?? null],
   );
 
-  return rows.map((row) => ({
-    date: row.game_date,
-    gameCount: row.game_count,
-    hasResults: row.has_results,
+  const gameDates: GameDateSummary[] = row.days.map(day => ({
+    date: day.game_date,
+    gameCount: day.game_count,
+    hasResults: day.has_results,
   }));
+  return { seasons: row.seasons.map(seasonSummary), gameDates };
 }
 
 export async function getGamesByDate(
@@ -246,12 +254,11 @@ export async function getGameSummary(
   return rows[0] ? mapGame(rows[0]) : null;
 }
 
-export async function getGameViewAvailability(
-  nhlGameId: number,
-): Promise<GameViewAvailability> {
-  const rows = await query<GameViewAvailabilityRow>(
+/** Header and available tabs share one snapshot on every game subview. */
+export async function getGameHeader(nhlGameId: number) {
+  const [row] = await query<GameRow & GameViewAvailabilityRow>(
     `
-      SELECT
+      SELECT game.*,
         EXISTS (
           SELECT 1
           FROM game_events AS event
@@ -273,17 +280,48 @@ export async function getGameViewAvailability(
           FROM moneypuck_team_game_stats AS advanced
           WHERE advanced.game_id = game.id
         ) AS advanced
-      FROM games AS game
-      WHERE game.nhl_id = $1
+      FROM (${gameSelect} WHERE game.nhl_id = $1) AS game
     `,
     [nhlGameId],
   );
-  const row = rows[0];
+  if (!row) return null;
   return {
-    scoring: row?.scoring ?? false,
-    boxScore: row?.box_score ?? false,
-    advanced: row?.advanced ?? false,
+    game: mapGame(row),
+    availability: { scoring: row.scoring, boxScore: row.box_score, advanced: row.advanced },
   };
+}
+
+/** One row per side in away/home order. Preserve missing box or faceoff coverage. */
+export async function getGameTeamTotals(nhlGameId: number) {
+  return query<GameTeamTotals>(
+    `
+      SELECT skaters.*, goalies.saves, draws.total AS "totalFaceoffs",
+        CASE WHEN draws.total > 0 THEN draws.won END AS "faceoffsWon"
+      FROM games AS game
+      CROSS JOIN LATERAL (VALUES (game.away_team_id, false), (game.home_team_id, true)) AS side(id, home)
+      CROSS JOIN LATERAL (
+        SELECT SUM(hits)::int AS hits, SUM(blocked_shots)::int AS "blockedShots",
+               SUM(penalty_minutes)::int AS "penaltyMinutes"
+        FROM player_game_stats
+        WHERE game_id = game.id AND team_id = side.id
+      ) AS skaters
+      CROSS JOIN LATERAL (
+        SELECT SUM(saves)::int AS saves
+        FROM goalie_game_stats
+        WHERE game_id = game.id AND team_id = side.id
+      ) AS goalies
+      CROSS JOIN LATERAL (
+        SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE owner.id = side.id)::int AS won
+        FROM game_events AS event
+        JOIN teams AS owner ON owner.id = event.event_owner_team_id
+        WHERE event.game_id = game.id AND event.type_desc_key = 'faceoff'
+          AND owner.nhl_id IS NOT NULL
+      ) AS draws
+      WHERE game.nhl_id = $1
+      ORDER BY side.home
+    `,
+    [nhlGameId],
+  );
 }
 
 export async function getTeamSchedule(
@@ -295,18 +333,25 @@ export async function getTeamSchedule(
     `
       WITH records AS (
         SELECT game.id AS game_id, side.team_id,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND own.score > opponent.score)
+          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored > side.allowed)
             OVER running AS wins,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND own.score < opponent.score
+          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
             AND NOT (game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO')))
             OVER running AS losses,
-          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND own.score < opponent.score
+          COUNT(*) FILTER (WHERE game.state IN ('FINAL', 'OFF') AND side.scored < side.allowed
             AND game.game_type = 2 AND COALESCE(game.last_period_type, 'REG') IN ('OT', 'SO'))
             OVER running AS overtime_losses
         FROM games AS game
-        CROSS JOIN LATERAL (VALUES (game.away_team_id), (game.home_team_id)) AS side(team_id)
-        LEFT JOIN team_game_stats AS own ON own.game_id = game.id AND own.team_id = side.team_id
-        LEFT JOIN team_game_stats AS opponent ON opponent.game_id = game.id AND opponent.team_id <> side.team_id
+        -- One indexed lookup covers both sides, including missing scores.
+        CROSS JOIN LATERAL (
+          SELECT MAX(score) FILTER (WHERE team_id = game.away_team_id) AS away,
+                 MAX(score) FILTER (WHERE team_id = game.home_team_id) AS home
+          FROM team_game_stats WHERE game_id = game.id
+        ) AS scores
+        CROSS JOIN LATERAL (VALUES
+          (game.away_team_id, scores.away, scores.home),
+          (game.home_team_id, scores.home, scores.away)
+        ) AS side(team_id, scored, allowed)
         WHERE game.season_id = $2 AND game.game_type = $3
         WINDOW running AS (PARTITION BY side.team_id ORDER BY game.start_time_utc, game.nhl_id
           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
@@ -328,38 +373,12 @@ export async function getTeamSchedule(
   return rows.map(mapGame);
 }
 
-export async function listTeamScheduleSeasonIds(
-  nhlTeamId: number,
-): Promise<number[]> {
-  const rows = await query<{ season_id: number }>(
-    `
-      SELECT DISTINCT game.season_id
-      FROM games AS game
-      JOIN teams AS away_team
-        ON away_team.id = game.away_team_id
-      JOIN teams AS home_team
-        ON home_team.id = game.home_team_id
-      WHERE away_team.nhl_id = $1
-         OR home_team.nhl_id = $1
-      ORDER BY game.season_id DESC
-    `,
-    [nhlTeamId],
-  );
-
-  return rows.map((row) => row.season_id);
-}
-
 export async function getGameBoxScore(
-  nhlGameId: number,
+  input: number | GameSummary,
 ): Promise<GameBoxScore | null> {
-  const [gameRows, skaterRows, goalieRows] = await Promise.all([
-    query<GameRow>(
-      `
-        ${gameSelect}
-        WHERE game.nhl_id = $1
-      `,
-      [nhlGameId],
-    ),
+  const nhlGameId = typeof input === "number" ? input : input.nhlGameId;
+  const [game, skaterRows, goalieRows] = await Promise.all([
+    typeof input === "number" ? getGameSummary(input) : input,
     query<GameSkaterRow>(
       `
         SELECT
@@ -426,30 +445,25 @@ export async function getGameBoxScore(
     ),
   ]);
 
-  const row = gameRows[0];
-  if (!row) {
-    return null;
-  }
-
-  const game = mapGame(row);
+  if (!game) return null;
   return {
     ...game,
     awayTeam: {
       ...game.awayTeam,
       skaters: skaterRows
-        .filter((player) => player.team_id === row.away_team_id)
+        .filter((player) => player.team_id === game.awayTeam.id)
         .map(mapGameSkater),
       goalies: goalieRows
-        .filter((player) => player.team_id === row.away_team_id)
+        .filter((player) => player.team_id === game.awayTeam.id)
         .map(mapGameGoalie),
     },
     homeTeam: {
       ...game.homeTeam,
       skaters: skaterRows
-        .filter((player) => player.team_id === row.home_team_id)
+        .filter((player) => player.team_id === game.homeTeam.id)
         .map(mapGameSkater),
       goalies: goalieRows
-        .filter((player) => player.team_id === row.home_team_id)
+        .filter((player) => player.team_id === game.homeTeam.id)
         .map(mapGameGoalie),
     },
   };

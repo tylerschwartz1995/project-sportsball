@@ -59,7 +59,7 @@ function HeaderContent({ active, pathname, searchQuery = "" }: SiteHeaderProps &
   return (
     <header className="site-header">
       <div className="site-topbar">
-        <Link href="/" className="site-brand" aria-label="Sportsball home">
+        <Link href="/games" className="site-brand" aria-label="Sportsball home">
           <svg
             viewBox="0 0 28 28"
             width="28"
@@ -84,7 +84,7 @@ function HeaderContent({ active, pathname, searchQuery = "" }: SiteHeaderProps &
             key={link.id}
             href={destination(`/${link.id}`)}
             navigation="top"
-            prefetch={active !== link.id}
+            prefetch={active === link.id ? false : undefined}
             aria-current={active === link.id ? "page" : undefined}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none"

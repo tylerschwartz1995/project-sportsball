@@ -44,6 +44,7 @@ export function StandingsTable({
               <tr>
                 {standingsColumns.map((column) => (
                   <SortableHeader
+                    local
                     key={column.key}
                     label={column.label}
                     sortKey={column.key}

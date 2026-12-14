@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { performanceRouteContext } from "@/lib/performance-route-context";
+import { performanceRoute, performanceRouteContext } from "@/lib/performance-route-context";
 
 describe("performanceRouteContext", () => {
+  it("only collects known paths and fixed labels", () => {
+    expect(performanceRoute("/players/12345/games")).toBe("players/game-log");
+    expect(performanceRoute("/teams/other")).toBeUndefined();
+    expect(performanceRoute("/account/security")).toBeUndefined();
+    expect(performanceRouteContext(new URLSearchParams({ view: "sensitive", type: "skaters", phase: "private" })))
+      .toEqual({ routeSubView: "skaters" });
+  });
+
   it("captures bounded route dimensions without retaining the full query", () => {
     const params = new URLSearchParams({
       season: "20252026",

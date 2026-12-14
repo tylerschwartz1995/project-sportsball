@@ -4,9 +4,7 @@ import { parseNhlId } from "@/contracts/entity";
 import {
   gameTypeForPhase, parseSeasonPhase
 } from "@/contracts/season-phase";
-import { getPlayerCareerAdvanced } from "@/data/player-career";
-import { getPlayerCareer } from "@/data/performance-cache";
-import { getPlayerDetail } from "@/data/performance-cache";
+import { getPlayerCareerAdvanced, getPlayerProfile } from "@/data/performance-cache";
 import { notFound } from "next/navigation";
 import "server-only";
 import { PlayerPageProps, firstValue } from './logic';
@@ -19,14 +17,15 @@ async function loadPlayerPageData({
   if (nhlPlayerId === null) {
     notFound();
   }
-  const [detail, careerArchive, careerAdvanced] = await Promise.all([
-    getPlayerDetail(nhlPlayerId),
-    getPlayerCareer(nhlPlayerId),
-    getPlayerCareerAdvanced(nhlPlayerId),
+  const phase = parseSeasonPhase(firstValue(pageParams.phase));
+  const [profile, careerAdvanced] = await Promise.all([
+    getPlayerProfile(nhlPlayerId),
+    phase === "regular" ? getPlayerCareerAdvanced(nhlPlayerId) : [],
   ]);
-  if (!detail) {
+  if (!profile) {
     notFound();
   }
+  const { detail, career: careerArchive } = profile;
   const careerKeys = new Set(
     careerArchive.map((row) => `${row.kind}-${row.seasonId}-${row.gameType}`),
   );
@@ -85,7 +84,6 @@ async function loadPlayerPageData({
     const clubs = [...(basic?.teams ?? [])].sort((a, b) => codes.indexOf(a.abbreviation) - codes.indexOf(b.abbreviation));
     return { ...extra, ...row, ...advanced, clubs, codes: codes.length ? codes : clubs.map(team => team.abbreviation) };
   });
-  const phase = parseSeasonPhase(firstValue(pageParams.phase));
   const season = parseSeasonId(firstValue(pageParams.season)) ?? undefined;
   const rows = career.filter(row => row.gameType === gameTypeForPhase(phase));
   // Search can open a retired player from a much newer season.

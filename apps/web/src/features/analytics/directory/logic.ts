@@ -1,6 +1,6 @@
 import type {
-  AdvancedGoalieLeaderboardRow,
-  AdvancedSkaterLeaderboardRow,
+  GoalieTableRow,
+  SkaterTableRow,
   AdvancedTeamLeaderboardRow,
 } from "@/contracts/advanced-leaderboard";
 
@@ -39,8 +39,8 @@ export type AnalyticsPageProps = {
 
 export type LeaderboardRows =
   | AdvancedTeamLeaderboardRow[]
-  | AdvancedSkaterLeaderboardRow[]
-  | AdvancedGoalieLeaderboardRow[];
+  | SkaterTableRow[]
+  | GoalieTableRow[];
 
 export function parseLeaderboardType(value: string | undefined): LeaderboardType {
   return LEADERBOARD_TYPES.includes(value as LeaderboardType)

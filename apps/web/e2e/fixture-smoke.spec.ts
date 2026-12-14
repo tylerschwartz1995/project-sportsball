@@ -228,11 +228,20 @@ test("standings preserve sort, group and team context", async ({ page }) => {
   await expect(page.locator("tbody tr")).toHaveCount(2);
   await expect(page.locator("tbody tr").first()).toContainText("W1");
   await expect(page.locator("tbody td:nth-child(2)").first()).toHaveCSS("position", "sticky");
+  const reads: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/standings") reads.push(request.url());
+  });
   await link("W").press("Enter");
   await expect(page).toHaveURL(/sort=wins/);
   await link("Conference").click();
   await link("Western").click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.goBack();
+  await expect(link("Western")).not.toHaveAttribute("aria-current", "page");
+  await page.goForward();
+  await expect(link("Western")).toHaveAttribute("aria-current", "page");
+  expect(reads).toEqual([]);
   await link("Utah Mammoth").click();
   await page.getByText(/Back to Standings/).click();
   await expect(link("Western")).toHaveAttribute("aria-current", "page");
@@ -388,4 +397,40 @@ test("Player profile preserves season, phase and originating search", async ({ p
   await expect(page.locator(".career-clubs a")).toHaveCount(0);
   await page.getByRole("link", { name: "Playoffs", exact: true }).click();
   await expect(page.getByText("No playoff statistics available.")).toBeVisible();
+});
+
+test("fast typing issues only the latest search and slow navigation shows progress", async ({ page }) => {
+  await page.goto("/search?season=20252026");
+  const field = page.getByRole("searchbox");
+  await expect.poll(() => page.evaluate(() =>
+    performance.getEntriesByName("sportsball-document-content").length,
+  )).toBe(1);
+  const requests: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/search?**", async route => {
+    const term = new URL(route.request().url()).searchParams.get("q");
+    if (term) {
+      requests.push(term);
+      await gate;
+    }
+    await route.continue();
+  });
+  await field.fill("S");
+  await field.fill("Sk");
+  await field.fill("Skater");
+  const progress = page.locator(".navigation-progress");
+  try {
+    await expect(progress).toHaveText("Loading…");
+    await expect(field).toBeFocused();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("link", { name: /Fixture Skater/ }).first()).toBeVisible();
+  await expect(progress).toBeEmpty();
+  expect(requests).toEqual(["Skater"]);
+  await field.fill("S");
+  await expect(page.getByRole("region", { name: "Player search results" })).toHaveCount(0);
+  await expect(page).toHaveURL(/q=S$/);
+  await expect(progress).toBeEmpty();
 });

@@ -4,6 +4,7 @@ import {
   getCachedStandings,
   listCachedSeasons,
   listCachedTeamsBySeason,
+  listCachedTeamRecords,
 } from "@/data/page-cache";
 import { firstQueryValue } from "@/lib/directory";
 import { TeamsPageProps } from "./logic";
@@ -20,7 +21,7 @@ async function loadTeamsPageData({ searchParams }: TeamsPageProps) {
   const browse = firstQueryValue(params.view) !== "basic";
   const [teams, standings] = await Promise.all([
     selectedSeason
-      ? listCachedTeamsBySeason(selectedSeason.id, gameTypeForPhase(phase))
+      ? (browse ? listCachedTeamRecords : listCachedTeamsBySeason)(selectedSeason.id, gameTypeForPhase(phase))
       : [],
     selectedSeason && browse ? getCachedStandings(selectedSeason.id) : [],
   ]);

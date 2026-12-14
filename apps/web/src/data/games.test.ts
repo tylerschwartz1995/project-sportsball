@@ -9,11 +9,10 @@ vi.mock("@/data/database", () => ({
 import {
   getGameBoxScore,
   getGameSummary,
-  getGameViewAvailability,
+  getGameHeader,
   getGamesByDate,
   getTeamSchedule,
-  listGameDates,
-  listTeamScheduleSeasonIds,
+  getGameCalendar,
 } from "@/data/games";
 
 describe("game queries", () => {
@@ -22,15 +21,22 @@ describe("game queries", () => {
   });
 
   it("lists dates in a stable order independent of the database clock", async () => {
-    queryMock.mockResolvedValue([
-      { game_date: "2026-06-14", game_count: 1, has_results: false },
-      { game_date: "2026-06-11", game_count: 1, has_results: true },
-    ]);
+    queryMock.mockResolvedValue([{
+      seasons: [{ id: 20252026, start_year: 2025, end_year: 2026 }],
+      days: [
+        { game_date: "2026-06-14", game_count: 1, has_results: false },
+        { game_date: "2026-06-11", game_count: 1, has_results: true },
+      ],
+    }]);
 
-    await expect(listGameDates(20252026)).resolves.toEqual([
-      { date: "2026-06-14", gameCount: 1, hasResults: false },
-      { date: "2026-06-11", gameCount: 1, hasResults: true },
-    ]);
+    await expect(getGameCalendar(20252026)).resolves.toEqual({
+      seasons: [{ id: 20252026, startYear: 2025, endYear: 2026, label: "2025–26" }],
+      gameDates: [
+        { date: "2026-06-14", gameCount: 1, hasResults: false },
+        { date: "2026-06-11", gameCount: 1, hasResults: true },
+      ],
+    });
+    expect(queryMock).toHaveBeenCalledOnce();
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("ORDER BY game_date DESC"),
       [20252026, null, null],
@@ -97,9 +103,9 @@ describe("game queries", () => {
   });
 
   it("filters dates and games by season phase when requested", async () => {
-    queryMock.mockResolvedValue([]);
+    queryMock.mockResolvedValueOnce([{ seasons: [], days: [] }]).mockResolvedValue([]);
 
-    await listGameDates(20252026, 3);
+    await getGameCalendar(20252026, 3);
     await getGamesByDate(20252026, "2026-06-14", 3);
 
     expect(queryMock).toHaveBeenNthCalledWith(
@@ -115,9 +121,9 @@ describe("game queries", () => {
   });
 
   it("limits schedule dates to a selected team", async () => {
-    queryMock.mockResolvedValue([]);
+    queryMock.mockResolvedValueOnce([{ seasons: [], days: [] }]).mockResolvedValue([]);
 
-    await listGameDates(20252026, 2, 23);
+    await getGameCalendar(20252026, 2, 23);
 
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("away_team_id"),
@@ -141,22 +147,6 @@ describe("game queries", () => {
     expect(scheduleQuery).toContain("home_team.nhl_id = $1");
     expect(scheduleQuery).not.toContain("game.start_time_utc > NOW()");
     expect(scheduleQuery).toContain("ORDER BY game.start_time_utc");
-  });
-
-  it("lists schedule seasons even when team statistics are unavailable", async () => {
-    queryMock.mockResolvedValue([
-      { season_id: 20262027 },
-      { season_id: 20252026 },
-    ]);
-
-    await expect(listTeamScheduleSeasonIds(8)).resolves.toEqual([
-      20262027,
-      20252026,
-    ]);
-    expect(queryMock).toHaveBeenCalledWith(
-      expect.stringContaining("SELECT DISTINCT game.season_id"),
-      [8],
-    );
   });
 
   it("groups skaters and goalies under the correct box-score team", async () => {
@@ -313,11 +303,11 @@ describe("game queries", () => {
       { scoring: true, box_score: true, advanced: false },
     ]);
 
-    await expect(getGameViewAvailability(2025030416)).resolves.toEqual({
+    await expect(getGameHeader(2025030416)).resolves.toMatchObject({ availability: {
       scoring: true,
       boxScore: true,
       advanced: false,
-    });
+    } });
     expect(queryMock).toHaveBeenCalledWith(
       expect.stringContaining("FROM game_events AS event"),
       [2025030416],

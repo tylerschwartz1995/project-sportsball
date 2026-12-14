@@ -51,13 +51,11 @@ export function StatsTabs({
         {
           id: "basic",
           label: "Basic Stats",
-          prefetch: advanced,
           href: `/${subject}?${params}&view=basic`,
         },
         ...(subject === "players" && phase === "playoffs" ? [] : [{
           id: "advanced",
           label: "Advanced Stats",
-          prefetch: !advanced,
           href: `/analytics?${advancedParams}`,
         }]),
       ]}

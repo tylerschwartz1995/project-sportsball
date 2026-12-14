@@ -6,7 +6,7 @@ import {
   parseSeasonPhase
 } from "@/contracts/season-phase";
 
-import { listCachedSeasons, getCachedTeamGameLog, listCachedTeamSeasonIds } from "@/data/page-cache";
+import { getCachedTeamGameLog, listCachedTeamSeasons } from "@/data/page-cache";
 
 import { paginate, parsePage, parsePageSize, parseSortDirection } from "@/lib/directory";
 import { notFound } from "next/navigation";
@@ -20,14 +20,8 @@ async function loadTeamGamesPageData({
   if (nhlTeamId === null) {
     notFound();
   }
-  const [seasons, teamSeasonIds] = await Promise.all([
-    listCachedSeasons(),
-    listCachedTeamSeasonIds(nhlTeamId),
-  ]);
-  const availableSeasonIds = new Set(teamSeasonIds);
-  const availableSeasons = seasons.filter((season) =>
-    availableSeasonIds.has(season.id),
-  );
+  const seasons = await listCachedTeamSeasons(nhlTeamId);
+  const availableSeasons = seasons.filter(row => row.hasStats).map(row => row.season);
   const pageParams = await searchParams;
   const requestedSeason = parseSeasonId(firstValue(pageParams.season));
   const phase = parseSeasonPhase(firstValue(pageParams.phase));

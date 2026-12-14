@@ -2,8 +2,7 @@
 
 import { Fragment } from "react";
 import { GameChoices } from "./detail/game-choices";
-import type { GameBoxScore, GameSkaterStats } from "@/contracts/game";
-import type { PlayByPlayEvent } from "@/contracts/play-by-play";
+import type { GameTeamTotals } from "@/contracts/game";
 import type { MoneyPuckGameAnalytics, MoneyPuckTeamGameSituation } from "@/contracts/advanced-game";
 import { useUrlChoice } from "@/components/ui/use-shareable-state";
 import { UnitTable } from "./game-lines-table";
@@ -11,7 +10,11 @@ import { TeamLogo } from "@/features/teams/team-logo";
 import Link from "@/components/ui/exploration-link";
 import { ShotMaps } from "./shot-map";
 
-export function GameAnalysisPanel({ data, view, boxScore = null, events = [] }: { boxScore?: GameBoxScore | null; events?: PlayByPlayEvent[]; data: MoneyPuckGameAnalytics; view: "team-stats" | "lines" | "shot-map" }) {
+export function GameAnalysisPanel({ data, view, teamTotals }: {
+  data: MoneyPuckGameAnalytics;
+  view: "team-stats" | "lines" | "shot-map";
+  teamTotals: GameTeamTotals[];
+}) {
 
   const [side, setSide] = useUrlChoice("lineTeam", ["away", "home"], "away");
   const [type, setType] = useUrlChoice("lineType", ["forwards", "defense"], "forwards");
@@ -43,25 +46,18 @@ export function GameAnalysisPanel({ data, view, boxScore = null, events = [] }: 
   }
   const away = data.teamSituations.find(row => row.team.nhlTeamId === data.game.awayTeam.nhlTeamId && row.situation === "all");
   const home = data.teamSituations.find(row => row.team.nhlTeamId === data.game.homeTeam.nhlTeamId && row.situation === "all");
-  const boxes = [boxScore?.awayTeam, boxScore?.homeTeam];
-  const totals = (key: "hits" | "blockedShots" | "penaltyMinutes" | "powerPlayGoals") =>
-    boxes.map(team => team?.skaters.length
-      ? team.skaters.reduce((sum: number, player: GameSkaterStats) => sum + player[key], 0) : null);
-  const faceoffs = events.filter(e => e.typeDescription === "faceoff" && e.ownerTeam);
-  const faceoffValues = [data.game.awayTeam, data.game.homeTeam].map(team =>
-    faceoffs.length
-      ? faceoffs.filter(e => e.ownerTeam?.nhlTeamId === team.nhlTeamId).length : null);
+  const totals = (key: keyof GameTeamTotals) =>
+    [teamTotals[0]?.[key] ?? null, teamTotals[1]?.[key] ?? null];
   const metrics: { label: string; read?: (row: MoneyPuckTeamGameSituation) => number | null; values?: (number | null)[]; percent?: boolean; integer?: boolean; total?: number; signed?: boolean; neutral?: boolean; description?: string }[] = [
     { label: "Goals", read: r => r.goalsFor, integer: true, description: "Excludes shootout conversions." },
     { label: "Shots on Goal", read: r => r.shotsOnGoalFor, integer: true },
-    { label: "Saves", values: boxes.map(team => team?.goalies.length
-      ? team.goalies.reduce((sum, goalie) => sum + goalie.saves, 0) : null), integer: true },
+    { label: "Saves", values: totals("saves"), integer: true },
     { label: "Shot Attempts", read: r => r.shotAttemptsFor, integer: true },
     { label: "CF%", read: r => r.corsiPercentage, percent: true, description: "Share of all shot attempts." },
     { label: "Expected Goals", read: r => r.expectedGoalsFor },
     { label: "High-Danger xG", read: r => r.highDangerExpectedGoalsFor },
     { label: "Goals Above Expected", signed: true, read: r => r.goalsFor != null && r.expectedGoalsFor != null ? r.goalsFor - r.expectedGoalsFor : null, description: "MoneyPuck goals minus expected goals for all situations; excludes shootout goals." },
-    { label: "Faceoffs Won", total: faceoffs.length, values: faceoffValues, integer: true, description: "Recorded faceoffs won. All situations." },
+    { label: "Faceoffs Won", total: teamTotals[0]?.totalFaceoffs, values: totals("faceoffsWon"), integer: true, description: "Recorded faceoffs won. All situations." },
     { label: "Hits", values: totals("hits"), integer: true, neutral: true, description: "Full-game skater box-score total." },
     { label: "Blocked Shots", values: totals("blockedShots"), integer: true, neutral: true, description: "Full-game skater box-score total." },
     { label: "Penalty Minutes", values: totals("penaltyMinutes"), integer: true, neutral: true, description: "Full-game skater penalty minutes; excludes goalie and bench penalties." },

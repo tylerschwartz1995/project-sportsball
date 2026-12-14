@@ -9,6 +9,7 @@ import type {
   TeamSkaterSplit,
 } from "@/contracts/team";
 import { query } from "@/data/database";
+import { seasonSummary, type SeasonRow } from "@/data/seasons";
 
 type TeamStatsRow = {
   team_id: number;
@@ -54,6 +55,8 @@ type TeamSkaterRow = {
   hits: number | null;
   power_play_points: number | null;
   shots: number | null;
+  on_ice_x_goals_percentage?: number | null;
+  individual_x_goals?: number | null;
 };
 
 type TeamGoalieRow = {
@@ -67,6 +70,7 @@ type TeamGoalieRow = {
   goals_against_average: number | null;
   save_percentage: number | null;
   shutouts: number | null;
+  goals_saved_above_expected_per_60?: number | null;
 };
 
 type TeamIdentityRow = {
@@ -77,7 +81,7 @@ type TeamIdentityRow = {
   team_name: string;
 };
 
-const teamStatsSelect = `
+const teamSeasonColumns = `
   SELECT
     team.id AS team_id,
     team.nhl_id AS nhl_team_id,
@@ -101,12 +105,8 @@ const teamStatsSelect = `
     stats.shots_for,
     stats.shots_against,
     special_teams.power_play_percentage,
-    special_teams.penalty_kill_percentage,
-    CASE WHEN skaters.games = stats.games_played THEN skaters.goals / NULLIF(skaters.shots, 0)::double precision END AS shooting_percentage,
-    CASE WHEN goalies.games = stats.games_played THEN goalies.saves / NULLIF(goalies.shots, 0)::double precision END AS save_percentage,
-    CASE WHEN faceoffs.games = stats.games_played THEN faceoffs.wins / NULLIF(faceoffs.total, 0)::double precision END AS faceoff_win_percentage,
-    CASE WHEN skaters.games = stats.games_played AND goalies.games = stats.games_played THEN (skaters.pim + goalies.pim)::integer END AS penalty_minutes,
-    CASE WHEN skaters.games = stats.games_played THEN skaters.hits::integer END AS hits
+    special_teams.penalty_kill_percentage`;
+const teamSeasonFrom = `
   FROM team_season_stats AS stats
   JOIN teams AS team
     ON team.id = stats.team_id
@@ -116,7 +116,19 @@ const teamStatsSelect = `
    AND special_teams.game_type = stats.game_type
   LEFT JOIN team_seasons AS team_season
     ON team_season.team_id = team.id
-   AND team_season.season_id = stats.season_id
+   AND team_season.season_id = stats.season_id`;
+
+const teamSummarySelect = `${teamSeasonColumns}
+${teamSeasonFrom}`;
+
+// Keep the coverage checks common to single-team and league-wide reads.
+const detailedTotals = `${teamSeasonColumns},
+    CASE WHEN skaters.games = stats.games_played THEN skaters.goals / NULLIF(skaters.shots, 0)::double precision END AS shooting_percentage,
+    CASE WHEN goalies.games = stats.games_played THEN goalies.saves / NULLIF(goalies.shots, 0)::double precision END AS save_percentage,
+    CASE WHEN faceoffs.games = stats.games_played THEN faceoffs.wins / NULLIF(faceoffs.total, 0)::double precision END AS faceoff_win_percentage,
+    CASE WHEN skaters.games = stats.games_played AND goalies.games = stats.games_played THEN (skaters.pim + goalies.pim)::integer END AS penalty_minutes,
+    CASE WHEN skaters.games = stats.games_played THEN skaters.hits::integer END AS hits
+${teamSeasonFrom}
   LEFT JOIN LATERAL (
     SELECT COUNT(DISTINCT game.id)::integer AS games,
       SUM(player.goals) AS goals, SUM(player.shots_on_goal) AS shots,
@@ -124,6 +136,7 @@ const teamStatsSelect = `
     FROM games AS game
     JOIN player_game_stats AS player ON player.game_id = game.id AND player.team_id = stats.team_id
     WHERE game.season_id = stats.season_id AND game.game_type = stats.game_type
+      AND stats.team_id IN (game.home_team_id, game.away_team_id)
       AND game.state IN ('FINAL', 'OFF')
   ) AS skaters ON true
   LEFT JOIN LATERAL (
@@ -133,8 +146,11 @@ const teamStatsSelect = `
     FROM games AS game
     JOIN goalie_game_stats AS goalie ON goalie.game_id = game.id AND goalie.team_id = stats.team_id
     WHERE game.season_id = stats.season_id AND game.game_type = stats.game_type
+      AND stats.team_id IN (game.home_team_id, game.away_team_id)
       AND game.state IN ('FINAL', 'OFF')
-  ) AS goalies ON true
+  ) AS goalies ON true`;
+
+const teamStatsSelect = `${detailedTotals}
   LEFT JOIN LATERAL (
     SELECT COUNT(DISTINCT game.id)::integer AS games, COUNT(*) AS total,
       COUNT(*) FILTER (WHERE event.event_owner_team_id = stats.team_id) AS wins
@@ -144,16 +160,48 @@ const teamStatsSelect = `
     WHERE game.season_id = stats.season_id AND game.game_type = stats.game_type
       AND stats.team_id IN (game.home_team_id, game.away_team_id)
       AND game.state IN ('FINAL', 'OFF')
-  ) AS faceoffs ON true
+  ) AS faceoffs ON true`;
+
+// Bind the list of final games once. Count each game's valid draws once for
+// both clubs and keep games with no recorded draws out of the coverage count.
+const leagueStatsSelect = `${detailedTotals}
+  LEFT JOIN (
+    SELECT clubs.team_id, COUNT(*) AS games, SUM(draws.total)::bigint AS total,
+      SUM(CASE WHEN clubs.team_id = game.home_team_id THEN draws.home_wins
+               ELSE draws.total - draws.home_wins END)::bigint AS wins
+    FROM games AS game
+    JOIN LATERAL (
+      SELECT COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE event.event_owner_team_id = game.home_team_id) AS home_wins
+      FROM game_events AS event
+      WHERE event.game_id = game.id AND event.type_desc_key = 'faceoff'
+        AND event.event_owner_team_id IN (game.home_team_id, game.away_team_id)
+    ) AS draws ON draws.total > 0
+    CROSS JOIN LATERAL (VALUES (game.home_team_id), (game.away_team_id)) AS clubs(team_id)
+    WHERE game.id = ANY(ARRAY(
+      SELECT id FROM games
+      WHERE season_id = $1 AND game_type = $2 AND state IN ('FINAL', 'OFF')
+    ))
+    GROUP BY clubs.team_id
+  ) AS faceoffs ON faceoffs.team_id = stats.team_id
 `;
 
-export async function listTeamsBySeason(
+export function listTeamRecords(seasonId: number, gameType: number) {
+  return readTeams(seasonId, gameType, teamSummarySelect);
+}
+
+export function listTeamsBySeason(seasonId: number, gameType = 2) {
+  return readTeams(seasonId, gameType, leagueStatsSelect);
+}
+
+async function readTeams(
   seasonId: number,
-  gameType = 2,
+  gameType: number,
+  select: string,
 ): Promise<TeamSeasonSummary[]> {
   const rows = await query<TeamStatsRow>(
     `
-      ${teamStatsSelect}
+      ${select}
       WHERE stats.season_id = $1
         AND stats.game_type = $2
       ORDER BY stats.standings_points DESC, stats.wins DESC, team_name
@@ -167,22 +215,36 @@ export async function listTeamsBySeason(
   }));
 }
 
-export async function listTeamSeasonIds(
-  nhlTeamId: number,
-): Promise<number[]> {
-  const rows = await query<{ season_id: number }>(
+/** Profiles include upcoming schedules. Game logs require statistical coverage. */
+export async function listTeamSeasons(nhlTeamId: number) {
+  const rows = await query<SeasonRow & {
+    has_stats: boolean;
+    has_schedule: boolean;
+  }>(
     `
-      SELECT DISTINCT stats.season_id
-      FROM team_season_stats AS stats
-      JOIN teams AS team
-        ON team.id = stats.team_id
-      WHERE team.nhl_id = $1
-      ORDER BY stats.season_id DESC
+      WITH club AS (SELECT id FROM teams WHERE nhl_id = $1),
+      coverage AS (
+        SELECT season_id, true AS stats
+        FROM team_season_stats WHERE team_id = (SELECT id FROM club)
+        UNION ALL
+        SELECT DISTINCT season_id, false AS stats
+        FROM games WHERE (SELECT id FROM club) IN (away_team_id, home_team_id)
+      )
+      SELECT season.id, season.start_year, season.end_year,
+        BOOL_OR(coverage.stats) AS has_stats,
+        EXISTS (SELECT 1 FROM games WHERE season_id = season.id) AS has_schedule
+      FROM coverage
+      JOIN seasons AS season ON season.id = coverage.season_id
+      GROUP BY season.id
+      ORDER BY season.id DESC
     `,
     [nhlTeamId],
   );
-
-  return rows.map((row) => row.season_id);
+  return rows.map((row) => ({
+    season: seasonSummary(row),
+    hasStats: row.has_stats,
+    hasSchedule: row.has_schedule,
+  }));
 }
 
 export async function getTeamIdentityForSeason(
@@ -222,18 +284,23 @@ export async function getTeamSeasonDetail(
   nhlTeamId: number,
   seasonId: number,
   rosterGameType = 2,
+  scope: "all" | "overview" | "skaters" | "goalies" = "all",
 ): Promise<TeamSeasonDetail | null> {
+  // The official split remains authoritative even without MoneyPuck coverage.
+  // Only the regular-season roster tabs display these three extra fields.
+  const skaterMetrics = scope === "skaters" && rosterGameType === 2;
+  const goalieMetrics = scope === "goalies" && rosterGameType === 2;
   const [statsRows, skaterRows, goalieRows] = await Promise.all([
     query<TeamStatsRow>(
       `
-        ${teamStatsSelect}
+        ${scope === "all" ? teamStatsSelect : teamSummarySelect}
         WHERE team.nhl_id = $1
           AND stats.season_id = $2
         ORDER BY stats.game_type
       `,
       [nhlTeamId, seasonId],
     ),
-    query<TeamSkaterRow>(
+    scope === "goalies" ? [] : query<TeamSkaterRow>(
       `
         SELECT
           player.nhl_id::integer AS nhl_player_id,
@@ -247,11 +314,15 @@ export async function getTeamSeasonDetail(
           split.penalty_minutes,
           split.power_play_points,
           split.shots,
-          CASE WHEN totals.games = split.games_played
+          ${skaterMetrics ? "mp.on_ice_x_goals_percentage, mp.individual_x_goals," : ""}
+          ${scope === "overview" ? "NULL::integer" : `CASE WHEN totals.games = split.games_played
                  AND totals.reported = split.games_played
-               THEN totals.hits END AS hits
+               THEN totals.hits END`} AS hits
         FROM official_skater_season_stats AS split
-        LEFT JOIN (
+        ${skaterMetrics ? `LEFT JOIN moneypuck_skater_season_stats AS mp
+          ON mp.team_id = split.team_id AND mp.player_id = split.player_id
+         AND mp.season_id = split.season_id AND mp.situation = '5on5'` : ""}
+        ${scope === "overview" ? "" : `LEFT JOIN (
           SELECT appearance.player_id, appearance.team_id,
                  COUNT(*) AS games, COUNT(appearance.hits) AS reported,
                  SUM(appearance.hits)::integer AS hits
@@ -261,7 +332,7 @@ export async function getTeamSeasonDetail(
           WHERE club.nhl_id = $1 AND game.season_id = $2 AND game.game_type = $3
             AND game.state IN ('OFF', 'FINAL')
           GROUP BY appearance.player_id, appearance.team_id
-        ) AS totals ON totals.player_id = split.player_id AND totals.team_id = split.team_id
+        ) AS totals ON totals.player_id = split.player_id AND totals.team_id = split.team_id`}
         JOIN players AS player
           ON player.id = split.player_id
         JOIN teams AS team
@@ -272,10 +343,11 @@ export async function getTeamSeasonDetail(
         ORDER BY split.points DESC NULLS LAST,
                  split.goals DESC NULLS LAST,
                  player.display_name
+        ${scope === "overview" ? "LIMIT 5" : ""}
       `,
       [nhlTeamId, seasonId, rosterGameType],
     ),
-    query<TeamGoalieRow>(
+    scope === "all" || scope === "goalies" ? query<TeamGoalieRow>(
       `
         SELECT
           player.nhl_id::integer AS nhl_player_id,
@@ -287,8 +359,14 @@ export async function getTeamSeasonDetail(
           split.overtime_losses,
           split.goals_against_average,
           split.save_percentage,
+          ${goalieMetrics ? `CASE WHEN mp.ice_time_seconds > 0
+            THEN (mp.expected_goals_against - mp.goals_against) * 3600 / mp.ice_time_seconds
+            END AS goals_saved_above_expected_per_60,` : ""}
           split.shutouts
         FROM official_goalie_season_stats AS split
+        ${goalieMetrics ? `LEFT JOIN moneypuck_goalie_season_stats AS mp
+          ON mp.team_id = split.team_id AND mp.player_id = split.player_id
+         AND mp.season_id = split.season_id AND mp.situation = 'all'` : ""}
         JOIN players AS player
           ON player.id = split.player_id
         JOIN teams AS team
@@ -299,7 +377,7 @@ export async function getTeamSeasonDetail(
         ORDER BY split.games_played DESC, player.display_name
       `,
       [nhlTeamId, seasonId, rosterGameType],
-    ),
+    ) : [],
   ]);
 
   const firstRow = statsRows[0];
@@ -327,7 +405,7 @@ export async function getTeamSeasonProfile(
 ): Promise<TeamSeasonDetail | null> {
   const statsRows = await query<TeamStatsRow>(
     `
-      ${teamStatsSelect}
+      ${teamSummarySelect}
       WHERE team.nhl_id = $1
         AND stats.season_id = $2
       ORDER BY stats.game_type
@@ -401,6 +479,10 @@ function mapTeamSkater(row: TeamSkaterRow): TeamSkaterSplit {
     hits: row.hits ?? null,
     powerPlayPoints: row.power_play_points ?? null,
     shots: row.shots ?? null,
+    ...(row.individual_x_goals !== undefined && {
+      individualExpectedGoals5on5: row.individual_x_goals,
+      onIceExpectedGoalsPercentage5on5: row.on_ice_x_goals_percentage,
+    }),
   };
 }
 
@@ -416,5 +498,8 @@ function mapTeamGoalie(row: TeamGoalieRow): TeamGoalieSplit {
     goalsAgainstAverage: row.goals_against_average,
     savePercentage: row.save_percentage,
     shutouts: row.shutouts,
+    ...(row.goals_saved_above_expected_per_60 !== undefined && {
+      goalsSavedAboveExpectedPer60: row.goals_saved_above_expected_per_60,
+    }),
   };
 }

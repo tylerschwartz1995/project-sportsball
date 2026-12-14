@@ -4,7 +4,6 @@ import type {
   GoalieSeasonSummary,
   PlayerDetail,
   PlayerProfile,
-  PlayerLocation,
   PlayerSeasonIndex,
   SkaterSeasonSummary,
 } from "@/contracts/player";
@@ -12,6 +11,7 @@ import type { PageSlice } from "@/lib/directory";
 import type { PlayerPositionFilter } from "@/lib/player-position";
 import type { TeamIdentity } from "@/contracts/team";
 import { query } from "@/data/database";
+import { playerCareerSelect, type CareerSeason } from "./player-career";
 
 type PlayerProfileRow = {
   id: number;
@@ -86,12 +86,6 @@ type PlayerCountRow = {
   total: string;
 };
 
-type PlayerLocationRow = {
-  country: string;
-  region: string | null;
-  city: string | null;
-};
-
 type PlayerDirectoryOptions = {
   seasonId: number;
   gameType?: number;
@@ -118,9 +112,30 @@ export type GoalieDirectoryOptions = PlayerDirectoryOptions & {
   minSavePercentage: number;
 };
 
-export type PlayerDirectoryPage<Player> = PageSlice<Player> & {
-  locations: PlayerLocation[];
-};
+export type PlayerDirectoryPage<Player> = PageSlice<Player>;
+
+function playerTeams(kind: "skater" | "goalie") {
+  return `COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', team.id,
+          'nhlTeamId', team.nhl_id,
+          'franchiseId', team.franchise_id,
+          'abbreviation', COALESCE(team_season.abbreviation, team.abbreviation),
+          'name', COALESCE(team_season.full_name, team.name)
+        )
+        ORDER BY split.games_played DESC, team.name
+      )
+      FROM official_${kind}_season_stats AS split
+      JOIN teams AS team ON team.id = split.team_id
+      LEFT JOIN team_seasons AS team_season
+        ON team_season.team_id = team.id
+       AND team_season.season_id = split.season_id
+      WHERE split.player_id = stats.player_id
+        AND split.season_id = stats.season_id
+        AND split.game_type = stats.game_type
+    ), '[]'::jsonb) AS teams`;
+}
 
 const skaterColumns = `
     player.nhl_id::integer AS nhl_player_id,
@@ -133,26 +148,7 @@ const skaterColumns = `
     stats.game_type,
     stats.games_played,
     stats.teams_played_for,
-    COALESCE((
-      SELECT jsonb_agg(
-        jsonb_build_object(
-          'id', team.id,
-          'nhlTeamId', team.nhl_id,
-          'franchiseId', team.franchise_id,
-          'abbreviation', COALESCE(team_season.abbreviation, team.abbreviation),
-          'name', COALESCE(team_season.full_name, team.name)
-        )
-        ORDER BY split.games_played DESC, team.name
-      )
-      FROM official_skater_season_stats AS split
-      JOIN teams AS team ON team.id = split.team_id
-      LEFT JOIN team_seasons AS team_season
-        ON team_season.team_id = team.id
-       AND team_season.season_id = split.season_id
-      WHERE split.player_id = stats.player_id
-        AND split.season_id = stats.season_id
-        AND split.game_type = stats.game_type
-    ), '[]'::jsonb) AS teams,
+    ${playerTeams("skater")},
     stats.goals,
     stats.assists,
     stats.points,
@@ -187,26 +183,7 @@ const goalieColumns = `
     stats.game_type,
     stats.games_played,
     stats.teams_played_for,
-    COALESCE((
-      SELECT jsonb_agg(
-        jsonb_build_object(
-          'id', team.id,
-          'nhlTeamId', team.nhl_id,
-          'franchiseId', team.franchise_id,
-          'abbreviation', COALESCE(team_season.abbreviation, team.abbreviation),
-          'name', COALESCE(team_season.full_name, team.name)
-        )
-        ORDER BY split.games_played DESC, team.name
-      )
-      FROM official_goalie_season_stats AS split
-      JOIN teams AS team ON team.id = split.team_id
-      LEFT JOIN team_seasons AS team_season
-        ON team_season.team_id = team.id
-       AND team_season.season_id = split.season_id
-      WHERE split.player_id = stats.player_id
-        AND split.season_id = stats.season_id
-        AND split.game_type = stats.game_type
-    ), '[]'::jsonb) AS teams,
+    ${playerTeams("goalie")},
     stats.games_started,
     stats.wins,
     stats.losses,
@@ -252,17 +229,21 @@ export async function listPlayerLeaders(seasonId: number, gameType: number) {
   const lists = leaderMetrics.map(([key, , column]) => {
     const goalie = key === "wins";
     const order = goalie ? goalieDirectoryOrder : skaterDirectoryOrder;
-    return `SELECT '${key}' AS metric, nhl_player_id, player_name, teams,
+    const kind = goalie ? "goalie" : "skater";
+    return `SELECT '${key}' AS metric, nhl_player_id, player_name, ${playerTeams(kind)},
                    ${column} AS total, rank() OVER (ORDER BY ${column} DESC)::int AS place,
                    row_num
             FROM (
               SELECT row_number() OVER (ORDER BY ${order(key, "desc")}) AS row_num,
-                     ${goalie ? goalieColumns : skaterColumns}
+                     player.nhl_id::integer AS nhl_player_id, player.display_name AS player_name,
+                     stats.player_id, stats.season_id, stats.game_type, stats.${column}
+              FROM ${kind}_season_stats AS stats
+              JOIN players AS player ON player.id = stats.player_id
               WHERE stats.season_id = $1 AND stats.game_type = $2
                 AND stats.${column} IS NOT NULL
               ORDER BY ${order(key, "desc")}
               LIMIT 5
-            ) AS leaders`;
+            ) AS stats`;
   });
   const rows = await query<LeaderRow>(lists.join(" UNION ALL ") + " ORDER BY metric, row_num", [seasonId, gameType]);
   return leaderMetrics.map(([key, label]) => ({
@@ -385,48 +366,33 @@ async function listDirectoryPage<Row extends Record<string, unknown>, Player>({
   mapRow,
 }: DirectoryConfig<Row, Player>): Promise<PlayerDirectoryPage<Player>> {
   const where = conditions.join("\n          AND ");
-  const [countRows, locationRows] = await Promise.all([
-    query<PlayerCountRow>(
-      `
-        SELECT COUNT(*)::text AS total
+  // Count and clamp in one round trip, including stale links to a page
+  // beyond the end of the filtered results. Only project the requested rows.
+  const limit = `$${values.length + 1}`;
+  const page = `$${values.length + 2}`;
+  const rows = await query<Row & PlayerCountRow>(
+    `
+      SELECT result.*, totals.total::text AS total
+      FROM (
+        SELECT COUNT(*) AS total
         FROM ${table} AS stats
         JOIN players AS player ON player.id = stats.player_id
         WHERE ${where}
-      `,
-      values,
-    ),
-    query<PlayerLocationRow>(
-      `
-        SELECT DISTINCT
-          player.birth_country AS country,
-          player.birth_state_province AS region,
-          player.birth_city AS city
-        FROM ${table} AS stats
-        JOIN players AS player ON player.id = stats.player_id
-        WHERE stats.season_id = $1
-          AND stats.game_type = $2
-          AND player.birth_country IS NOT NULL
-        ORDER BY country, region NULLS FIRST, city NULLS FIRST
-      `,
-      values.slice(0, 2),
-    ),
-  ]);
-  const totalItems = Number(countRows[0]?.total ?? 0);
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-  const currentPage = Math.min(Math.max(optionsPage(requestedPage), 1), totalPages);
-  const offset = (currentPage - 1) * pageSize;
-  const pageValues = [...values, pageSize, offset];
-  const rows = await query<Row>(
-    `
-      ${select}
-      WHERE ${where}
-      ORDER BY ${orderBy}
-      LIMIT $${values.length + 1}
-      OFFSET $${values.length + 2}
+      ) AS totals
+      CROSS JOIN LATERAL (
+        ${select}
+        WHERE ${where}
+        ORDER BY ${orderBy}
+        LIMIT ${limit}
+        OFFSET LEAST(${page}::bigint, GREATEST(totals.total - 1, 0) / ${limit}) * ${limit}
+      ) AS result
     `,
-    pageValues,
+    [...values, pageSize, optionsPage(requestedPage) - 1],
   );
-
+  const totalItems = Number(rows[0]?.total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const currentPage = Math.min(optionsPage(requestedPage), totalPages);
+  const offset = (currentPage - 1) * pageSize;
   return {
     items: rows.map(mapRow),
     currentPage,
@@ -434,11 +400,6 @@ async function listDirectoryPage<Row extends Record<string, unknown>, Player>({
     totalItems,
     firstItem: rows.length === 0 ? 0 : offset + 1,
     lastItem: offset + rows.length,
-    locations: locationRows.map((row) => ({
-      country: row.country,
-      region: row.region,
-      city: row.city,
-    })),
   };
 }
 
@@ -551,12 +512,24 @@ function goalieDirectoryOrder(sort: string, direction: "asc" | "desc"): string {
   return clauses.join(", ");
 }
 
-export async function getPlayerDetail(
-  nhlPlayerId: number,
-): Promise<PlayerDetail | null> {
-  const [profileRows, skaterRows, goalieRows] = await Promise.all([
-    query<PlayerProfileRow>(
-      `
+/** Keep the public detail contract independent of the all-time career table. */
+export async function getPlayerDetail(nhlPlayerId: number): Promise<PlayerDetail | null> {
+  return (await readPlayer(nhlPlayerId, false))?.detail ?? null;
+}
+
+export function getPlayerProfile(nhlPlayerId: number) {
+  return readPlayer(nhlPlayerId, true);
+}
+
+// Return a single player's short, ordered histories in the same database
+// snapshot. Leave the second pooled connection available for advanced stats.
+async function readPlayer(nhlPlayerId: number, includeCareer: boolean) {
+  const [row] = await query<PlayerProfileRow & {
+    skaters: SkaterRow[] | null;
+    goalies: GoalieRow[] | null;
+    career?: CareerSeason[] | null;
+  }>(
+    `
         SELECT
           player.id::integer AS id,
           player.nhl_id::integer AS nhl_player_id,
@@ -574,39 +547,31 @@ export async function getPlayerDetail(
           player.draft_year,
           player.draft_team_abbrev,
           player.draft_round,
-          player.draft_overall_pick
+          player.draft_overall_pick,
+          (SELECT json_agg(skater) FROM (
+            ${skaterSelect}
+            WHERE player.nhl_id = $1
+            ORDER BY stats.season_id DESC, stats.game_type
+          ) AS skater) AS skaters,
+          (SELECT json_agg(goalie) FROM (
+            ${goalieSelect}
+            WHERE player.nhl_id = $1
+            ORDER BY stats.season_id DESC, stats.game_type
+          ) AS goalie) AS goalies
+          ${includeCareer ? `, (SELECT json_agg(season) FROM (${playerCareerSelect}) AS season) AS career` : ""}
         FROM players AS player
         WHERE player.nhl_id = $1
-      `,
-      [nhlPlayerId],
-    ),
-    query<SkaterRow>(
-      `
-        ${skaterSelect}
-        WHERE player.nhl_id = $1
-        ORDER BY stats.season_id DESC, stats.game_type
-      `,
-      [nhlPlayerId],
-    ),
-    query<GoalieRow>(
-      `
-        ${goalieSelect}
-        WHERE player.nhl_id = $1
-        ORDER BY stats.season_id DESC, stats.game_type
-      `,
-      [nhlPlayerId],
-    ),
-  ]);
-
-  const profileRow = profileRows[0];
-  if (!profileRow) {
-    return null;
-  }
-
+    `,
+    [nhlPlayerId],
+  );
+  if (!row) return null;
   return {
-    profile: mapProfile(profileRow),
-    skaterSeasons: skaterRows.map(mapSkater),
-    goalieSeasons: goalieRows.map(mapGoalie),
+    detail: {
+      profile: mapProfile(row),
+      skaterSeasons: (row.skaters ?? []).map(mapSkater),
+      goalieSeasons: (row.goalies ?? []).map(mapGoalie),
+    },
+    career: row.career ?? [],
   };
 }
 

@@ -125,6 +125,9 @@ goalies. The Hits column follows PIM and counts all situations for the selected 
 season and phase. A dash indicates incomplete box-score coverage.
 Lines and Advanced retain separate views. Regular-season line
 combinations and advanced roster columns are unavailable in the playoffs.
+Sort and filter the entire returned season sample before showing 50 lines or
+pairings at a time. The line type, minimum minutes, ordering and page are
+shareable URL choices. These changes reuse the loaded rows.
 
 The Teams basic table shows GP, GF, GA, DIFF, SF, SA, S%, SV%, PP%, PK%, FO%, PIM, and Hits,
 ordered alphabetically by team name by default. Goals and shots are season totals. The advanced table shows GP, xGF/60, xGA/60, xG%,
@@ -135,7 +138,8 @@ inputs displayed as unavailable.
 
 Conference, Division and Wild Card use direct group links. Season, group and
 sort are shareable. Compatible choices persist across seasons. Unsupported
-views fall back to League with a notice.
+views fall back to League with a notice. Sorting and grouping happen in the
+browser from a single season snapshot.
 
 Team S% uses summed skater goals and shots (excluding shootouts); SV% uses summed
 goalie saves and shots faced (excluding empty-net goals). FO% uses recorded
@@ -145,14 +149,13 @@ penalties, as noted in its tooltip. These additional metrics require game covera
 matching season GP, otherwise they display a dash. Matching game counts do not
 guarantee every play-by-play event or individual player row is present.
 
-Upcoming games in the Games directory show matchup and start-time information
-without a preview link. Live and completed games retain links to game details.
-
-Main navigation and Basic/Advanced stats links preload their inactive destinations
-in production. Shared reads coalesce simultaneous requests with identical arguments;
-entries are removed on completion or failure, preserving existing cache freshness
-and invalidation. Development-mode first-visit compilation remains separate from
-production navigation performance.
+Opening a page no longer requests every visible destination. A deliberate
+desktop hover or keyboard focus can prepare a link. A click starts loading the
+selected page's assets and data together. Slow transitions show progress while
+keeping the current page usable. Scheduled games can show the matchup before
+the comparison finishes. Search waits 150 ms after typing, skips an initial
+single character and clears old results when the input gets too short.
+See [web performance](web-performance.md) for measured tradeoffs and checks.
 
 ## Cleanup boundary
 

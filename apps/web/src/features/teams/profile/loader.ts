@@ -1,19 +1,14 @@
-import { listMoneyPuckSeasonUnits } from "@/data/performance-cache";
-import { getMoneyPuckPlayerSeasons } from "@/data/performance-cache";
+import { getMoneyPuckTeamSeason, getTeamSchedule, listMoneyPuckSeasonUnits } from "@/data/performance-cache";
 import { withReadContext } from "@/data/read-context";
 import { parseNhlId } from "@/contracts/entity";
 import { parseSeasonId } from "@/contracts/season";
 import { gameTypeForPhase, parseSeasonPhase } from "@/contracts/season-phase";
-import { getMoneyPuckTeamSeason } from "@/data/performance-cache";
-import { getTeamSchedule } from "@/data/performance-cache";
 import {
   getCachedStandings,
   getCachedTeamIdentityForSeason,
   getCachedTeamSeasonDetail,
   getCachedTeamSeasonProfile,
-  listCachedScheduleSeasons,
-  listCachedTeamScheduleSeasonIds,
-  listCachedTeamSeasonIds,
+  listCachedTeamSeasons,
 } from "@/data/page-cache";
 import { notFound } from "next/navigation";
 import "server-only";
@@ -32,29 +27,17 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
   const requestedView = parseTeamView(firstValue(pageParams.view));
   const needsSchedule =
     requestedView === "schedule" || requestedView === "overview";
-  const [seasons, teamSeasonIds, scheduleSeasonIds] = await Promise.all([
-    listCachedScheduleSeasons(),
-    listCachedTeamSeasonIds(nhlTeamId),
-    listCachedTeamScheduleSeasonIds(nhlTeamId),
-  ]);
-  const teamSeasonIdSet = new Set([
-    ...teamSeasonIds,
-    ...scheduleSeasonIds,
-  ]);
-  const availableSeasons = seasons.filter((season) =>
-    teamSeasonIdSet.has(season.id),
-  );
+  const seasons = (await listCachedTeamSeasons(nhlTeamId)).filter(row => row.hasSchedule);
+  const availableSeasons = seasons.map(row => row.season);
   const requestedSeason = firstValue(pageParams.season);
   const phase = parseSeasonPhase(firstValue(pageParams.phase));
   const gameType = gameTypeForPhase(phase);
   const parsedSeason = parseSeasonId(requestedSeason);
-  const selectedSeason =
-    availableSeasons.find((season) => season.id === parsedSeason) ??
-    availableSeasons[0];
-  if (!selectedSeason) {
-    notFound();
-  }
+  const selection = seasons.find(row => row.season.id === parsedSeason) ?? seasons[0];
+  if (!selection) notFound();
+  const { season: selectedSeason, hasStats } = selection;
   const view = requestedView;
+  const roster = view === "overview" || view === "skaters" || view === "goalies";
   const [
     detail,
     advanced,
@@ -64,8 +47,8 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
     defensivePairings,
     standings,
   ] = await Promise.all([
-    view === "overview" || view === "skaters" || view === "goalies"
-      ? getCachedTeamSeasonDetail(nhlTeamId, selectedSeason.id, gameType)
+    !hasStats ? null : roster
+      ? getCachedTeamSeasonDetail(nhlTeamId, selectedSeason.id, gameType, view)
       : getCachedTeamSeasonProfile(nhlTeamId, selectedSeason.id),
     view === "advanced"
       ? getMoneyPuckTeamSeason(nhlTeamId, selectedSeason.id, gameType)
@@ -73,7 +56,7 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
     needsSchedule
       ? getTeamSchedule(nhlTeamId, selectedSeason.id, gameType)
       : Promise.resolve([]),
-    !teamSeasonIds.includes(selectedSeason.id)
+    !hasStats
       ? getCachedTeamIdentityForSeason(nhlTeamId, selectedSeason.id)
       : Promise.resolve(null),
     view === "lines" && gameType === 2
@@ -109,45 +92,6 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
   if (!profileDetail) {
     notFound();
   }
-  const rosterAdvanced =
-    gameType === 2 && (view === "skaters" || view === "goalies")
-      ? await getMoneyPuckPlayerSeasons(
-          (view === "skaters"
-            ? profileDetail.skaters
-            : profileDetail.goalies
-          ).map((player) => player.nhlPlayerId),
-          selectedSeason.id,
-        )
-      : [];
-  const skaterAdvanced = Object.fromEntries(
-    rosterAdvanced.map((player) => [
-      player.nhlPlayerId,
-      player.skaterSituations.find(
-        (row) => row.team.nhlTeamId === nhlTeamId && row.situation === "5on5",
-      ) ?? null,
-    ]),
-  );
-  const goalieAdvanced = Object.fromEntries(
-    rosterAdvanced.map((player) => {
-      const row = player.goalieSituations.find(
-        (row) => row.team.nhlTeamId === nhlTeamId && row.situation === "all",
-      );
-      const goalsSaved =
-        row && row.expectedGoalsAgainst !== null && row.goalsAgainst !== null
-          ? row.expectedGoalsAgainst - row.goalsAgainst
-          : null;
-      return [
-        player.nhlPlayerId,
-        {
-          goalsSaved,
-          goalsSavedPer60:
-            goalsSaved !== null && row && row.iceTimeSeconds > 0
-              ? (goalsSaved * 3600) / row.iceTimeSeconds
-              : null,
-        },
-      ];
-    }),
-  );
   const viewTabs = teamViewTabs({
     nhlTeamId: profileDetail.team.nhlTeamId,
     seasonId: selectedSeason.id,
@@ -168,8 +112,6 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
     scheduleGames,
     forwardLines,
     defensivePairings,
-    skaterAdvanced,
-    goalieAdvanced,
     advanced,
   } as const;
 }

@@ -1,5 +1,5 @@
 import { getMatchup } from "@/data/matchup";
-import { findPlayers } from "@/data/player-search";
+import { searchDirectory } from "@/data/player-search";
 import { getPlayerCareer } from "@/data/player-career";
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -10,7 +10,7 @@ import {
   getGameSummary,
   getGameBoxScore,
   getGamesByDate,
-  listGameDates,
+  getGameCalendar,
 } from "@/data/games";
 import { getPlayerDetail, listPlayersBySeason } from "@/data/players";
 import { getGamePlayByPlay } from "@/data/play-by-play";
@@ -45,13 +45,13 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
   });
 
   it("finds historical players independently of season and treats wildcard input literally", async () => {
-    expect(await findPlayers("wayne gretzky")).toContainEqual({
+    expect((await searchDirectory("wayne gretzky")).players).toContainEqual({
       id: 8447400,
       name: "Wayne Gretzky",
       position: "C",
     });
-    expect(await findPlayers("%_")).toEqual([]);
-    expect(await findPlayers("w")).toEqual([]);
+    expect((await searchDirectory("%_")).players).toEqual([]);
+    expect((await searchDirectory("w")).players).toEqual([]);
   });
   afterAll(async () => {
     await closeDatabasePool();
@@ -113,7 +113,7 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
       true,
     );
 
-    const gameDates = await listGameDates(historicalSeasons[0].id);
+    const { gameDates } = await getGameCalendar(historicalSeasons[0].id);
     expect(gameDates[0]).toEqual({
       date: "2026-06-14",
       gameCount: 1,

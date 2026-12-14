@@ -12,6 +12,7 @@ import type {
   MoneyPuckTeamGameSituation,
   MoneyPuckUnitType,
 } from "@/contracts/advanced-game";
+import type { GameSummary } from "@/contracts/game";
 import { query } from "@/data/database";
 
 type TeamFields = {
@@ -197,10 +198,15 @@ const teamIdentityJoins = `
    AND opponent_season.season_id = game.season_id
 `;
 
+// A resolved game already has context and tab availability. Its page only
+// displays all-situations team and player rows. Keep the full ID read intact.
 export async function getMoneyPuckGameAnalytics(
-  nhlGameId: number,
+  input: number | GameSummary,
   view: "all" | "scoring" | "teams" | "shots" | "players" | "combinations" = "all",
 ): Promise<MoneyPuckGameAnalytics | null> {
+  const header = typeof input === "number" ? null : input;
+  const nhlGameId = typeof input === "number" ? input : input.nhlGameId;
+  const situation = header && view !== "all" ? "AND stats.situation = 'all'" : "";
   const [
     gameRows,
     teamRows,
@@ -209,7 +215,7 @@ export async function getMoneyPuckGameAnalytics(
     shotRows,
     unitRows,
   ] = await Promise.all([
-    query<GameContextRow>(
+    header ? [] : query<GameContextRow>(
       `
         SELECT
           game.nhl_id::integer AS nhl_game_id,
@@ -268,7 +274,7 @@ export async function getMoneyPuckGameAnalytics(
         JOIN games AS game
           ON game.id = stats.game_id
         ${teamIdentityJoins}
-        WHERE game.nhl_id = $1
+        WHERE game.nhl_id = $1 ${situation}
         ORDER BY stats.is_home, ${situationOrder}
       `,
       [nhlGameId],
@@ -306,7 +312,7 @@ export async function getMoneyPuckGameAnalytics(
         JOIN players AS player
           ON player.id = stats.player_id
         ${teamIdentityJoins}
-        WHERE game.nhl_id = $1
+        WHERE game.nhl_id = $1 ${situation}
         ORDER BY stats.is_home, player.display_name, ${situationOrder}
       `,
       [nhlGameId],
@@ -337,7 +343,7 @@ export async function getMoneyPuckGameAnalytics(
         JOIN players AS player
           ON player.id = stats.player_id
         ${teamIdentityJoins}
-        WHERE game.nhl_id = $1
+        WHERE game.nhl_id = $1 ${situation}
         ORDER BY stats.is_home, player.display_name, ${situationOrder}
       `,
       [nhlGameId],
@@ -456,12 +462,12 @@ export async function getMoneyPuckGameAnalytics(
   ]);
 
   const gameRow = gameRows[0];
-  if (!gameRow) {
+  if (!gameRow && !header) {
     return null;
   }
 
-  const available = { teams: gameRow.has_teams, players: gameRow.has_players,
-    shots: gameRow.has_shots, combinations: gameRow.has_units };
+  const available = { teams: gameRow?.has_teams, players: gameRow?.has_players,
+    shots: gameRow?.has_shots, combinations: gameRow?.has_units };
   if (view !== "all" && view !== "scoring" && available[view] === false) {
     const fallback = (["teams", "shots", "players", "combinations"] as const).find(key => available[key]);
     if (fallback) return getMoneyPuckGameAnalytics(nhlGameId, fallback);
@@ -469,8 +475,8 @@ export async function getMoneyPuckGameAnalytics(
 
   const units = unitRows.map(mapUnit);
   return {
-    game: mapGameContext(gameRow),
-    ...(view === "all" ? {} : { availableViews: {
+    game: header ?? mapGameContext(gameRow),
+    ...(header || view === "all" ? {} : { availableViews: {
       teams: gameRow.has_teams ?? teamRows.length > 0,
       players: gameRow.has_players ?? skaterRows.length + goalieRows.length > 0,
       shots: gameRow.has_shots ?? shotRows.length > 0,

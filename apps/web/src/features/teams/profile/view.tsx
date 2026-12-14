@@ -29,8 +29,6 @@ export function TeamPageView({
   scheduleGames,
   forwardLines,
   defensivePairings,
-  skaterAdvanced,
-  goalieAdvanced,
   advanced,
   selectedSeason,
   phase,
@@ -191,8 +189,8 @@ export function TeamPageView({
                           <NumericCell value={player.powerPlayPoints ?? null} />
                           <NumericCell value={player.penaltyMinutes} />
                           <NumericCell value={player.hits ?? null} />
-                          {phase === "regular" && <><NumericCell value={formatPercentage(skaterAdvanced[player.nhlPlayerId]?.onIceExpectedGoalsPercentage ?? null)} />
-                          <NumericCell value={formatDecimal(skaterAdvanced[player.nhlPlayerId]?.individualExpectedGoals ?? null, 2)} /></>}
+                          {phase === "regular" && <><NumericCell value={formatPercentage(player.onIceExpectedGoalsPercentage5on5 ?? null)} />
+                          <NumericCell value={formatDecimal(player.individualExpectedGoals5on5 ?? null, 2)} /></>}
                         </tr>
                       ))}
                     </tbody>
@@ -256,7 +254,7 @@ export function TeamPageView({
                           <NumericCell value={player.losses} />
                           <NumericCell value={player.overtimeLosses} />
                           <NumericCell value={player.shutouts} />
-                          {phase === "regular" && <NumericCell value={formatSignedDecimal(goalieAdvanced[player.nhlPlayerId]?.goalsSavedPer60 ?? null)} />}
+                          {phase === "regular" && <NumericCell value={formatSignedDecimal(player.goalsSavedAboveExpectedPer60 ?? null)} />}
                         </tr>
                       ))}
                     </tbody>

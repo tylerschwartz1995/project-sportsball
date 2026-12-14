@@ -28,10 +28,12 @@ import {
   skaterSortOptions,
 } from "@/lib/player-sort-options";
 import "server-only";
-import { emptyDirectoryPage, parseMinimum, PlayersPageProps } from './logic';
-import { sharedRead } from "@/data/shared-cache";
+import { emptyDirectoryPage, PlayersPageProps } from './logic';
+import { seasonRead } from "@/data/shared-cache";
 
-const getLeaders = sharedRead("player-leaders-v1", listPlayerLeaders, 300, ["statistics"]);
+const getLeaders = seasonRead("player-leaders-v2", listPlayerLeaders, season => season);
+const skaters = seasonRead("skater-page-v1", listSkaterDirectoryPage, options => options.seasonId);
+const goalies = seasonRead("goalie-page-v1", listGoalieDirectoryPage, options => options.seasonId);
 
 async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
   const params = await searchParams;
@@ -66,21 +68,13 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
     category === "skaters"
       ? parsePlayerPositionFilter(firstQueryValue(params.position))
       : "";
-  const filters = {
-    minGames: "0",
-    minGoals: "0", minAssists: "0", minPoints: "0", minWins: "0", minSavePercentage: "0",
-    country: "", region: "", city: "",
-  };
-  const minGames = parseMinimum(filters.minGames);
-  const minGoals = parseMinimum(filters.minGoals);
-  const minAssists = parseMinimum(filters.minAssists);
-  const minPoints = parseMinimum(filters.minPoints);
-  const minWins = parseMinimum(filters.minWins);
-  const minSavePercentage = parseMinimum(filters.minSavePercentage);
+  const filters = { country: "", region: "", city: "", minGames: 0 };
+  // Don't put free text or arbitrarily large page numbers in the shared cache.
+  const cacheable = !query && requestedPage <= 100;
   let skaterPage = emptyDirectoryPage<SkaterSeasonSummary>();
   let goaliePage = emptyDirectoryPage<GoalieSeasonSummary>();
   if (!showLeaders && selectedSeason && category === "skaters") {
-    skaterPage = await listSkaterDirectoryPage({
+    skaterPage = await (cacheable ? skaters : listSkaterDirectoryPage)({
       seasonId: selectedSeason.id,
       gameType: gameTypeForPhase(phase),
       query,
@@ -88,32 +82,19 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
       sort,
       direction,
       requestedPage,
-      minGames,
-      minGoals,
-      minAssists,
-      minPoints,
-      country: filters.country,
-      region: filters.region,
-      city: filters.city,
+      ...filters, minGoals: 0, minAssists: 0, minPoints: 0,
     });
   } else if (!showLeaders && selectedSeason) {
-    goaliePage = await listGoalieDirectoryPage({
+    goaliePage = await (cacheable ? goalies : listGoalieDirectoryPage)({
       seasonId: selectedSeason.id,
       gameType: gameTypeForPhase(phase),
       query,
       sort,
       direction,
       requestedPage,
-      minGames,
-      minWins,
-      minSavePercentage,
-      country: filters.country,
-      region: filters.region,
-      city: filters.city,
+      ...filters, minWins: 0, minSavePercentage: 0,
     });
   }
-  const locations =
-    category === "skaters" ? skaterPage.locations : goaliePage.locations;
   const contextParams = showLeaders ? { view: "leaders", phase } : {
     view: "basic",
     phase,
@@ -134,11 +115,8 @@ async function loadPlayersPageData({ searchParams }: PlayersPageProps) {
     position,
     sort,
     direction,
-    locations,
-    filters,
     skaterPage,
     goaliePage,
-    minGames,
   } as const;
 }
 

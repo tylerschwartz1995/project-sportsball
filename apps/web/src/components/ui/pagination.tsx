@@ -6,6 +6,7 @@ type PaginationProps = {
   totalPages: number;
   params: Record<string, string | number | undefined>;
   scrollTarget: string;
+  localPageKey?: string;
 };
 
 export function Pagination({
@@ -14,12 +15,14 @@ export function Pagination({
   totalPages,
   params,
   scrollTarget,
+  localPageKey,
 }: PaginationProps) {
   if (totalPages <= 1) {
     return null;
   }
 
   const visiblePages = pageWindow(currentPage, totalPages);
+  const href = (page: number) => buildPageHref(path, params, page, scrollTarget, localPageKey);
 
   return (
     <nav
@@ -27,7 +30,8 @@ export function Pagination({
       className="workspace-pagination mt-6 flex flex-wrap items-center justify-between gap-3"
     >
       <PageLink
-        href={buildPageHref(path, params, currentPage - 1, scrollTarget)}
+        local={Boolean(localPageKey)}
+        href={href(currentPage - 1)}
         disabled={currentPage === 1}
       >
         ← Previous
@@ -35,8 +39,9 @@ export function Pagination({
       <div className="flex flex-wrap items-center justify-center gap-1">
         {visiblePages.map((page) => (
           <Link
+            local={Boolean(localPageKey)}
             key={page}
-            href={buildPageHref(path, params, page, scrollTarget)}
+            href={href(page)}
             aria-current={page === currentPage ? "page" : undefined}
             className={`min-w-10 rounded-lg px-3 py-2 text-center text-sm font-medium transition ${
               page === currentPage
@@ -49,7 +54,8 @@ export function Pagination({
         ))}
       </div>
       <PageLink
-        href={buildPageHref(path, params, currentPage + 1, scrollTarget)}
+        local={Boolean(localPageKey)}
+        href={href(currentPage + 1)}
         disabled={currentPage === totalPages}
       >
         Next →
@@ -61,10 +67,12 @@ export function Pagination({
 function PageLink({
   href,
   disabled,
+  local,
   children,
 }: {
   href: string;
   disabled: boolean;
+  local: boolean;
   children: React.ReactNode;
 }) {
   return disabled ? (
@@ -76,6 +84,7 @@ function PageLink({
     </span>
   ) : (
     <Link
+      local={local}
       href={href}
       className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground-soft)] transition hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
     >
@@ -89,6 +98,7 @@ function buildPageHref(
   params: Record<string, string | number | undefined>,
   page: number,
   scrollTarget: string,
+  pageKey = "page",
 ): string {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -96,7 +106,7 @@ function buildPageHref(
       search.set(key, String(value));
     }
   });
-  search.set("page", String(page));
+  search.set(pageKey, String(page));
   return `${path}?${search.toString()}#${encodeURIComponent(scrollTarget)}`;
 }
 

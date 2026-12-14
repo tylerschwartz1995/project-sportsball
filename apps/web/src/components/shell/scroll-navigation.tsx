@@ -258,7 +258,12 @@ export function ScrollNavigation() {
     navigate = (href, mode, source) => {
       const url = new URL(href, location.href);
       if (url.origin !== location.origin) return;
-      save();
+      // Reuse the same snapshot for persistence and the outgoing anchor.
+      const outgoing = capture();
+      if (!pending) {
+        lastPosition = outgoing;
+        persist();
+      }
       const resolvedMode =
         mode ??
         (url.hash
@@ -274,7 +279,7 @@ export function ScrollNavigation() {
               regions: [],
               disclosures: [],
             })
-          : capture();
+          : outgoing;
       const anchor = source?.closest<HTMLElement>(
         "form, nav, [data-scroll-anchor]",
       );

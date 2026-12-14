@@ -33,6 +33,15 @@ export type GameTeamRecord = {
   overtimeLosses: number;
 };
 
+export type GameTeamTotals = {
+  hits: number | null;
+  blockedShots: number | null;
+  penaltyMinutes: number | null;
+  saves: number | null;
+  totalFaceoffs: number;
+  faceoffsWon: number | null;
+};
+
 export type GameSkaterStats = {
   nhlPlayerId: number;
   name: string;

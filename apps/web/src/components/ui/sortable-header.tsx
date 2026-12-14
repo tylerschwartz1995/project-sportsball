@@ -20,6 +20,7 @@ type SortDirection = "asc" | "desc";
 type SortableHeaderProps = {
   label: ReactNode;
   sortKey: string;
+  local?: boolean;
   align?: "left" | "center" | "right";
   defaultDirection?: SortDirection;
   description?: string;
@@ -31,6 +32,7 @@ type SortableHeaderProps = {
 export function SortableHeader({
   label,
   sortKey,
+  local,
   align = "center",
   defaultDirection = "desc",
   description,
@@ -131,6 +133,7 @@ export function SortableHeader({
         {href ? (
           <Link
             href={href}
+            local={local}
             navigation="preserve"
             onClick={() => setTooltipAnchor(null)}
             {...tooltipEvents}

@@ -26,8 +26,11 @@ is unavailable. Line and pairing records do not attribute hits to joint
 ice time. HD xG% uses high-danger xGF divided by high-danger xGF plus xGA
 from the same danger category. Missing inputs and zero denominators display dashes.
 
-Player-team splits remain distinct. League player queries select at most 200
-qualifying rows by P/60 or GSAx/60; client sorting operates within that sample.
+Player-team splits remain distinct. The server caches the ranked regular-season
+list by season, situation and player type. Position and workload filters apply
+before taking the top 200 by P/60 or GSAx/60. Name searches use the equivalent
+filtered SQL directly. The browser receives only the selected sample and
+sorts and pages within it.
 Rates use unrounded seconds. Missing inputs or zero denominators display dashes.
 Rebound rates also reflect workload.
 

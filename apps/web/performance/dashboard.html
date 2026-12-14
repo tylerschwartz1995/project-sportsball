@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_DIGEST'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Performance · Sportsball</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11 M12 19V4 M20 19V8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.4"/></svg>Sportsball</div>
+      <span class="product">Performance</span>
+      <div class="private"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="8.5" width="13" height="9" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2M10 12v2"/></svg>Local report</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Performance overview</h1>
+      <p id="range" role="status"></p>
+    </div>
+    <div class="controls">
+      <label>Source<select id="source"></select></label>
+      <label id="run-label">Run or day<select id="run"></select></label>
+      <label>Compare with<select id="previous"></select></label>
+      <label>Device<select id="device"></select></label>
+    </div>
+    <p id="notice"></p>
+    <div id="summary"></div>
+    <section id="latency" aria-labelledby="latency-title">
+      <div class="panel-heading">
+        <div><h2 id="latency-title">Latency by destination</h2><p id="scope"></p></div>
+        <label><span class="visually-hidden">Measurement</span><select id="metric"></select></label>
+      </div>
+      <div id="latencies"></div>
+    </section>
+    <div id="panels"></div>
+    <footer>
+      Times are in milliseconds unless noted. The median is the middle observation. The 95th percentile is the slowest observation for samples under 20.
+      Selecting a device hides records with no device label. Production days use UTC. Local benchmarks show the time on this computer.
+      <br>Generated offline from saved measurements. No background collection or network requests.
+    </footer>
+  </main>
+  <script id="observations" type="application/json">/* DATA */</script>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

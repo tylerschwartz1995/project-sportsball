@@ -10,12 +10,50 @@ import {
   getTeamIdentityForSeason,
   getTeamSeasonProfile,
   listTeamsBySeason,
-  listTeamSeasonIds,
+  listTeamRecords,
+  getTeamSeasonDetail,
+  listTeamSeasons,
 } from "@/data/teams";
 
 describe("listTeamsBySeason", () => {
   beforeEach(() => {
     queryMock.mockReset();
+  });
+
+  it("browses season records without scanning appearances or faceoffs", async () => {
+    queryMock.mockResolvedValue([]);
+    await listTeamRecords(20252026, 3);
+    expect(queryMock.mock.calls[0][1]).toEqual([20252026, 3]);
+    expect(queryMock.mock.calls[0][0]).not.toMatch(/game_events|player_game_stats|goalie_game_stats/);
+  });
+
+  it("only reads the five skater leaders for overview and limits roster work by tab", async () => {
+    queryMock.mockResolvedValue([]);
+    for (const view of ["overview", "skaters", "goalies"] as const) {
+      queryMock.mockClear();
+      await getTeamSeasonDetail(6, 20252026, 2, view);
+      expect(queryMock).toHaveBeenCalledTimes(2);
+      expect(queryMock.mock.calls[0][0]).not.toContain("game_events");
+      if (view === "overview") {
+        expect(queryMock.mock.calls[1][0]).toContain("LIMIT 5");
+        expect(queryMock.mock.calls[1][0]).not.toContain("player_game_stats");
+        expect(queryMock.mock.calls[1][0]).not.toContain("moneypuck");
+      } else {
+        expect(queryMock.mock.calls[1][0]).toContain(view === "skaters" ? "player_game_stats" : "official_goalie_season_stats");
+        expect(queryMock.mock.calls[1][0]).toContain(view === "skaters" ? "mp.situation = '5on5'" : "mp.situation = 'all'");
+        expect(queryMock.mock.calls[1][0]).toContain("mp.team_id = split.team_id");
+        expect(queryMock.mock.calls[1][0]).toContain("mp.player_id = split.player_id");
+        expect(queryMock.mock.calls[1][0]).toContain("mp.season_id = split.season_id");
+      }
+    }
+  });
+
+  it("keeps regular-season advanced joins off playoff and API reads", async () => {
+    queryMock.mockResolvedValue([]);
+    await getTeamSeasonDetail(6, 20252026, 3, "skaters");
+    await getTeamSeasonDetail(6, 20252026, 3, "goalies");
+    await getTeamSeasonDetail(6, 20252026);
+    expect(queryMock.mock.calls.every(([sql]) => !sql.includes("moneypuck"))).toBe(true);
   });
 
   it("maps historical identity and derived team totals", async () => {
@@ -77,25 +115,23 @@ describe("listTeamsBySeason", () => {
   });
 });
 
-describe("listTeamSeasonIds", () => {
+describe("listTeamSeasons", () => {
   beforeEach(() => {
     queryMock.mockReset();
   });
 
-  it("returns only seasons in which the team has stored statistics", async () => {
+  it("resolves schedule-only and statistical seasons together for profiles and logs", async () => {
     queryMock.mockResolvedValue([
-      { season_id: 20252026 },
-      { season_id: 20242025 },
+      { id: 20262027, start_year: 2026, end_year: 2027, has_schedule: true, has_stats: false },
+      { id: 20252026, start_year: 2025, end_year: 2026, has_schedule: true, has_stats: true },
     ]);
 
-    await expect(listTeamSeasonIds(54)).resolves.toEqual([
-      20252026,
-      20242025,
+    await expect(listTeamSeasons(54)).resolves.toMatchObject([
+      { season: { id: 20262027, label: "2026–27" }, hasSchedule: true, hasStats: false },
+      { season: { id: 20252026, label: "2025–26" }, hasSchedule: true, hasStats: true },
     ]);
-    expect(queryMock).toHaveBeenCalledWith(
-      expect.stringContaining("WHERE team.nhl_id = $1"),
-      [54],
-    );
+    expect(queryMock).toHaveBeenCalledOnce();
+    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining("WHERE nhl_id = $1"), [54]);
   });
 });
 

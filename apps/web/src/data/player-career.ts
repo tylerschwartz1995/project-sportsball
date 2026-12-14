@@ -39,8 +39,7 @@ export type CareerSeason = {
 };
 
 /** NHL summary totals are already combined across teams; never add detailed splits. */
-export async function getPlayerCareer(nhlPlayerId: number): Promise<CareerSeason[]> {
-  return query<CareerSeason>(`
+export const playerCareerSelect = `
     SELECT stats.season_id AS "seasonId", stats.game_type AS "gameType",
       'skater' AS kind, stats.team_abbrevs AS teams, stats.games_played AS games,
       stats.goals, stats.assists, stats.points,
@@ -63,7 +62,10 @@ export async function getPlayerCareer(nhlPlayerId: number): Promise<CareerSeason
     JOIN players player ON player.id = stats.player_id
     WHERE player.nhl_id = $1
     ORDER BY "seasonId" DESC, "gameType"
-  `, [nhlPlayerId]);
+  `;
+
+export async function getPlayerCareer(nhlPlayerId: number): Promise<CareerSeason[]> {
+  return query<CareerSeason>(playerCareerSelect, [nhlPlayerId]);
 }
 
 /** Combine team splits using underlying counts and seconds, never average percentages. */

@@ -5,6 +5,21 @@ import { POST } from "@/app/api/web-vitals/route";
 describe("POST /api/web-vitals", () => {
   beforeEach(() => vi.restoreAllMocks());
 
+  it("validates a complete batch before logging individual measurements", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const good = { name: "PAGE_CONTENT", value: 42, path: "/standings", device: "mobile" };
+    const send = (body: unknown) => POST(new Request("http://localhost/api/web-vitals", {
+      method: "POST", body: JSON.stringify(body),
+    }));
+    for (const data of [[], [good, { ...good, path: "/?secret" }], Array(5).fill(good)]) {
+      expect((await send(data)).status).toBe(400);
+    }
+    expect(log).not.toHaveBeenCalled();
+    expect((await send([good, { ...good, name: "SEARCH_CONTENT", debounceMs: 150 }])).status).toBe(204);
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(log.mock.calls[1][0])).toMatchObject({ name: "SEARCH_CONTENT", debounceMs: 150 });
+  });
+
   it("logs a validated metric without query parameters", async () => {
     const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const response = await POST(
@@ -26,10 +41,12 @@ describe("POST /api/web-vitals", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(log).toHaveBeenCalledOnce();
+    expect(JSON.stringify(log.mock.calls)).not.toContain("8478402");
     expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
       event: "web-vital",
       name: "LCP",
-      path: "/players/8478402",
+      path: "/players/[id]",
+      route: "players/profile",
       routeView: "trends",
       routePhase: "regular",
     });
@@ -38,6 +55,10 @@ describe("POST /api/web-vitals", () => {
   it("rejects unknown, malformed, or query-bearing metrics", async () => {
     for (const body of [
       "not json",
+      JSON.stringify({ name: "NAV_CONTENT", value: 1, path: "/secret" }),
+      JSON.stringify({ name: "SEARCH_CONTENT", value: 1, path: "/search", routeView: "private" }),
+      JSON.stringify({ name: "NAV_CONTENT", value: 100, path: "/", sessionMs: -1 }),
+      JSON.stringify({ name: "PAGE_CONTENT", value: 100, path: "/", responseMs: "private" }),
       JSON.stringify({ name: "CUSTOM", value: 1, id: "x", path: "/" }),
       JSON.stringify({ name: "CLS", value: 0.1, id: "x", path: "/?secret=x" }),
       JSON.stringify({
