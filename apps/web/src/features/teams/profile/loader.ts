@@ -65,7 +65,7 @@ async function loadTeamPageData({ params, searchParams }: TeamPageProps) {
     standings,
   ] = await Promise.all([
     view === "overview" || view === "skaters" || view === "goalies"
-      ? getCachedTeamSeasonDetail(nhlTeamId, selectedSeason.id, gameType)
+      ? getCachedTeamSeasonDetail(nhlTeamId, selectedSeason.id, gameType, view)
       : getCachedTeamSeasonProfile(nhlTeamId, selectedSeason.id),
     view === "advanced"
       ? getMoneyPuckTeamSeason(nhlTeamId, selectedSeason.id, gameType)

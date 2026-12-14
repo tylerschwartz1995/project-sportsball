@@ -20,13 +20,14 @@ vi.mock("@/data/teams", () => ({
   getTeamSeasonProfile: vi.fn(),
   listTeamSeasonIds: vi.fn(),
   listTeamsBySeason: vi.fn(),
+  listTeamRecords: vi.fn(),
 }));
 
 await import("@/data/page-cache");
 
 describe("page cache policy", () => {
   it("uses long-lived reference data and short-lived active data", () => {
-    expect(unstableCacheMock).toHaveBeenCalledTimes(10);
+    expect(unstableCacheMock).toHaveBeenCalledTimes(11);
     expect(unstableCacheMock).toHaveBeenCalledWith(
       expect.any(Function),
       ["page-seasons-v1", "envelope-v3"],
@@ -42,7 +43,8 @@ describe("page cache policy", () => {
       "page-teams-by-season-v3",
       "page-team-season-ids-v1",
       "page-team-schedule-season-ids-v1",
-      "page-team-season-profile-v2",
+      "page-team-records-v1",
+      "page-team-season-profile-v3",
       "page-team-season-detail-v4",
       "page-team-identity-v1",
       "page-team-game-log-v2",

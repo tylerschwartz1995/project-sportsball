@@ -13,6 +13,7 @@ import {
   getTeamSeasonProfile,
   listTeamSeasonIds,
   listTeamsBySeason,
+  listTeamRecords,
 } from "@/data/teams";
 
 const REFERENCE_DATA_SECONDS = 3_600;
@@ -37,6 +38,12 @@ export const getCachedStandings = trackedCache(
   { revalidate: ACTIVE_DATA_SECONDS, tags: ["standings"] },
 );
 
+export const listCachedTeamRecords = trackedCache(
+  listTeamRecords,
+  ["page-team-records-v1"],
+  { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams"] },
+);
+
 export const listCachedTeamsBySeason = trackedCache(
   listTeamsBySeason,
   ["page-teams-by-season-v3"],
@@ -57,7 +64,7 @@ export const listCachedTeamScheduleSeasonIds = trackedCache(
 
 export const getCachedTeamSeasonProfile = trackedCache(
   getTeamSeasonProfile,
-  ["page-team-season-profile-v2"],
+  ["page-team-season-profile-v3"],
   { revalidate: ACTIVE_DATA_SECONDS, tags: ["teams", "games"] },
 );
 

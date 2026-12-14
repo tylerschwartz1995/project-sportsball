@@ -6,7 +6,7 @@ import { getGameBoxScore, getGamesByDate } from "@/data/games";
 import { getPlayerCareer } from "@/data/player-career";
 import { findPlayers, findTeams } from "@/data/player-search";
 import { listScheduleSeasons, listSeasons } from "@/data/seasons";
-import { getTeamIdentityForSeason } from "@/data/teams";
+import { getTeamIdentityForSeason, getTeamSeasonDetail, listTeamRecords, listTeamsBySeason } from "@/data/teams";
 import { afterAll, describe, expect, it } from "vitest";
 
 // A reproducible schema contract suite, independent of the full archive audit.
@@ -48,6 +48,19 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
   it("preserves historical team names and keeps phases separate", async () => {
     expect(await getTeamIdentityForSeason(59, 20242025)).toMatchObject({ name: "Utah Hockey Club" });
     expect(await getTeamIdentityForSeason(59, 20252026)).toMatchObject({ name: "Utah Mammoth" });
+  });
+
+  it("keeps directory records and coverage equal to team details", async () => {
+    for (const phase of [2, 3]) {
+      const records = await listTeamRecords(20252026, phase);
+      const teams = await listTeamsBySeason(20252026, phase);
+      expect(teams.length).toBeGreaterThan(0);
+      expect(records.map(row => row.team)).toEqual(teams.map(row => row.team));
+      for (const { team, stats } of teams) {
+        const detail = await getTeamSeasonDetail(team.nhlTeamId, 20252026, phase);
+        expect(stats).toEqual(phase === 2 ? detail?.regularSeason : detail?.playoffs);
+      }
+    }
   });
 
   it("maps box scores while keeping missing advanced observations unavailable", async () => {

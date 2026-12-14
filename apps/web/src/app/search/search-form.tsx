@@ -16,7 +16,7 @@ export function SearchForm({ term, season, phase }: {
   }, [term]);
 
   return (
-    <Form action="/search" role="search" className="directory-search-form" replace scroll={false}
+    <Form action="/search" prefetch={false} role="search" className="directory-search-form" replace scroll={false}
       onSubmit={() => clearTimeout(timer.current)}>
       {season && <input type="hidden" name="season" value={season} />}
       {phase && <input type="hidden" name="phase" value={phase} />}

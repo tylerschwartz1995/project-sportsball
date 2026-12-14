@@ -73,7 +73,6 @@ async function loadGamePageData({
         id: "box-score" as const,
         label: "Box Score",
         href: `/games/${game.nhlGameId}?view=box-score`,
-        prefetch: true,
       }
       : null,
     availability.scoring || availability.advanced

@@ -1,5 +1,11 @@
 import type { PoolConfig } from "pg";
 
+/** Bound experiments per server instance. The separate auth pool stays fixed. */
+export function webPoolMax(fallback = 2) {
+  const value = Number(process.env.SPORTSBALL_WEB_POOL_MAX);
+  return Number.isInteger(value) && value >= 1 && value <= 4 ? value : fallback;
+}
+
 export function connectionOptions(value: string, hosted = process.env.VERCEL === "1"): PoolConfig {
   const url = new URL(value);
   const neon = url.hostname.endsWith(".neon.tech");

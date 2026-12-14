@@ -5,7 +5,6 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
 } from "react";
 
 import type { WorkspaceWidth } from "@/components/ui/workspace-primitives";
@@ -14,7 +13,6 @@ export type ViewTab<T extends string = string> = {
   id: T;
   label: string;
   href: string;
-  prefetch?: boolean;
   preservedSearchParameters?: string[];
 };
 
@@ -64,9 +62,6 @@ function ViewTabLink<T extends string>({
   tab: ViewTab<T>;
   active: boolean;
 }) {
-  const [hasNavigationIntent, setHasNavigationIntent] = useState(false);
-  const allowIntentPrefetch = tab.prefetch !== false;
-
   return (
     <Link
       href={tab.href}
@@ -74,17 +69,8 @@ function ViewTabLink<T extends string>({
       data-preserved-search-parameters={
         tab.preservedSearchParameters?.join(" ")
       }
-      prefetch={tab.prefetch === true || hasNavigationIntent}
+      prefetch={active ? false : undefined}
       navigation="tabs"
-      onFocus={() => {
-        if (allowIntentPrefetch) setHasNavigationIntent(true);
-      }}
-      onMouseEnter={() => {
-        if (allowIntentPrefetch) setHasNavigationIntent(true);
-      }}
-      onTouchStart={() => {
-        if (allowIntentPrefetch) setHasNavigationIntent(true);
-      }}
     >
       <span>{tab.label}</span>
     </Link>

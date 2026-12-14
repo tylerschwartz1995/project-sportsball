@@ -1,6 +1,6 @@
 import "server-only";
 
-import { connectionOptions } from "./connection-options";
+import { connectionOptions, webPoolMax } from "./connection-options";
 
 import { readContext } from "./read-context";
 import { createHash } from "node:crypto";
@@ -22,9 +22,11 @@ function databaseUrl(): string {
 
 function getPool(): Pool {
   if (!globalDatabase.sportsballPool) {
+    const options = connectionOptions(databaseUrl());
     globalDatabase.sportsballPool = new Pool({
       statement_timeout: queryTimeout(),
-      ...connectionOptions(databaseUrl()),
+      ...options,
+      max: webPoolMax(options.max),
       application_name: "sportsball-web",
     });
     // Idle connections can fail outside a query's promise (for example on restart).

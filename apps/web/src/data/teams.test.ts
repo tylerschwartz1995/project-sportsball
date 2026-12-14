@@ -10,12 +10,37 @@ import {
   getTeamIdentityForSeason,
   getTeamSeasonProfile,
   listTeamsBySeason,
+  listTeamRecords,
+  getTeamSeasonDetail,
   listTeamSeasonIds,
 } from "@/data/teams";
 
 describe("listTeamsBySeason", () => {
   beforeEach(() => {
     queryMock.mockReset();
+  });
+
+  it("browses season records without scanning appearances or faceoffs", async () => {
+    queryMock.mockResolvedValue([]);
+    await listTeamRecords(20252026, 3);
+    expect(queryMock.mock.calls[0][1]).toEqual([20252026, 3]);
+    expect(queryMock.mock.calls[0][0]).not.toMatch(/game_events|player_game_stats|goalie_game_stats/);
+  });
+
+  it("only reads the five skater leaders for overview and limits roster work by tab", async () => {
+    queryMock.mockResolvedValue([]);
+    for (const view of ["overview", "skaters", "goalies"] as const) {
+      queryMock.mockClear();
+      await getTeamSeasonDetail(6, 20252026, 2, view);
+      expect(queryMock).toHaveBeenCalledTimes(2);
+      expect(queryMock.mock.calls[0][0]).not.toContain("game_events");
+      if (view === "overview") {
+        expect(queryMock.mock.calls[1][0]).toContain("LIMIT 5");
+        expect(queryMock.mock.calls[1][0]).not.toContain("player_game_stats");
+      } else {
+        expect(queryMock.mock.calls[1][0]).toContain(view === "skaters" ? "player_game_stats" : "official_goalie_season_stats");
+      }
+    }
   });
 
   it("maps historical identity and derived team totals", async () => {
