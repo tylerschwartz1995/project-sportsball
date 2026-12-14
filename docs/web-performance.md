@@ -191,8 +191,11 @@ matching directory for up to 30 seconds after viewing it in the same tab.
 Standings can supply the regular-season list only after the server confirms
 the membership and every record against the game results. Changes in season
 or phase, incomplete coverage, a hidden tab or signing out prevent reuse.
-The first visit without matching data waits for the server. Every tab still
-uses normal route navigation and access checks. No list is saved to disk.
+The first visit without matching data waits for the server. If fresh data
+arrives while someone is pressing a link, Teams keeps the original link in
+place through the click or tap. Cancelling the gesture shows the refreshed
+directory. Every tab still uses normal route navigation and access checks.
+No list is saved to disk.
 
 The response and rendering breakdown appears only when a completed response
 can be matched. A local sort, cached navigation or still-streaming response may
@@ -231,6 +234,9 @@ The suite also checks the following.
 - A signed-in fixture opens an upcoming game twice. An invalid ingestion token
   leaves an archived entry intact. An authorized refresh expires it, and the
   next repeat reuses the refreshed result.
+- Browser tests release a delayed Teams response between press and release.
+  They check that choosing a team stays in the app, cancelling stays on Teams
+  and both paths record the completed navigation.
 - A populated archive also verifies that the second page of 50 team lines
   needs no route or SQL request. Smoke tests cover local standings changes,
   history navigation, private access and the dashboard's offline behavior.

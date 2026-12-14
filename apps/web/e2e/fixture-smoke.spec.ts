@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.skip(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1", "Requires synthetic database fixtures");
 
@@ -495,7 +495,7 @@ test("Search accepts early typing and keeps the original page in history", async
   await expect(page.locator(".team-groups")).toBeVisible();
 });
 
-test("Teams from matching Standings has usable links before the fresh route arrives", async ({ page }) => {
+async function delayTeamsFromStandings(page: Page) {
   await page.goto("/standings?season=20252026");
   await expect.poll(() => page.evaluate(() =>
     performance.getEntriesByName("sportsball-document-content").length,
@@ -508,6 +508,12 @@ test("Teams from matching Standings has usable links before the fresh route arri
     await blocked;
     await route.continue();
   });
+  const team = page.locator('.team-groups a[href^="/teams/59?"]');
+  return { release, team, visits: () => visits };
+}
+
+test("Teams from matching Standings has usable links before the fresh route arrives", async ({ page }) => {
+  const { release, team, visits } = await delayTeamsFromStandings(page);
   try {
     if ((page.viewportSize()?.width ?? 1280) <= 767) {
       // The synthetic table is short. Exercise the fixed bottom bar from deep in a page.
@@ -518,11 +524,10 @@ test("Teams from matching Standings has usable links before the fresh route arri
       expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     }
     await page.locator('.site-navigation a[href^="/teams"]').click();
-    const team = page.locator('.team-groups a[href^="/teams/59?"]');
     await expect(team).toBeVisible();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(team).toHaveAttribute("href", /returnTo=%2Fteams%3Fseason%3D20252026/);
-    await expect.poll(() => visits).toBe(1);
+    await expect.poll(visits).toBe(1);
     await team.click();
     await expect(page).toHaveURL(/\/teams\/59\?/);
     await expect(page.locator(".team-match")).toBeVisible();
@@ -532,20 +537,62 @@ test("Teams from matching Standings has usable links before the fresh route arri
   await expect(page.locator(".navigation-progress")).toBeEmpty();
 });
 
-test("an early Teams selection survives refresh without changing the previous URL", async ({ page }) => {
-  await page.goto("/standings?season=20252026");
-  await expect.poll(() => page.evaluate(() =>
-    performance.getEntriesByName("sportsball-document-content").length,
-  )).toBe(1);
-  let release!: () => void;
-  const blocked = new Promise<void>(resolve => { release = resolve; });
-  let requests = 0;
-  await page.route(url => url.pathname === "/teams" && url.searchParams.has("_rsc"), async route => {
-    requests++;
-    await blocked;
-    await route.continue();
+for (const action of ["open", "cancel"]) {
+  test("Teams refresh mid-press lets the user " + action + " a selection", async ({ page, isMobile, browserName }) => {
+    const { release, team, visits } = await delayTeamsFromStandings(page);
+    // Playwright's tap combines touchstart and touchend. Split them so that
+    // the server response always arrives during the gesture.
+    const touch = isMobile && browserName === "chromium" ? await page.context().newCDPSession(page) : null;
+    const start = await page.evaluate(() => performance.timeOrigin);
+    try {
+      await page.locator('.site-navigation a[href^="/teams"]').click();
+      await expect(team).toBeInViewport();
+      if (touch) {
+        const box = (await team.boundingBox())!;
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+        });
+      } else {
+        await team.hover();
+        await page.mouse.down();
+      }
+      release();
+      await expect(page).toHaveURL(/\/teams\?season=20252026$/);
+      if (touch) {
+        await touch.send("Input.dispatchTouchEvent", {
+          type: action === "open" ? "touchEnd" : "touchCancel", touchPoints: [],
+        });
+      } else {
+        if (action === "cancel") await page.mouse.move(2, 2);
+        await page.mouse.up();
+      }
+    } finally {
+      release();
+      await touch?.detach();
+    }
+    if (action === "open") {
+      await expect(page).toHaveURL(/\/teams\/59\?/);
+      await expect(page.locator(".team-match")).toBeVisible();
+    } else {
+      await expect(page.locator('[data-scroll-content-ready^="/teams?"]')).toBeAttached();
+      await expect(page).toHaveURL(/\/teams\?season=20252026$/);
+    }
+    await expect.poll(() => page.evaluate(() =>
+      performance.getEntriesByName("sportsball-navigation-content").length,
+    )).toBe(1);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(start);
+    expect(visits()).toBe(1);
+    await expect(page.locator(".navigation-progress")).toBeEmpty();
+    if (action === "open") {
+      await page.goBack();
+      await expect(page).toHaveURL(/\/teams\?season=20252026$/);
+      await expect(team).toBeVisible();
+    }
   });
-  const team = page.locator('.team-groups a[href^="/teams/59?"]');
+}
+
+test("an early Teams selection survives refresh without changing the previous URL", async ({ page }) => {
+  const { release, team, visits } = await delayTeamsFromStandings(page);
   const mobile = (page.viewportSize()?.width ?? 1280) <= 767;
   try {
     await page.locator('.site-navigation a[href^="/teams"]').click();
@@ -558,7 +605,7 @@ test("an early Teams selection survives refresh without changing the previous UR
   }
   await expect(page).toHaveURL(mobile ? /\/teams\?season=20252026#group-1$/ : /\/teams\?season=20252026$/);
   await expect(mobile ? page.locator("#group-1") : team).toBeFocused();
-  expect(requests).toBe(1);
+  expect(visits()).toBe(1);
   await page.goBack();
   await expect(page).toHaveURL(/\/standings\?season=20252026$/);
   await expect(page.locator(".workspace-standings-table").first()).toBeVisible();
