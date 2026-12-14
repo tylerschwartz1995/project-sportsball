@@ -253,8 +253,10 @@ Pacific schedule, AWS rehearsal, activation and rollback.
 ## Hosted deployment preparation
 
 The personal site uses Neon PostgreSQL, Vercel Hobby and private S3 files.
-GitHub Actions remains the scheduled writer until the Fargate cutover and
-continues to support manual recovery and backups. Access uses passkeys and
+The [Fargate schedule](docs/completed-games.md) checks for completed games
+throughout game days and runs overnight and morning corrections. GitHub
+Actions provides manual recovery and a fallback schedule. Games opens to the
+previous night until 7 a.m. Pacific. Access uses passkeys and
 Neon Auth email codes. The website is deployed at
 [Sportsball](https://sportsball-iota.vercel.app), using the restored Neon database.
 Daily ingestion has been active since September 30, 2026; scheduled monthly

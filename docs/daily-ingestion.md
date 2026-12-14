@@ -2,25 +2,18 @@
 
 ## Operating contract
 
-Neon/Vercel/GitHub Actions is the selected deployment. See
-[hosted preparation](hosted-preparation.md). **Daily production ingestion was activated
-on September 30, 2026, with Tyler’s explicit approval.**
-All Actions jobs require `HOSTED_JOBS_ENABLED=true`, including manual dispatch.
-Scheduled ingestion also requires `DAILY_INGESTION_ENABLED=true`; daily backup
-uses `DATABASE_BACKUP_ENABLED=true`. The hosted job and daily ingestion flags are
-true; the backup schedule flag remains false. See the
-[activation record](hosted-readiness.md#daily-ingestion-activation--september-30-2026).
+The site publishes completed-game statistics. EventBridge Scheduler starts
+Fargate checks for new NHL finals, a full 2:15 a.m. recovery and a 9:15 a.m.
+correction run in Vancouver time. See [completed-game operations](completed-games.md)
+for the five windows, publication rules, verification and rollback.
 
-The site publishes completed-game statistics. The separate
-[completed-game worker and Fargate release procedure](completed-games.md) cover
-incremental checks, rollout and rollback. Live scores remain out of scope.
-Until the AWS cutover, GitHub's overnight run targets
-1 a.m. Vancouver time once daily using the `America/Vancouver` timezone.
-Delayed source updates are picked up on the next daily run, or through a manual rerun when needed. This is an intended start time, not
-a publication guarantee. GitHub schedules
-can be delayed or dropped. See [GitHub scheduling documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+While AWS scheduling is enabled, keep GitHub's `DAILY_INGESTION_ENABLED=false`.
+Keep `HOSTED_JOBS_ENABLED=true` for manual recovery. Monthly backups remain
+disabled separately with `DATABASE_BACKUP_ENABLED=false`. The original
+[GitHub activation record](hosted-readiness.md#daily-ingestion-activation--september-30-2026)
+describes the fallback as of September 30, 2026.
 
-The coordinator owns data policy; Actions only invokes it. The same command
+The coordinator owns data policy. The same command
 runs locally against PostgreSQL using Python and Polars. The website reads
 stored data only and never fetches NHL or MoneyPuck while rendering.
 
@@ -62,7 +55,7 @@ stored data only and never fetches NHL or MoneyPuck while rendering.
    download timestamps.
 9. Refresh official standings, attempt up to 100 missing player profiles, and
    rebuild descriptive schedule context if core ingestion has no failures.
-10. Finish the parent audit. Actions runs health diagnostics even after an
+10. Finish the parent audit. The hosted runner checks health even after an
     ingestion failure and optionally expires configured website caches after
     successful core publication.
 
@@ -139,12 +132,12 @@ The first run after migration enrolls the resolved season. This is not a full
 archive bootstrap. Existing historical backfill commands still prepare earlier
 seasons; explicitly select a missed older season if it was never enrolled.
 
-## GitHub Actions operation
+## GitHub Actions recovery
 
-- `.github/workflows/daily-ingestion.yml`: 1 a.m. Vancouver time once daily, manual overrides,
+- `.github/workflows/daily-ingestion.yml`: optional 1 a.m. Vancouver fallback, manual overrides,
   schema verification, coordinator, health checks and optional cache invalidation.
 - `.github/workflows/ingestion-health.yml`: manual-only, dedicated read credentials.
-- `.github/workflows/database-backup.yml`: 07:17 UTC, direct PG18 dump to private S3.
+- `.github/workflows/database-backup.yml`: first of the month at 07:17 UTC when enabled, direct PG18 dump to private S3.
 - Jobs run only on main and require explicit hosted/schedule enable flags.
 - Daily jobs never apply migrations; release migrations run separately as owner.
 - Health still runs after a normal unsuccessful ingestion exit. Hard termination
@@ -174,7 +167,8 @@ remain deployment prerequisites, not evidence supplied by unit tests.
 
 ## Source-change runbook
 
-1. Inspect the Actions summary and the parent/child audited failure.
+1. Inspect the ECS exit code, CloudWatch logs and parent/child audit. For a
+   GitHub recovery run, check the Actions summary.
 2. Identify source unavailability, schema change, missing identity, or DB error.
 3. Preserve existing facts and retained source artifacts; repair the adapter
    with a small recorded fixture and run the relevant isolated database tests.

@@ -189,11 +189,12 @@ specific domain or infrastructure responsibility.
 
 ### Scheduling and monitoring
 
-The `daily-update` Python coordinator owns refresh ordering and can be invoked
-by any scheduler. GitHub Actions provides manual dispatches and the active
-once-daily 1 a.m. Vancouver time (`America/Vancouver`) production schedule,
-enabled September 30, 2026 after hosted rehearsal, recovery validation, and explicit approval. Scheduler
-configuration does not contain ingestion domain logic.
+EventBridge Scheduler launches short-lived Fargate tasks in Oregon. The
+`completed-games` coordinator publishes new finals. The `daily-update`
+coordinator owns overnight recovery and morning corrections. Both share a
+PostgreSQL session lock. GitHub Actions provides manual recovery and the
+original once-daily fallback. Keep one scheduled writer active. See the
+[schedule and rollback instructions](completed-games.md).
 
 Every parent and child run records its status, input range, row counts, errors,
 and duration. Recent final games are deliberately re-fetched to capture NHL
