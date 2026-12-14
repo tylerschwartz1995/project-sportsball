@@ -4,7 +4,7 @@ import { parseNhlId } from "@/contracts/entity";
 import {
   gameTypeForPhase, parseSeasonPhase
 } from "@/contracts/season-phase";
-import { getPlayerCareer, getPlayerCareerAdvanced, getPlayerDetail } from "@/data/performance-cache";
+import { getPlayerCareerAdvanced, getPlayerProfile } from "@/data/performance-cache";
 import { notFound } from "next/navigation";
 import "server-only";
 import { PlayerPageProps, firstValue } from './logic';
@@ -18,14 +18,14 @@ async function loadPlayerPageData({
     notFound();
   }
   const phase = parseSeasonPhase(firstValue(pageParams.phase));
-  const [detail, careerArchive, careerAdvanced] = await Promise.all([
-    getPlayerDetail(nhlPlayerId),
-    getPlayerCareer(nhlPlayerId),
+  const [profile, careerAdvanced] = await Promise.all([
+    getPlayerProfile(nhlPlayerId),
     phase === "regular" ? getPlayerCareerAdvanced(nhlPlayerId) : [],
   ]);
-  if (!detail) {
+  if (!profile) {
     notFound();
   }
+  const { detail, career: careerArchive } = profile;
   const careerKeys = new Set(
     careerArchive.map((row) => `${row.kind}-${row.seasonId}-${row.gameType}`),
   );

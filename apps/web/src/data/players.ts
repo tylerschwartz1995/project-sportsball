@@ -11,6 +11,7 @@ import type { PageSlice } from "@/lib/directory";
 import type { PlayerPositionFilter } from "@/lib/player-position";
 import type { TeamIdentity } from "@/contracts/team";
 import { query } from "@/data/database";
+import { playerCareerSelect, type CareerSeason } from "./player-career";
 
 type PlayerProfileRow = {
   id: number;
@@ -511,12 +512,24 @@ function goalieDirectoryOrder(sort: string, direction: "asc" | "desc"): string {
   return clauses.join(", ");
 }
 
-export async function getPlayerDetail(
-  nhlPlayerId: number,
-): Promise<PlayerDetail | null> {
-  const [profileRows, skaterRows, goalieRows] = await Promise.all([
-    query<PlayerProfileRow>(
-      `
+/** Keep the public detail contract independent of the all-time career table. */
+export async function getPlayerDetail(nhlPlayerId: number): Promise<PlayerDetail | null> {
+  return (await readPlayer(nhlPlayerId, false))?.detail ?? null;
+}
+
+export function getPlayerProfile(nhlPlayerId: number) {
+  return readPlayer(nhlPlayerId, true);
+}
+
+// Return a single player's short, ordered histories in the same database
+// snapshot. Leave the second pooled connection available for advanced stats.
+async function readPlayer(nhlPlayerId: number, includeCareer: boolean) {
+  const [row] = await query<PlayerProfileRow & {
+    skaters: SkaterRow[] | null;
+    goalies: GoalieRow[] | null;
+    career?: CareerSeason[] | null;
+  }>(
+    `
         SELECT
           player.id::integer AS id,
           player.nhl_id::integer AS nhl_player_id,
@@ -534,39 +547,31 @@ export async function getPlayerDetail(
           player.draft_year,
           player.draft_team_abbrev,
           player.draft_round,
-          player.draft_overall_pick
+          player.draft_overall_pick,
+          (SELECT json_agg(skater) FROM (
+            ${skaterSelect}
+            WHERE player.nhl_id = $1
+            ORDER BY stats.season_id DESC, stats.game_type
+          ) AS skater) AS skaters,
+          (SELECT json_agg(goalie) FROM (
+            ${goalieSelect}
+            WHERE player.nhl_id = $1
+            ORDER BY stats.season_id DESC, stats.game_type
+          ) AS goalie) AS goalies
+          ${includeCareer ? `, (SELECT json_agg(season) FROM (${playerCareerSelect}) AS season) AS career` : ""}
         FROM players AS player
         WHERE player.nhl_id = $1
-      `,
-      [nhlPlayerId],
-    ),
-    query<SkaterRow>(
-      `
-        ${skaterSelect}
-        WHERE player.nhl_id = $1
-        ORDER BY stats.season_id DESC, stats.game_type
-      `,
-      [nhlPlayerId],
-    ),
-    query<GoalieRow>(
-      `
-        ${goalieSelect}
-        WHERE player.nhl_id = $1
-        ORDER BY stats.season_id DESC, stats.game_type
-      `,
-      [nhlPlayerId],
-    ),
-  ]);
-
-  const profileRow = profileRows[0];
-  if (!profileRow) {
-    return null;
-  }
-
+    `,
+    [nhlPlayerId],
+  );
+  if (!row) return null;
   return {
-    profile: mapProfile(profileRow),
-    skaterSeasons: skaterRows.map(mapSkater),
-    goalieSeasons: goalieRows.map(mapGoalie),
+    detail: {
+      profile: mapProfile(row),
+      skaterSeasons: (row.skaters ?? []).map(mapSkater),
+      goalieSeasons: (row.goalies ?? []).map(mapGoalie),
+    },
+    career: row.career ?? [],
   };
 }
 

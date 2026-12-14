@@ -1,7 +1,7 @@
 import "server-only";
 import { gameSeasonId, seasonRead, sharedRead } from "./shared-cache";
-import { getPlayerDetail as getPlayerDetailRead } from "./players";
-import { getPlayerCareer as getPlayerCareerRead, getPlayerCareerAdvanced as readCareerAdvanced } from "./player-career";
+import { getPlayerProfile as readPlayerProfile } from "./players";
+import { getPlayerCareerAdvanced as readCareerAdvanced } from "./player-career";
 import { getPlayerGameLog as getPlayerGameLogRead, listPlayerGameSeasonIds as listPlayerGameSeasonIdsRead } from "./game-logs";
 import { getMatchup as getMatchupRead } from "./matchup";
 import { getGameHeader as readHeader, getGameBoxScore as getGameBoxScoreRead, getGameTeamTotals as readTeamTotals, getTeamSchedule as getTeamScheduleRead, getGamesByDate as getGamesByDateRead, listGameDates as listGameDatesRead } from "./games";
@@ -12,8 +12,7 @@ import { listAdvancedTeamLeaders as listAdvancedTeamLeadersRead } from "./advanc
 import { teamLineRow } from "@/lib/team-lines";
 import { listMoneyPuckSeasonUnits as listMoneyPuckSeasonUnitsRead } from "./season-units";
 
-export const getPlayerDetail = sharedRead("getPlayerDetail-v1", getPlayerDetailRead, 300, ["statistics"]);
-export const getPlayerCareer = sharedRead("getPlayerCareer-v3", getPlayerCareerRead, 300, ["statistics"]);
+export const getPlayerProfile = sharedRead("player-profile-v1", readPlayerProfile, 300, ["statistics"]);
 export const getPlayerCareerAdvanced = sharedRead("getPlayerCareerAdvanced-v1", readCareerAdvanced, 300, ["statistics"]);
 export const getPlayerGameLog = seasonRead("getPlayerGameLog-v1", getPlayerGameLogRead, (_, season) => season);
 export const listPlayerGameSeasonIds = sharedRead("listPlayerGameSeasonIds-v1", listPlayerGameSeasonIdsRead, 300, ["statistics"]);

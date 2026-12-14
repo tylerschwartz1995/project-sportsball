@@ -181,7 +181,7 @@ async function journey(browser, origin, device, round) {
   await follow("teams/directory", ".site-navigation a[href^='/teams']", ".team-groups", 1);
   await follow("teams/profile", `.team-groups a[href^='/teams/${team}?']`, ".team-match", 6);
   await follow("players/directory", ".site-navigation a[href^='/players']", ".player-leaders a[href^='/players/']", 1);
-  await follow("players/profile", ".player-leaders a[href^='/players/']", ".modern-player-identity", 5);
+  await follow("players/profile", ".player-leaders a[href^='/players/']", ".modern-player-identity", 2);
   await follow("search", ".site-navigation a[href^='/search']", "input[type=search]", 0);
   const previous = await count();
   const beforeSearch = records.length;

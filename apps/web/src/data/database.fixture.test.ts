@@ -1,4 +1,4 @@
-import { listGoalieDirectoryPage, listPlayerLeaders, listSkaterDirectoryPage } from "@/data/players";
+import { getPlayerDetail, getPlayerProfile, listGoalieDirectoryPage, listPlayerLeaders, listSkaterDirectoryPage } from "@/data/players";
 import { getMoneyPuckGameAnalytics } from "@/data/advanced-game";
 import { closeDatabasePool } from "@/data/database";
 import { getServiceHealth } from "@/data/health";
@@ -117,6 +117,15 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
     expect(history[0]).toMatchObject({ seasonId: 19171918, points: 7 });
     const career = await getPlayerCareer(8470001);
     expect(career.map(row => [row.gameType, row.points]).sort()).toEqual([[2, 3], [3, 1]]);
+  });
+
+  it("keeps combined profile reads identical to individual careers and API details", async () => {
+    for (const id of [8470001, 8470002]) {
+      expect(await getPlayerProfile(id)).toEqual({
+        detail: await getPlayerDetail(id), career: await getPlayerCareer(id),
+      });
+    }
+    expect(await getPlayerProfile(9999999)).toBeNull();
   });
 
 });

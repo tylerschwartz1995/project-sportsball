@@ -6,9 +6,19 @@ import { buildGameFlow } from "@/lib/game-flow";
 import { getGameBoxScore, getGameHeader, getGameSummary, getGameTeamTotals, getTeamSchedule } from "./games";
 import { eligibleLeaders, listAdvancedGoalieLeaders, listAdvancedSkaterLeaders } from "./advanced-leaderboard";
 import { getMoneyPuckGameAnalytics } from "./advanced-game";
+import { getPlayerDetail, getPlayerProfile } from "./players";
+import { getPlayerCareer } from "./player-career";
 
 describe.skipIf(process.env.SPORTSBALL_RUN_WEB_DATABASE_TESTS !== "1")("performance query semantics", () => {
   afterAll(closeDatabasePool);
+
+  it("returns complete skater, goalie and archived careers with the profile", async () => {
+    for (const id of [8478402, 8475883, 8447400]) {
+      const result = await getPlayerProfile(id);
+      expect(result?.detail).toEqual(await getPlayerDetail(id));
+      expect(result?.career).toEqual(await getPlayerCareer(id));
+    }
+  });
 
   it("matches season records and full single-team totals across both phases", async () => {
     for (const phase of [2, 3]) {
