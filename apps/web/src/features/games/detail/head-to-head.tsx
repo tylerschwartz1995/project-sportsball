@@ -44,7 +44,6 @@ export function HeadToHead({
             game={game}
             records={[stats.aRecord, stats.bRecord]}
             rows={[
-              ["Goals", stats.aGoals, stats.bGoals, "integer"],
               ["Goals / game", stats.aRate, stats.bRate, "rate"],
               ["5v5 xG%", stats.aShare, stats.bShare, "percent"],
               ["Shots / game", stats.aShots, stats.bShots, "rate"],

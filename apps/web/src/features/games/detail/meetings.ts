@@ -43,8 +43,6 @@ export function summarizeMeetings(rows: Meeting[], playoffs: boolean) {
     bWins,
     aRecord: record(aWins, bWins, "a"),
     bRecord: record(bWins, aWins, "b"),
-    aGoals: total("aGoals"),
-    bGoals: total("bGoals"),
     aRate: perGame(total("aGoals")),
     bRate: perGame(total("bGoals")),
     aShots: perGame(total("aShots")),

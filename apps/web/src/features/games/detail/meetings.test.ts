@@ -29,8 +29,6 @@ it("keeps preview order and weights expected goals by volume", () => {
   expect(summarizeMeetings(rows, false)).toMatchObject({
     aRecord: "1–1–0",
     bRecord: "1–0–1",
-    aGoals: 4,
-    bGoals: 6,
     aRate: 2,
     bRate: 3,
     aShots: 29,
@@ -54,7 +52,7 @@ it("suppresses incomplete metrics without losing covered values", () => {
     aShare: null,
     bShare: null,
     bRecord: "—",
-    aGoals: 6,
+    aRate: 3,
   });
 });
 
