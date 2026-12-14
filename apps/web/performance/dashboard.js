@@ -50,6 +50,7 @@ function groups(items) {
   return result;
 }
 const byCount = count => `${format(count)} sample${count === 1 ? "" : "s"}`;
+const pageFields = new Set(["requests", "nodes", "bytes", "queries"]);
 const measurements = [
   ["NAV_CONTENT", "Page navigation", "Click to visible content, including rendering and two animation frames."],
   ["PAGE_CONTENT", "Initial page load", "Start of document request to visible, interactive primary content."],
@@ -57,6 +58,10 @@ const measurements = [
   ["responseMs", "Response received", "Submission to end of the matching response. Includes network, server time and data transfer."],
   ["renderMs", "After response", "Time from a matched response finishing to the content marker."],
   ["debounceMs", "Search typing delay", "Time between the last keystroke and the search request."],
+  ["requests", "Background requests", "Automatic page requests before any interaction."],
+  ["nodes", "Page elements", "Number of HTML elements in the loaded document."],
+  ["bytes", "HTML transfer", "Compressed document transfer in bytes, excluding scripts, images and stylesheets."],
+  ["queries", "Initial SQL calls", "Database calls during each document load, including work from background requests."],
   ["page-read", "Page data", "Time inside the server data loader. Streamed game panels are measured separately."],
   ["session-check", "Session checks", "Session validation on authorized page requests."],
   ["poolWaitMs", "Connection wait", "Time waiting for a database connection, including connection setup."],
@@ -69,11 +74,12 @@ const measurements = [
   ["FID", "First input", "Delay before handling the first input."],
 ];
 function measured(items, key) {
+  if (pageFields.has(key)) return items.filter(r => r.event === "page-budget" && Number.isFinite(r[key]));
   if (key.endsWith("Ms")) return items.filter(r => Number.isFinite(r[key]));
   return items.filter(r => r.name === key || r.event === key);
 }
 function seriesField(key) {
-  if (key.endsWith("Ms")) return key;
+  if (key.endsWith("Ms") || pageFields.has(key)) return key;
   return key === "page-read" || key === "session-check" ? "durationMs" : "value";
 }
 
@@ -191,7 +197,7 @@ function showLatency() {
   const key = metric.value;
   if (!key) return;
   const field = seriesField(key);
-  const unit = key === "CLS" ? v => v == null ? "—" : v.toFixed(3) : ms;
+  const unit = pageFields.has(key) ? format : key === "CLS" ? v => v == null ? "—" : v.toFixed(3) : ms;
   const earlier = groups(measured(filtered(runs.get(previous.value) ?? []), key));
   const series = Array.from(runs.keys()).sort().filter(id => id <= run.value).slice(-12)
     .map(id => ({ run: id, groups: groups(measured(filtered(runs.get(id)), key)) }));
@@ -206,6 +212,8 @@ function showLatency() {
     };
   });
   const peak = max(data, "p95");
+  byId("latency-title").textContent = pageFields.has(key) ? "Page weight by destination" :
+    key === "CLS" ? "Layout stability by destination" : "Latency by destination";
   byId("scope").textContent = measurements.find(item => item[0] === key)[2] +
     " Dark bars show the median. Lighter bars extend to the 95th percentile.";
   byId("latencies").replaceChildren(table("Destination timing", data, [

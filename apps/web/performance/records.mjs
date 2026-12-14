@@ -5,6 +5,7 @@ import { performanceRoute, validRouteContext } from "../src/lib/performance-rout
 export const routes = {
   home: "Home",
   "games/directory": "Games",
+  "games/scheduled": "Upcoming games",
   "games/detail": "Game detail",
   "games/preview": "Game preview",
   "games/scoring": "Scoring",

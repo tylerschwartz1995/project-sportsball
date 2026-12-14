@@ -19,6 +19,10 @@ test("the local performance report works offline with separate sources and no ap
     reading, { ...reading, run: prior, recordedAt: prior, value: 100 },
     { ...reading, value: 30, route: "players/directory" },
     { ...reading, device: "mobile", value: 150 },
+    { source: "fixture", run: recordedAt, recordedAt, device: "desktop",
+      event: "page-budget", route: "teams/directory", nodes: 750, bytes: 12500, requests: 0 },
+    { source: "fixture", run: prior, recordedAt: prior, device: "desktop",
+      event: "page-budget", route: "teams/directory", nodes: 1500, bytes: 25000, requests: 12 },
     { source: "production", event: "slow-database-query", durationMs: 540,
       route: "games/detail", poolWaitMs: 510, executionMs: 30, recordedAt },
   ];
@@ -32,8 +36,12 @@ test("the local performance report works offline with separate sources and no ap
   await page.goto(pathToFileURL(join(home, ".sportsball", "performance", "index.html")).href);
   await expect(page.locator("#latencies tbody tr").first()).toContainText("Teams");
   await expect(page.locator("#latencies tbody tr").first()).toContainText("-50%");
-  await page.getByRole("button", { name: "Destination" }).click();
+  await page.locator("#latencies").getByRole("button", { name: "Destination" }).click();
   await expect(page.locator("#latencies tbody tr").first()).toContainText("Players");
+  await page.getByLabel("Measurement").selectOption("requests");
+  await expect(page.locator("#latencies tbody tr").first()).toContainText("-100%");
+  await page.getByLabel("Measurement").selectOption("nodes");
+  await expect(page.locator("#latencies tbody tr").first()).toContainText("750");
   await page.getByLabel("Device").selectOption("mobile");
   await expect(page.locator("#summary")).toContainText("150 ms");
   await page.getByLabel("Source").selectOption("production");

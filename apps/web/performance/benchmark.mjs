@@ -77,6 +77,11 @@ async function verifyRefresh(origin, token, events) {
 function checkBudgets() {
   for (const device of ["desktop", "mobile"]) {
     const times = records.filter(r => r.device === device && r.event === "web-vital");
+    const delays = times.filter(r => r.name === "SEARCH_CONTENT").map(r => r.debounceMs);
+    assert.equal(delays.length, rounds);
+    assert.ok(delays.every(Number.isFinite), "Missing search typing delay");
+    const delay = delays.sort((a, b) => a - b)[Math.floor(rounds / 2)];
+    if (delay < 100 || delay >= 290) failures.push(`Unexpected median search delay on ${device}`);
     for (const [name, desktop, mobile] of [
       ["NAV_CONTENT", 250, 900],
       ["SEARCH_CONTENT", 600, 1100],
@@ -102,10 +107,11 @@ function checkBudgets() {
       if (row.nodes > 2300 || row.bytes > 85_000 || !row.bytes) failures.push(`Page size on ${row.route}`);
       if (row.queries > row.maxQueries) failures.push(`Unexpected SQL on ${row.route}`);
     }
-    if (row.name === "SEARCH_CONTENT" && !(row.debounceMs >= 100 && row.debounceMs < 290)) {
-      failures.push("Unexpected search delay");
-    }
   }
+  const queued = records.filter(row => row.event === "page-read");
+  assert.ok(queued.length, "No server read measurements");
+  assert.ok(queued.every(row => row.maxPoolWaitMs < 1000 && row.maxQueued <= 4),
+    "Server requests are overwhelming the two-connection pool");
   assert.ok(records.some(r => r.event === "database-query"), "No SQL measurements");
   assert.ok(records.some(r => r.event === "page-read" && r.cacheHits > 0), "No cache hits");
   if (fixture) assert.ok(records.some(r => r.event === "session-check"), "Missing auth timings");
@@ -190,13 +196,27 @@ async function journey(browser, origin, device, round) {
   if (queriesSince(beforeSearch) !== 1) failures.push("Expected one database lookup for a submitted search");
   await page.locator('[aria-label="Player search results"] a').first().waitFor();
   await open("teams/lines", `/teams/${team}?season=20252026&view=lines`, ".mobile-detail-filters", 3);
-  if (!fixture) assert.equal(await page.locator("#team-lines tbody tr").count(), 50);
+  if (!fixture) {
+    assert.equal(await page.locator("#team-lines tbody tr").count(), 50);
+    const beforePage = records.length;
+    const requests = () => page.evaluate(() => performance.getEntriesByType("resource")
+      .filter(r => r.name.includes("_rsc=")).length);
+    const initial = await requests();
+    await follow("teams/lines", ".workspace-pagination a[href*='linePage=2']", "#team-lines tbody tr", 0);
+    assert.equal(new URL(page.url()).searchParams.get("linePage"), "2");
+    assert.equal(await requests(), initial, "Line pagination requested another page");
+    assert.equal(queriesSince(beforePage), 0);
+  }
   await open("analytics/directory", "/analytics?season=20252026&type=skaters", ".workspace-analytics-filters", 1);
   const beforeFilter = records.length;
   const beforeChange = await count();
   await page.locator('select[name="minimum"]').selectOption("100");
   await measure("analytics/filters", "NAV_CONTENT", beforeChange);
   if (queriesSince(beforeFilter)) failures.push("Workload filter repeated the ranking query");
-  if (fixture) await open("games/preview", "/games/2026020001", ".game-detail h1", 4);
+  if (fixture) {
+    await open("games/scheduled", "/games?season=20262027&date=2026-10-10", ".slate-game", 2);
+    await follow("games/preview", "a[href^='/games/2026020001']", ".pregame", 4);
+    await open("games/preview", "/games/2026020001", ".pregame", 0);
+  }
   await page.close();
 }
