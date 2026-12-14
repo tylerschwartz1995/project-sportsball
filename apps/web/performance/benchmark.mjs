@@ -182,7 +182,7 @@ async function journey(browser, origin, device, round) {
   }
 
   await open("games/directory", `/games?season=20252026&date=${date}`, ".slate-game", 3);
-  await follow("games/detail", `a[href^='/games/${game}']`, ".game-detail h1", 6);
+  await follow("games/detail", `a[href^='/games/${game}']`, ".game-detail h1", fixture ? 5 : 2);
   await follow("standings/directory", ".site-navigation a[href^='/standings']", ".standings-page", 2);
   await follow("teams/directory", ".site-navigation a[href^='/teams']", ".team-groups", 1);
   await follow("teams/profile", `.team-groups a[href^='/teams/${team}?']`, ".team-match", 6);
@@ -215,7 +215,7 @@ async function journey(browser, origin, device, round) {
   if (queriesSince(beforeFilter)) failures.push("Workload filter repeated the ranking query");
   if (fixture) {
     await open("games/scheduled", "/games?season=20262027&date=2026-10-10", ".slate-game", 2);
-    await follow("games/preview", "a[href^='/games/2026020001']", ".pregame", 4);
+    await follow("games/preview", "a[href^='/games/2026020001']", ".pregame", 2);
     await open("games/preview", "/games/2026020001", ".pregame", 0);
   }
   await page.close();
