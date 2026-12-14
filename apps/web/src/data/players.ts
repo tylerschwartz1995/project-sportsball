@@ -383,7 +383,7 @@ async function listDirectoryPage<Row extends Record<string, unknown>, Player>({
         WHERE ${where}
         ORDER BY ${orderBy}
         LIMIT ${limit}
-        OFFSET LEAST(${page}::bigint, (totals.total - 1) / ${limit}) * ${limit}
+        OFFSET LEAST(${page}::bigint, GREATEST(totals.total - 1, 0) / ${limit}) * ${limit}
       ) AS result
     `,
     [...values, pageSize, optionsPage(requestedPage) - 1],

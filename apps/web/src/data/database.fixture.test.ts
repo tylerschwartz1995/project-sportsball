@@ -1,8 +1,9 @@
-import { listPlayerLeaders } from "@/data/players";
+import { listGoalieDirectoryPage, listPlayerLeaders, listSkaterDirectoryPage } from "@/data/players";
 import { getMoneyPuckGameAnalytics } from "@/data/advanced-game";
 import { closeDatabasePool } from "@/data/database";
 import { getServiceHealth } from "@/data/health";
-import { getGameBoxScore, getGamesByDate } from "@/data/games";
+import { getGameBoxScore, getGameHeader, getGamesByDate, getGameTeamTotals } from "@/data/games";
+import { getGamePlayByPlay } from "@/data/play-by-play";
 import { getPlayerCareer } from "@/data/player-career";
 import { findPlayers, findTeams } from "@/data/player-search";
 import { listScheduleSeasons, listSeasons } from "@/data/seasons";
@@ -35,6 +36,24 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
     expect(health.database).toBe("ok");
     expect(Array.isArray(health.datasets)).toBe(true);
     expect(JSON.stringify(health)).not.toContain("error_message");
+  });
+
+  it("clamps stale page numbers in one read, including an empty one-row page", async () => {
+    const options = {
+      seasonId: 20252026, requestedPage: Number.MAX_SAFE_INTEGER, pageSize: 1,
+      sort: "points", direction: "desc", query: "", country: "", region: "", city: "", minGames: 0,
+    } as const;
+    const skaters = { ...options, position: "F", minGoals: 0, minAssists: 0, minPoints: 0 } as const;
+    expect(await listSkaterDirectoryPage(skaters)).toMatchObject({
+      currentPage: 1, totalPages: 1, totalItems: 1,
+      items: [{ nhlPlayerId: 8470001, points: 3, teams: [{ abbreviation: "UTA" }] }],
+    });
+    expect(await listSkaterDirectoryPage({ ...skaters, gameType: 3 })).toMatchObject({
+      items: [{ nhlPlayerId: 8470001, points: 1 }],
+    });
+    const empty = { currentPage: 1, totalPages: 1, totalItems: 0, firstItem: 0, lastItem: 0, items: [] };
+    expect(await listSkaterDirectoryPage({ ...skaters, query: "absent" })).toEqual(empty);
+    expect(await listGoalieDirectoryPage({ ...options, minWins: 0, minSavePercentage: 0 })).toEqual(empty);
   });
 
   it("distinguishes statistical seasons from future schedule-only seasons", async () => {
@@ -73,6 +92,23 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
     expect(covered?.teamSituations[0]).toMatchObject({
       team: { name: "Utah Hockey Club" }, expectedGoalsFor: 0, expectedGoalsAgainst: null,
     });
+  });
+
+  it("preserves official roster rows and distinguishes missing coverage from a measured zero", async () => {
+    const skaters = await getTeamSeasonDetail(59, 20252026, 2, "skaters");
+    expect(skaters?.skaters).toMatchObject([{
+      nhlPlayerId: 8470001, points: 3, individualExpectedGoals5on5: null, onIceExpectedGoalsPercentage5on5: null,
+    }]);
+    const goalies = await getTeamSeasonDetail(59, 20252026, 2, "goalies");
+    expect(goalies?.goalies).toEqual([]);
+    expect((await getGameHeader(2025020001))?.availability).toEqual({
+      scoring: false, boxScore: true, advanced: false,
+    });
+    expect((await getGamePlayByPlay(2025020001, "scoring")).events).toEqual([]);
+    expect(await getGameTeamTotals(2025020001)).toMatchObject([
+      { hits: 1, blockedShots: 0, saves: null, faceoffsWon: null },
+      { hits: null, blockedShots: null, saves: null, faceoffsWon: null },
+    ]);
   });
 
   it("retrieves all-time careers and retains unavailable historical fields", async () => {
