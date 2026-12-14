@@ -95,10 +95,12 @@ goes through the normal server checks.
 
 A visible link alone does not load its destination. Deliberate hover and
 keyboard focus can warm a link after 100 ms. Games links warm only shared
-static assets so a click cannot race a second private page read. On a game
-tab change, the scoreboard stays in place until the selected details are
-ready. On initial entry, a read that runs longer than 150 ms after the
-scoreboard arrives can still stream the two separately.
+static assets so a click cannot race a second private page read. Selecting
+a game on the schedule immediately shows the same teams, date and result
+while the server loads the game. On a game tab change, the scoreboard
+stays in place until the selected details are ready. On initial entry,
+a read that runs longer than 150 ms after the scoreboard arrives can
+still stream the two separately.
 A click requests the destination's
 static chunks alongside its route response. The production build generates an
 optional local chunk map from Next's client reference manifests. Missing hints

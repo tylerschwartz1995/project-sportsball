@@ -81,12 +81,14 @@ export function TabNavigation({ children }: { children: ReactNode }) {
       entries.set(pathname, { search, page, until });
       if (entries.size > 4) entries.delete(entries.keys().next().value!);
     },
-    open(href: string) {
+    open(href: string, initialPage?: ReactNode) {
       const { pathname, searchParams } = new URL(href, location.origin);
       const search = searchParams.toString();
       const saved = games.current.get(pathname);
       if (saved && saved.search === search && performance.now() < saved.until) {
         preview({ pathname, search, page: saved.page });
+      } else if (initialPage) {
+        preview({ pathname, search, page: initialPage });
       } else if (pathname === "/search" && !searchParams.has("q")) {
         preview({ pathname, search });
       } else if (pathname === "/teams" && recent.current &&

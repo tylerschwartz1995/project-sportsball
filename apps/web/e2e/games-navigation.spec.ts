@@ -99,6 +99,27 @@ async function holdGame(page: Page) {
   return () => gate.resolve();
 }
 
+test("the schedule paints the correct scoreboard before the first game response", async ({ page }) => {
+  await page.goto(slate);
+  await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);
+  const release = await holdGame(page);
+  const result = page.locator(".workspace-game-hero");
+  try {
+    await page.locator(".slate-status a").click();
+    await expect(result.locator(".game-goals")).toHaveText(["3", "0"]);
+    await expect(page.locator("a.workspace-return-link")).toHaveAttribute("href", slate);
+    await expect(page).toHaveURL(slate);
+    await expect(page.getByRole("region", { name: "Game box score" })).toHaveCount(0);
+    // A scoreboard alone is not a completed details measurement.
+    expect(await page.evaluate(() => performance.getEntriesByName("sportsball-navigation-content").length)).toBe(0);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("region", { name: "Game box score" })).toBeVisible();
+  await expect(result.locator(".game-goals")).toHaveText(["3", "0"]);
+  await expect(page).toHaveURL(/games\/2025020001/);
+});
+
 test("a recent game opens while revalidating and early controls target the game", async ({ page }) => {
   await page.goto(slate);
   await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);

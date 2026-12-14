@@ -1,6 +1,7 @@
 import Link from "@/components/ui/exploration-link";
 import { formatGameState, type GameSummary } from "@/contracts/game";
 import { LocalGameTime } from "@/features/games/local-game-time";
+import { GameFrame } from "../detail/game-frame";
 import { TeamGameRecord } from "@/features/teams/team-game-record";
 import { TeamLogo } from "@/features/teams/team-logo";
 import { finalLabel, hasFinalScore } from "./logic";
@@ -80,6 +81,7 @@ export function GameCard({ game }: { game: GameSummary }) {
         {completed || live || scheduled ? (
           <Link
             href={`/games/${game.nhlGameId}?phase=${phase}`}
+            initialPage={<GameFrame game={game} />}
             aria-label={scheduled ? `Preview ${matchup}` : `${status}: ${matchup}, ${game.awayTeam.score ?? "–"} to ${game.homeTeam.score ?? "–"}. Open game`}
           >
             {scheduled ? "Preview" : status} <span aria-hidden="true">›</span>

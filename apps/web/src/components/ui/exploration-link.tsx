@@ -1,19 +1,20 @@
 "use client";
 import { IntentLink as Link } from "@/components/ui/intent-link";
-import { startTransition, useContext, type ComponentProps } from "react";
+import { startTransition, useContext, type ComponentProps, type ReactNode } from "react";
 import { TabIntent, useDisplayedLocation } from "@/components/shell/tab-intent";
 import { explorationHref, returnLabel, safeReturnPath } from "@/lib/exploration-context";
 export default function ExplorationLink({
   href,
+  initialPage,
   ...props
-}: ComponentProps<typeof Link>) {
+}: ComponentProps<typeof Link> & { initialPage?: ReactNode }) {
   const { pathname, search } = useDisplayedLocation();
   const intent = useContext(TabIntent);
   const destination = typeof href === "string" ? explorationHref(href, pathname, search) : href;
   return (
     <Link
       onNavigate={intent && typeof destination === "string" && destination.startsWith("/games/")
-        ? () => startTransition(() => intent.open(destination))
+        ? () => startTransition(() => intent.open(destination, initialPage))
         : undefined}
       {...props}
       href={destination}

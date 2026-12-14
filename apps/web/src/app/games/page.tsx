@@ -11,5 +11,5 @@ export default async function GamesPage(props: GamesPageProps) {
   // when a fresh schedule is still being read on the first visit.
   return renderPage(loadGamesPage(props), data => (
     <RecentGamesPage><GamesPageView {...data} /></RecentGamesPage>
-  ), 24);
+  ), 75);
 }

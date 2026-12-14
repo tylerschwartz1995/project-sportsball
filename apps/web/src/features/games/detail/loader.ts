@@ -22,7 +22,6 @@ async function loadGamePageData({
   const header = await getGameHeader(nhlGameId);
   if (!header) notFound();
   const { game, availability } = header;
-  const completed = game.state === "FINAL" || game.state === "OFF";
   const view = normalizeGameView(requestedView, availability);
   const hasBoxScore = availability.boxScore;
   const matchup = game.state === "FUT" || game.state === "PRE"
@@ -77,7 +76,6 @@ async function loadGamePageData({
     game,
     matchup,
     streamPanel,
-    completed,
     tabs,
     view,
     hasBoxScore,

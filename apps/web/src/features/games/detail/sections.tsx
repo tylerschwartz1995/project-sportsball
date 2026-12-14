@@ -10,47 +10,9 @@ import {
   type GameBoxScoreTeam,
   type GameGoalieStats,
   type GameSkaterStats,
-  type GameSummary
 } from "@/contracts/game";
-import type { ReactNode } from "react";
-import { TeamGameRecord } from "@/features/teams/team-game-record";
-import { TeamLogo } from "@/features/teams/team-logo";
 import { formatPlayerPosition } from "@/lib/player-position";
 import { formatSavePercentage, formatSigned, formatTimeOnIce } from './logic';
-
-export function ScoreTeam({
-  preview,
-  gameType,
-  team,
-  seasonId,
-  home = false,
-  winner,
-}: {
-  team: GameSummary["awayTeam"];
-  seasonId: number;
-  home?: boolean;
-  winner: boolean;
-  preview?: ReactNode;
-  gameType: number;
-}) {
-  return (
-    <Link className="game-side" data-away={!home || undefined} data-team-code={team.abbreviation} data-winner={winner || undefined}
-      href={`/teams/${team.nhlTeamId}?season=${seasonId}${gameType === 3 ? "&phase=playoffs" : ""}`}>
-      <TeamLogo {...team} size="compact" decorative />
-      <div>
-        <strong>{team.name}</strong>
-        <div className="game-side-meta">
-          <span>{home ? "Home" : "Away"}</span>
-          {preview}
-          {!preview && team.score !== null && <TeamGameRecord record={team.record} />}
-          {!preview && team.shotsOnGoal !== null && <span>{team.shotsOnGoal} shots</span>}
-        </div>
-      </div>
-      {preview && <strong className="tabular-nums">{gameType === 3 ? `${team.record.wins}–${team.record.losses}` : <TeamGameRecord record={team.record} />}</strong>}
-      {!preview && team.score !== null && <strong className="game-goals">{team.score}</strong>}
-    </Link>
-  );
-}
 
 export function SkaterTable({
   players,

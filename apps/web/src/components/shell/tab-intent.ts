@@ -12,7 +12,7 @@ export type TeamDirectory = {
 };
 
 export const TabIntent = createContext<{
-  open: (href: string) => void;
+  open: (href: string, initialPage?: ReactNode) => void;
   remember: (directory: TeamDirectory | undefined) => void;
   rememberGame: (pathname: string, search: string, page: ReactNode, until: number) => void;
 } | null>(null);
