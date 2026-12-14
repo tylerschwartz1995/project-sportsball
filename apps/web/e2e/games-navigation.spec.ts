@@ -91,8 +91,7 @@ test("rapid game taps time the final panel even when earlier reads finish later"
     .map(entry => (entry as PerformanceMeasure).detail.gameStep))).toEqual(["lines"]);
 });
 
-test("hovering a game warms the shared scripts without requesting private data", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Touch navigation has no hover");
+test("hover or a cancelled touch warms only the shared game scripts", async ({ page, isMobile }) => {
   await page.goto(slate);
   await page.waitForFunction(() => performance.getEntriesByName("sportsball-document-content").length);
   const game = page.locator(".slate-status a");
@@ -103,10 +102,23 @@ test("hovering a game warms the shared scripts without requesting private data",
   });
   const chunk = page.waitForRequest(request => request.resourceType() === "script" &&
     request.url().includes("/_next/static/chunks/"));
-  await game.hover();
-  await chunk;
+  if (isMobile) {
+    const touch = await page.context().newCDPSession(page);
+    const box = (await game.boundingBox())!;
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    });
+    await chunk;
+    await touch.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    await touch.detach();
+  } else {
+    await game.hover();
+    await chunk;
+  }
+  await expect(page).toHaveURL(slate);
   expect(reads).toHaveLength(0);
-  await game.click();
+  if (isMobile) await game.tap();
+  else await game.click();
   await expect(page.getByRole("region", { name: "Game box score" })).toBeVisible();
   expect(reads).toHaveLength(1);
 });

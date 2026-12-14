@@ -2,6 +2,7 @@
 import { IntentLink as Link } from "@/components/ui/intent-link";
 import { startTransition, useContext, type ComponentProps, type ReactNode } from "react";
 import { TabIntent, useDisplayedLocation } from "@/components/shell/tab-intent";
+import { preloadDestination } from "@/components/shell/navigation-metrics";
 import { explorationHref, returnLabel, safeReturnPath } from "@/lib/exploration-context";
 export default function ExplorationLink({
   href,
@@ -13,6 +14,13 @@ export default function ExplorationLink({
   const destination = typeof href === "string" ? explorationHref(href, pathname, search) : href;
   return (
     <Link
+      onPointerDown={initialPage ? event => {
+        // A touch typically starts well before click. Only the build's
+        // public scripts can start here. A cancelled gesture reads no game.
+        if (event.isPrimary && event.button === 0 && event.currentTarget.origin === location.origin) {
+          preloadDestination(event.currentTarget.pathname);
+        }
+      } : undefined}
       onNavigate={intent && typeof destination === "string" && destination.startsWith("/games/")
         ? () => startTransition(() => intent.open(destination, initialPage))
         : undefined}
