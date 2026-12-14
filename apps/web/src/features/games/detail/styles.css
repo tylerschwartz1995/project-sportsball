@@ -12,6 +12,10 @@
   border-radius: 4px;
   background: var(--matchup-accent);
 }
+/* Teams with a black secondary use the theme foreground for contrast. */
+[data-alternate-away] [data-away] {
+  --team-accent: var(--team-alternate, var(--foreground));
+}
 .game-side, .pregame [data-team-code] {
   --matchup-accent: var(--team-accent, var(--muted));
 }
@@ -156,3 +160,7 @@
   background: var(--surface);
 }
 .pregame .game-share span { background: var(--matchup-accent); }
+
+.pregame .meetings { grid-column: 1 / -1; min-width: 0; }
+.pregame .meetings h2 { text-wrap: balance; }
+.pregame .meetings h3 { min-height: 0; background: none; padding: 0 0 12px; display: block; }

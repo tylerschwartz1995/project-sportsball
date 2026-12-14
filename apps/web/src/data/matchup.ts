@@ -16,6 +16,17 @@ type Result = {
   xga: number | null;
 };
 
+export type Meeting = {
+  game: number;
+  period: string | null;
+  aGoals: number;
+  bGoals: number;
+  aShots: number | null;
+  bShots: number | null;
+  aXg: number | null;
+  bXg: number | null;
+};
+
 type Context = {
   team: number;
   division: string | null;
@@ -34,7 +45,7 @@ export async function getMatchup(game: GameSummary) {
     [game.awayTeam.id, game.homeTeam.id],
     game.startTimeUtc,
   ];
-  const [results, context] = await Promise.all([
+  const [results, context, meetings] = await Promise.all([
     query<Result>(
       `
       SELECT s.team_id::int AS team, g.nhl_id::int AS game, g.game_date::text AS date,
@@ -77,6 +88,24 @@ export async function getMatchup(game: GameSummary) {
       WHERE t.id = ANY($3::bigint[])
     `,
       [...params, game.gameDate],
+    ),
+    // Keep a and b in preview order even when the earlier venue was reversed.
+    query<Meeting>(
+      `
+      SELECT g.nhl_id::int AS game, g.last_period_type AS period,
+        a.score AS "aGoals", b.score AS "bGoals",
+        a.shots_on_goal AS "aShots", b.shots_on_goal AS "bShots",
+        m.x_goals_for::float8 AS "aXg", m.x_goals_against::float8 AS "bXg"
+      FROM games g
+      JOIN team_game_stats a ON a.game_id = g.id AND a.team_id = $1
+      JOIN team_game_stats b ON b.game_id = g.id AND b.team_id = $2
+      LEFT JOIN moneypuck_team_game_stats m ON m.game_id = g.id AND m.team_id = a.team_id AND m.situation = '5on5'
+      WHERE g.game_type = $3 AND g.start_time_utc < $4 AND g.state IN ('FINAL','OFF')
+        AND a.score IS NOT NULL AND b.score IS NOT NULL
+      ORDER BY g.start_time_utc DESC, g.nhl_id DESC
+      LIMIT 10
+    `,
+      [game.awayTeam.id, game.homeTeam.id, game.gameType, game.startTimeUtc],
     ),
   ]);
 
@@ -121,7 +150,11 @@ export async function getMatchup(game: GameSummary) {
       rest: info?.rest != null && info.rest >= 0 ? info.rest : null,
     };
   }
-  return { away: summary(game.awayTeam), home: summary(game.homeTeam) };
+  return {
+    meetings,
+    away: summary(game.awayTeam),
+    home: summary(game.homeTeam),
+  };
 }
 
 export type Matchup = Awaited<ReturnType<typeof getMatchup>>;

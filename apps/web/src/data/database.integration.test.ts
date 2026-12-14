@@ -24,7 +24,11 @@ const databaseTestsEnabled =
 describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
   it("cuts off preview results before puck drop and suppresses full-season feeds", async () => {
     const game = await getGameSummary(2025020495);
-    const { away } = await getMatchup(game!);
+    const { away, meetings } = await getMatchup(game!);
+    expect(meetings.slice(0, 3).map(r => [r.game, r.aGoals, r.bGoals])).toEqual([
+      [2025020197, 4, 1], [2024020598, 3, 2], [2024020137, 2, 6],
+    ]);
+    expect(meetings).toHaveLength(10);
     expect(away.recent.map(r => r.game)).toEqual([2025020482, 2025020470, 2025020460, 2025020440, 2025020424]);
     expect(away.gf).toBeCloseTo(113 / 31);
     expect(away.ga).toBeCloseTo(103 / 31);
@@ -34,6 +38,7 @@ describe.skipIf(!databaseTestsEnabled)("web database queries", () => {
   it("starts a playoff series without regular-season results", async () => {
     const game = await getGameSummary(2025030111);
     const preview = await getMatchup(game!);
+    expect(preview.meetings.every(r => r.game < game!.nhlGameId && String(r.game).slice(4, 6) === "03")).toBe(true);
     for (const side of [preview.away, preview.home]) {
       expect(side).toMatchObject({ recent: [], points: null, gf: null, ga: null, xg: null, rest: null });
     }

@@ -357,6 +357,13 @@ test("Game detail keeps selections and handles gaps in coverage", async ({ page 
   await expect(page.getByRole("heading", { name: "Season Comparison" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Recent Form/ })).toBeVisible();
   await expect(page.getByText("No completed games yet.")).toHaveCount(2);
+  const history = page.locator(".meetings");
+  await expect(history).toContainText("Last 2 regular-season games");
+  await expect(history).toContainText("leads 2–0");
+  await expect(history).toContainText("won the last 2 meetings");
+  await expect(history.getByRole("button")).toHaveCount(0);
+  await expect(history.getByRole("link")).toHaveCount(0);
+  await expect(history.getByRole("table")).toHaveCount(1);
   await expect(page.getByText(/Scheduled rest/)).toHaveCount(0);
   await expect(views).toHaveCount(0);
   await expect(page.locator(".game-side[data-winner]")).toHaveCount(0);

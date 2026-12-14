@@ -34,7 +34,7 @@ export function ScoreTeam({
   gameType: number;
 }) {
   return (
-    <Link className="game-side" data-team-code={team.abbreviation} data-winner={winner || undefined}
+    <Link className="game-side" data-away={!home || undefined} data-team-code={team.abbreviation} data-winner={winner || undefined}
       href={`/teams/${team.nhlTeamId}?season=${seasonId}${gameType === 3 ? "&phase=playoffs" : ""}`}>
       <TeamLogo {...team} size="compact" decorative />
       <div>
