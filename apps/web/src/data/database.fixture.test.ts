@@ -5,7 +5,7 @@ import { getServiceHealth } from "@/data/health";
 import { getGameBoxScore, getGameHeader, getGamesByDate, getGameTeamTotals } from "@/data/games";
 import { getGamePlayByPlay } from "@/data/play-by-play";
 import { getPlayerCareer } from "@/data/player-career";
-import { findPlayers, findTeams } from "@/data/player-search";
+import { searchDirectory } from "@/data/player-search";
 import { listScheduleSeasons, listSeasons } from "@/data/seasons";
 import { getTeamIdentityForSeason, getTeamSeasonDetail, listTeamRecords, listTeamsBySeason } from "@/data/teams";
 import { afterAll, describe, expect, it } from "vitest";
@@ -15,10 +15,10 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
   afterAll(closeDatabasePool);
 
   it("searches names and team codes without requiring accents", async () => {
-    expect(await findTeams("bOs", 20252026)).toMatchObject([{ id: 6, name: "Boston Bruins", season: 20252026 }]);
-    expect(await findTeams("Mämmoth", null)).toMatchObject([{ name: "Utah Mammoth" }]);
-    expect(await findTeams("%_", null)).toEqual([]);
-    expect(await findPlayers("Skáter")).toHaveLength(2);
+    expect((await searchDirectory("bOs", 20252026)).teams).toMatchObject([{ id: 6, name: "Boston Bruins", season: 20252026 }]);
+    expect((await searchDirectory("Mämmoth", null)).teams).toMatchObject([{ name: "Utah Mammoth" }]);
+    expect((await searchDirectory("%_", null)).teams).toEqual([]);
+    expect((await searchDirectory("Skáter")).players).toHaveLength(2);
   });
 
   it("keeps leaders separate by phase and leaves missing goalie lists empty", async () => {
@@ -112,7 +112,7 @@ describe.skipIf(process.env.SPORTSBALL_RUN_WEB_FIXTURE_TESTS !== "1")("migrated 
   });
 
   it("retrieves all-time careers and retains unavailable historical fields", async () => {
-    expect(await findPlayers("historical skater")).toContainEqual({ id: 8470002, name: "Historical Skater", position: "L" });
+    expect((await searchDirectory("historical skater")).players).toContainEqual({ id: 8470002, name: "Historical Skater", position: "L" });
     const history = await getPlayerCareer(8470002);
     expect(history[0]).toMatchObject({ seasonId: 19171918, points: 7 });
     const career = await getPlayerCareer(8470001);

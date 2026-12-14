@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/shell/site-header";
 import { formatSeasonLabel, parseSeasonId } from "@/contracts/season";
 import { parseSeasonPhase } from "@/contracts/season-phase";
 import { withReadContext } from "@/data/read-context";
-import { findPlayers, findTeams } from "@/data/player-search";
+import { searchDirectory } from "@/data/player-search";
 import { TeamLogo } from "@/features/teams/team-logo";
 import { SearchForm } from "./search-form";
 import "./search.css";
@@ -18,7 +18,7 @@ export default async function SearchPage({ searchParams }: {
   const term = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const season = parseSeasonId(typeof params.season === "string" ? params.season : null);
   const phase = typeof params.phase === "string" ? parseSeasonPhase(params.phase) : undefined;
-  const [teams, players] = await withReadContext("search", () => Promise.all([findTeams(term, season), findPlayers(term)]));
+  const { teams, players } = await withReadContext("search", () => searchDirectory(term, season));
   const searching = term.length >= 2;
   const empty = !teams.length && !players.length;
 

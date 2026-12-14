@@ -154,8 +154,10 @@ async function journey(browser, origin, device, round) {
   await follow("players/profile", ".player-leaders a[href^='/players/']", ".modern-player-identity", 5);
   await follow("search", ".site-navigation a[href^='/search']", "input[type=search]", 0);
   const previous = await count();
+  const beforeSearch = records.length;
   await page.getByRole("searchbox").fill(fixture ? "Skater" : "McDavid");
   await measure("search", "SEARCH_CONTENT", previous);
+  if (queriesSince(beforeSearch) !== 1) failures.push("Expected one database lookup for a submitted search");
   await page.locator('[aria-label="Player search results"] a').first().waitFor();
   await open("teams/lines", `/teams/${team}?season=20252026&view=lines`, ".mobile-detail-filters", 3);
   if (!fixture) assert.equal(await page.locator("#team-lines tbody tr").count(), 50);
